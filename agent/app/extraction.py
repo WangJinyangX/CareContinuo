@@ -1,82 +1,15 @@
 import json
 import os
-import re
-from datetime import date
 from pathlib import Path
 from time import monotonic
-from typing import Annotated, Literal
+from typing import Annotated
 
 from fastapi import Depends, HTTPException
 from openai import APIConnectionError, APIStatusError, APITimeoutError, OpenAI
-from pydantic import BaseModel, ConfigDict, Field, ValidationError
+from pydantic import ValidationError
 
-
-class StrictModel(BaseModel):
-    model_config = ConfigDict(extra="forbid")
-
-
-class Fragment(StrictModel):
-    id: int
-    versionId: int
-    pageNumber: int | None
-    lineNumber: int
-    excerpt: str
-
-
-class Job(StrictModel):
-    jobId: int
-    sourceVersion: int
-    fragments: list[Fragment] = Field(min_length=1, max_length=500)
-
-
-class Reference(StrictModel):
-    segmentId: int
-    quote: str
-
-
-class Candidate(StrictModel):
-    kind: Literal["REVISIT", "PENDING_RESULT"]
-    title: str
-    instructions: str
-    dueDate: date | None
-    references: list[Reference]
-
-
-class Conflict(StrictModel):
-    reason: str
-    references: list[Reference]
-
-
-class Extraction(StrictModel):
-    candidates: list[Candidate]
-    conflicts: list[Conflict]
-
-
-class Usage(StrictModel):
-    inputTokens: int
-    outputTokens: int
-    cachedInputTokens: int | None = None
-    cacheWriteTokens: int | None = None
-    reasoningTokens: int | None = None
-
-
-class Attempt(StrictModel):
-    requestedModel: str
-    returnedModel: str | None = None
-    requestId: str | None = None
-    elapsedMs: int
-    usage: Usage | None = None
-
-
-class Result(Extraction):
-    model: str
-    attempt: Attempt | None = None
-
-
-class ModelFailure(HTTPException):
-    def __init__(self, status: int, code: str, attempt: Attempt | None):
-        super().__init__(status, code)
-        self.attempt = attempt
+from app.contracts import Attempt, Extraction, Job, ModelFailure, Result, Usage
+from app.evidence import validate_result
 
 
 PROMPT = """Extract explicitly documented post-discharge follow-up items from these synthetic source fragments.
@@ -96,22 +29,6 @@ clear correction are a conflict. Keep distinct follow-up items separate and avoi
 Check each fragment for both kinds of item. A later fragment about a different task does not replace an earlier
 plan. Before returning, check that every distinct active arrangement has a cited candidate, including a revisit
 and a pending result documented in separate fragments."""
-
-EXPLICIT_DATE = re.compile(
-    r"(?<![\d-])(\d{4})\s*(?:[-/.]\s*(\d{1,2})\s*[-/.]\s*(\d{1,2})(?!\d)|年\s*(\d{1,2})\s*月\s*(\d{1,2})\s*日)"
-)
-
-
-def supports_date(candidate: Candidate) -> bool:
-    if candidate.dueDate is None:
-        return True
-    expected = (candidate.dueDate.year, candidate.dueDate.month, candidate.dueDate.day)
-    return any(
-        (int(year), int(month or chinese_month), int(day or chinese_day)) == expected
-        for ref in candidate.references
-        for year, month, day, chinese_month, chinese_day in EXPLICIT_DATE.findall(ref.quote)
-    )
-
 
 def read_usage(payload: dict) -> Usage | None:
     if not (usage := payload.get("usage")):
@@ -181,18 +98,3 @@ def generate(job: Job, model: Annotated[GptExtraction, Depends(provider)]) -> Re
     if sum(len(item.excerpt) for item in job.fragments) > 60_000:
         raise HTTPException(status_code=422, detail="SOURCE_TOO_LARGE")
     return validate_result(job, model.extract(job))
-
-
-def validate_result(job: Job, result: Result) -> Result:
-    source = {item.id: item.excerpt for item in job.fragments}
-    for item in result.conflicts or result.candidates:
-        if not item.references or any(not ref.quote.strip() or ref.quote not in source.get(ref.segmentId, "")
-                                      for ref in item.references):
-            raise ModelFailure(422, "MODEL_SOURCE_MISMATCH", result.attempt)
-    if any(len({ref.segmentId for ref in item.references}) < 2 for item in result.conflicts):
-        raise ModelFailure(422, "MODEL_SOURCE_MISMATCH", result.attempt)
-    if result.conflicts:
-        return result.model_copy(update={"candidates": []})
-    if any(not supports_date(candidate) for candidate in result.candidates):
-        raise ModelFailure(422, "MODEL_DATE_MISMATCH", result.attempt)
-    return result

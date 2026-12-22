@@ -181,9 +181,9 @@ Spring Boot 负责对象授权、号源库存、资料版本和人工审核。�
 
 | 路径 | 职责 |
 | --- | --- |
-| [Java 业务模块](src/main/java) · [数据库迁移](src/main/resources/db/migration) | 预约、诊疗资料、随访、通知、授权与 Flyway 迁移 |
+| [Java 业务模块](src/main/java) · [数据库迁移](src/main/resources/db/migration) | 预约、诊疗资料、随访、通知、授权与 Flyway 迁移；[随访规则](src/main/java/app/carecontinuo/followup/FollowupPolicy.java)与事务编排分离 |
 | [Web](web/src) · [浏览器验收](web/tests) | 角色工作台与真实接口端到端回归 |
-| [Agent](agent/app) | 模型调用、结构化提取和原文核对 |
+| [Agent](agent/app) | [结构契约](agent/app/contracts.py)、[模型调用](agent/app/extraction.py)、[原文与日期核对](agent/app/evidence.py)；评测样本与复现入口见 [Agent 评测](agent/evals) |
 | [预生产部署](deploy/preprod) | 隔离部署、迁移验证、扫描和恢复 |
 
 ## 开发与验收

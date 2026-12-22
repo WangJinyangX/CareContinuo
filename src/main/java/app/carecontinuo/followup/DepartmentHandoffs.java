@@ -63,7 +63,7 @@ class DepartmentHandoffs {
     List<Assignee> assignees(Actor actor, long taskId) {
         var task = followups.load(taskId);
         requireSender(actor, task);
-        Followups.requirePublished(task);
+        FollowupPolicy.requirePublished(task);
         return jdbc.sql("select d.id as department_id, d.name as department, u.id, u.display_name as name "
                 + CANDIDATES + " and d.id <> ? and u.id not in (?, ?) order by d.name, u.display_name, u.id")
                 .params(task.ownerDepartmentId(), task.ownerId(), task.reviewerId()).query(Assignee.class).list();
@@ -102,7 +102,7 @@ class DepartmentHandoffs {
         var task = followups.load(taskId);
         var sender = accounts.actorById(actor.id());
         requireSender(sender, task);
-        Followups.requirePublished(task);
+        FollowupPolicy.requirePublished(task);
         if (input.version() != task.versionNumber()) throw Problems.conflict("随访版本已更新，请重新打开任务。");
         if (input.departmentId() == task.ownerDepartmentId()
                 || input.recipientId() == task.ownerId() || input.recipientId() == task.reviewerId()
@@ -191,7 +191,7 @@ class DepartmentHandoffs {
     }
 
     private static void requireSender(Actor actor, Task task) {
-        Followups.requireOwner(actor, task);
+        FollowupPolicy.requireOwner(actor, task);
         if (!actor.departmentIds().contains(task.ownerDepartmentId())) throw Problems.missing();
     }
 

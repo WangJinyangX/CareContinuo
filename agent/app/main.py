@@ -5,7 +5,8 @@ from pathlib import Path
 from fastapi import Depends, FastAPI, Header, HTTPException
 from fastapi.responses import JSONResponse
 
-from app.extraction import ModelFailure, Result, generate
+from app.contracts import ModelFailure, Result
+from app.extraction import generate
 
 app = FastAPI(title="CareContinuo Agent", docs_url=None, redoc_url=None, openapi_url=None)
 def validate_caller(authorization: str = Header(default="")) -> None:

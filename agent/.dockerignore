@@ -1,4 +1,7 @@
-.venv
-__pycache__
-.pytest_cache
-tests
+**
+!pyproject.toml
+!uv.lock
+!app/
+!app/**
+**/__pycache__/
+**/*.pyc

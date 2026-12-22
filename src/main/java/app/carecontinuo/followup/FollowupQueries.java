@@ -106,7 +106,7 @@ class FollowupQueries {
 
     View get(Actor actor, long id) {
         var task = followups.load(id);
-        Followups.authorize(actor, task);
+        FollowupPolicy.authorize(actor, task);
         audit.record(actor.id(), "FOLLOWUP", id, "READ");
         var revision = actor.has("PATIENT") ? followups.publishedRevision(task) : followups.revision(task);
         return view(actor, task, revision, true);
