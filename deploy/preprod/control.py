@@ -16,7 +16,7 @@ def docker(*args, check=True, **options):
 
 
 def compose_command(env_file, project):
-    return ["compose", "-f", "compose.preprod.yaml", "--env-file", str(env_file), "-p", project]
+    return ["compose", "--project-directory", ".", "-f", "deploy/compose/preprod.yaml", "--env-file", str(env_file), "-p", project]
 
 
 def verify(env_file, project):

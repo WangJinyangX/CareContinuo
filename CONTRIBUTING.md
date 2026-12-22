@@ -30,7 +30,7 @@ Agent 的固定样本、离线评分、真实模型对照与用量汇总见 [Age
 
 ```powershell
 $env:CARE_WEB_PORT = '18081'
-docker compose -f compose.yaml -f compose.verify.yaml -p carecontinuo-accept up --build --wait
+docker compose -f compose.yaml -f deploy/compose/verify.yaml -p carecontinuo-accept up --build --wait
 $env:CARE_WEB_URL = 'http://127.0.0.1:18081'
 $env:CARE_E2E_DB_CONTAINER = 'carecontinuo-accept-postgres-1'
 Push-Location web

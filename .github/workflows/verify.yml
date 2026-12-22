@@ -30,7 +30,7 @@ jobs:
       CARE_WEB_PORT: '18081'
       CARE_WEB_URL: http://127.0.0.1:18081
       CARE_E2E_DB_CONTAINER: carecontinuo-ci-postgres-1
-      COMPOSE_FILE: compose.yaml:compose.verify.yaml
+      COMPOSE_FILE: compose.yaml:deploy/compose/verify.yaml
     steps:
       - uses: actions/checkout@v5
       - uses: actions/setup-java@v5
@@ -113,8 +113,8 @@ jobs:
           cache: maven
       - run: ./mvnw -B dependency:resolve
       - run: python3 deploy/preprod/prepare.py .local/preprod-ci
-      - run: docker compose -f compose.preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" build
-      - run: docker compose -f compose.preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" up --no-build --wait --wait-timeout 180
+      - run: docker compose --project-directory . -f deploy/compose/preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" build
+      - run: docker compose --project-directory . -f deploy/compose/preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" up --no-build --wait --wait-timeout 180
       - run: |
           curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 2 \
             --cacert .local/preprod-ci/tls_cert.pem -o /dev/null \
@@ -130,7 +130,7 @@ jobs:
       - if: always()
         run: |
           if test -f .local/preprod-ci/compose.env; then
-            docker compose -f compose.preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" down
+            docker compose --project-directory . -f deploy/compose/preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" down
           fi
 
   stage-release:

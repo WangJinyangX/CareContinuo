@@ -1,7 +1,7 @@
 name: carecontinuo
 services:
   postgres:
-    build: ./deploy/postgres
+    build: ./deploy/docker/postgres
     environment:
       POSTGRES_DB: carecontinuo
       POSTGRES_USER: carecontinuo
@@ -25,7 +25,9 @@ services:
       timeout: 3s
       retries: 15
   api:
-    build: .
+    build:
+      context: .
+      dockerfile: deploy/docker/api.Dockerfile
     depends_on:
       postgres:
         condition: service_healthy

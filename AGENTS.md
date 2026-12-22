@@ -7,7 +7,7 @@ CareContinuo 面向单院多科室的合成演示和预生产，负责预约、�
 - Java 21 / Spring Boot：`src/main/java/app/carecontinuo`。`identity` 管理身份与科室权限，`scheduling` 管理预约和排班，`care` 管理诊疗记录及资料更正，`followup` 管理任务版本、审核、派发、转派及复诊，`notification` 管理持久消息与待办，`agent` 管理提取任务及生命周期。
 - Python：`agent/app` 管理外部模型调用、结构化契约及证据校验；`agent/evals` 进行独立模型评测。
 - Vue：`web/src` 按角色和业务工作台组织。浏览器业务测试在 `web/tests`。
-- 部署：根目录 `compose.yaml` 为默认入口，场景覆盖文件提供真实模型、隔离验证和预生产环境。相关工具位于 `deploy/preprod`。
+- 部署：根目录 `compose.yaml` 为默认入口；场景文件位于 `deploy/compose/`，共享 API/PostgreSQL 构建位于 `deploy/docker/`，服务专属 Dockerfile 随 Agent/Web。预生产独立编排从仓库根目录调用时使用 `--project-directory .`，相关工具位于 `deploy/preprod`。
 - 需求、模块细节、历史验收、外部接入和部署的入口见 [README.md](README.md)、[CONTRIBUTING.md](CONTRIBUTING.md)、[SECURITY.md](SECURITY.md) 和 `docs/`。
 
 ## 工作和验收

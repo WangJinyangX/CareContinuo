@@ -30,7 +30,7 @@ x-app: &app
 services:
   postgres:
     image: carecontinuo-preprod-postgres:local
-    build: ./deploy/postgres
+    build: ./deploy/docker/postgres
     environment:
       POSTGRES_DB: care_preprod
       POSTGRES_PASSWORD_FILE: /run/secrets/postgres_password
@@ -81,7 +81,9 @@ services:
 
   api:
     <<: *app
-    build: .
+    build:
+      context: .
+      dockerfile: deploy/docker/api.Dockerfile
     scale: 2
     networks: [data, browser, identity]
     secrets:
