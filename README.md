@@ -78,20 +78,39 @@ git clone --branch "$VERSION" --depth 1 https://github.com/WangJinyangX/CareCont
 克隆和进入目录成功后，再执行下载：
 
 ```sh
-BASE="https://github.com/WangJinyangX/CareContinuo/releases/download/$VERSION"
-for file in compose.release.yaml images.json SHA256SUMS; do
-  curl -fL "$BASE/$file" -o "$file" || break
-done
+(
+  set -e
+  BASE="https://github.com/WangJinyangX/CareContinuo/releases/download/$VERSION"
+  for file in compose.release.yaml images.json SHA256SUMS; do
+    curl -fL "$BASE/$file" -o "$file"
+  done
+  printf '三个发布附件均已下载。\n'
+)
 ```
 
-完成所有下载后核对 SHA-256。Linux 使用 `sha256sum`，macOS 使用系统自带的 `shasum`：
+只有下载命令正常结束并显示「三个发布附件均已下载」才继续核对 SHA-256。下面自动选择 Linux 的 `sha256sum` 或 macOS 的 `shasum`，且要求两份附件各有唯一一条有效的校验记录：
 
 ```sh
-# Linux
-grep -E '  (compose[.]release[.]yaml|images[.]json)$' SHA256SUMS | sha256sum -c -
-# macOS（仅执行适用的这一条）
-grep -E '  (compose[.]release[.]yaml|images[.]json)$' SHA256SUMS | shasum -a 256 -c
+(
+  set -e
+  for file in compose.release.yaml images.json; do
+    line=$(awk -v name="$file" '
+      $2 == name { count++; hash = $1; valid = (NF == 2 && length($1) == 64 && $1 ~ /^[[:xdigit:]]+$/) }
+      END {
+        if (count != 1 || !valid) exit 1
+        printf "%s  %s\n", hash, name
+      }' SHA256SUMS)
+    if command -v sha256sum >/dev/null 2>&1; then
+      printf '%s\n' "$line" | sha256sum -c -
+    else
+      printf '%s\n' "$line" | shasum -a 256 -c
+    fi
+  done
+  printf '两份安装附件均已通过校验。\n'
+)
 ```
+
+如果下载或校验命令失败，或者未显示最后的两份附件校验成功提示，请停止安装，不执行后续启动命令。
 
 **Windows（PowerShell）**
 
