@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import { mutate } from './api'
+import { mutate } from '../api'
 
 const props = defineProps<{ taskId: number; version: number; appointmentId?: number; disabled?: boolean }>()
 const emit = defineEmits<{ submitted: [id: number] }>()

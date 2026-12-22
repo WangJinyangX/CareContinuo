@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import { mutate } from './api'
-import { requestCategories, requestOutcomes, requestStates, type Followup, type FollowupRequest } from './followup'
-import { fromShanghaiInput, shanghaiTime } from './time'
+import { mutate } from '../api'
+import { requestCategories, requestOutcomes, requestStates, type Followup, type FollowupRequest } from './domain'
+import { fromShanghaiInput, shanghaiTime } from '../time'
 import DepartmentTemplates from './DepartmentTemplates.vue'
-import RevisitAssistanceForm from './RevisitAssistanceForm.vue'
+import RevisitAssistanceForm from '../revisit/RevisitAssistanceForm.vue'
 
 const props = defineProps<{ task: Followup; patient: boolean; active: boolean; canManage: boolean; canAsk: boolean; demo: boolean; appointmentId?: number; shownRequestId?: number }>()
 const emit = defineEmits<{ changed: [] }>()

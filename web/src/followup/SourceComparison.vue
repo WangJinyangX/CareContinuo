@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { api } from './api'
-import type { Source, SourceContext } from './followup'
+import { api } from '../api'
+import type { Source, SourceContext } from './domain'
 import SourcePreviewBody from './SourcePreviewBody.vue'
 
 const props = defineProps<{ episodeId: number; previous: Source[]; current: Source[] }>()

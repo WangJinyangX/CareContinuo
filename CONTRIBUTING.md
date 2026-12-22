@@ -2,7 +2,7 @@
 
 ## 开始前
 
-阅读[工程约定](AGENTS.md)、[需求文档](CareContinuo-需求文档.md)和[技术方案与开发计划](docs/技术方案与开发计划.md)，先说明目标、涉及角色和验收编号。完整开发环境需要 Java 21、Python 3.13、uv、Node.js 24、Docker 和 Docker Compose。所有复现资料使用合成数据。
+阅读[工程约定](AGENTS.md)、[需求文档](docs/需求文档.md)和[技术方案与开发计划](docs/技术方案与开发计划.md)，先说明目标、涉及角色和验收编号。完整开发环境需要 Java 21、Python 3.13、uv、Node.js 24、Docker 和 Docker Compose。所有复现资料使用合成数据。
 
 ## 宿主源码开发
 
@@ -30,7 +30,7 @@ Agent 的固定样本、离线评分、真实模型对照与用量汇总见 [Age
 
 ```powershell
 $env:CARE_WEB_PORT = '18081'
-docker compose -f compose.yaml -f compose.verify.yaml -p carecontinuo-accept up --build --wait
+docker compose -f compose.yaml -f deploy/compose/verify.yaml -p carecontinuo-accept up --build --wait
 $env:CARE_WEB_URL = 'http://127.0.0.1:18081'
 $env:CARE_E2E_DB_CONTAINER = 'carecontinuo-accept-postgres-1'
 Push-Location web

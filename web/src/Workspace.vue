@@ -2,9 +2,9 @@
 import { computed, ref } from 'vue'
 import { useRoute, useRouter } from 'vue-router'
 import { actor, logout } from './api'
-import SchedulingView from './SchedulingView.vue'
+import SchedulingView from './scheduling/SchedulingView.vue'
 import InboxView from './InboxView.vue'
-import FollowupView from './FollowupView.vue'
+import FollowupView from './followup/FollowupView.vue'
 import AdminView from './AdminView.vue'
 import PatientHome from './PatientHome.vue'
 

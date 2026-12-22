@@ -5,7 +5,7 @@ import { resolve } from 'node:path'
 export const project = process.env.CARE_PREPROD_PROJECT ?? 'carecontinuo-preprod'
 export const directory = resolve(process.env.CARE_PREPROD_FIXTURES ?? '../.local/preprod')
 export const origin = process.env.CARE_PREPROD_ORIGIN!
-export const composeArgs = ['compose', '-f', 'compose.preprod.yaml', '--env-file', resolve(directory, 'compose.env'), '-p', project]
+export const composeArgs = ['compose', '--project-directory', '.', '-f', 'deploy/compose/preprod.yaml', '--env-file', resolve(directory, 'compose.env'), '-p', project]
 
 export default function verify() {
   const envFile = resolve(directory, 'compose.env')

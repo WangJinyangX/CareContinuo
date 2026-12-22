@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { api, mutate } from './api'
-import { shanghaiTime } from './time'
+import { api, mutate } from '../api'
+import { shanghaiTime } from '../time'
 
 interface Handoff {
   id: number; senderId: number; recipientId: number; sender: string; recipient: string

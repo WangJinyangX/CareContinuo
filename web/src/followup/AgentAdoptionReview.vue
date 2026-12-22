@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { Followup } from './followup'
+import type { Followup } from './domain'
 import SourceLocator from './SourceLocator.vue'
-import { shanghaiDate, shanghaiTime } from './time'
+import { shanghaiDate, shanghaiTime } from '../time'
 
 const props = defineProps<{ task: Followup; origin: NonNullable<Followup['agentOrigin']> }>()
 const kinds: Record<string, string> = { REVISIT: '复诊', PENDING_RESULT: '待出检查结果' }

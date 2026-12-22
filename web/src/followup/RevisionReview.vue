@@ -1,10 +1,10 @@
 <script setup lang="ts">
 import { computed, ref } from 'vue'
-import type { Followup, RevisionComparison, Revisit } from './followup'
-import { appointmentStates } from './appointments'
+import type { Followup, RevisionComparison, Revisit } from './domain'
+import { appointmentStates } from '../appointments'
 import SourceCitations from './SourceCitations.vue'
 import SourceComparison from './SourceComparison.vue'
-import { shanghaiTime } from './time'
+import { shanghaiTime } from '../time'
 
 const props = defineProps<{ current: Followup; previous: RevisionComparison; visits: Revisit[] }>()
 const showSources = ref(false)

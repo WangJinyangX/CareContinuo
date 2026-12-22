@@ -1,4 +1,4 @@
-import type { Candidate, CandidateOrigin } from './AgentSuggestions.vue'
+import type { Candidate, CandidateOrigin } from './agent-contracts'
 
 export interface CareEpisode { id: number; patient: string; patientId: number; reference: string; kind: string; careDate: string; sourceVersion: number; departmentId: number }
 export interface Choice { id: number; name: string }

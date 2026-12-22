@@ -24,7 +24,7 @@ export default function verifyEnvironment() {
   const labels = db.Config.Labels
   const project = labels?.[projectLabel]
   if (!db.State.Running || !project || labels[serviceLabel] !== 'postgres' || labels[testLabel] !== 'true') {
-    throw new Error('CARE_E2E_DB_CONTAINER must name a running PostgreSQL container from compose.verify.yaml.')
+    throw new Error('CARE_E2E_DB_CONTAINER must name a running PostgreSQL container from deploy/compose/verify.yaml.')
   }
 
   const webId = docker('ps', '--quiet', '--filter', 'label=' + testLabel + '=true',

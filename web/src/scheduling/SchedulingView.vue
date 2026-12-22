@@ -4,12 +4,12 @@ import { useRouter } from 'vue-router'
 import StopFollowups from './StopFollowups.vue'
 import DoctorConsultations from './DoctorConsultations.vue'
 import StopCallbackProgress from './StopCallbackProgress.vue'
-import RevisitAssistanceForm from './RevisitAssistanceForm.vue'
-import { api, mutate, type Actor } from './api'
-import { appointmentStates as states, noRevisitSlots, revisitQuery, type Appointment, type RevisitFilters, type RevisitSlotPage, type Schedule, type Slot } from './appointments'
-import RevisitSlotFilters from './RevisitSlotFilters.vue'
-import { requestStates, type Followup } from './followup'
-import { fromShanghaiInput, shanghaiTime, shanghaiTimeOnVisitDay, toShanghaiInput } from './time'
+import RevisitAssistanceForm from '../revisit/RevisitAssistanceForm.vue'
+import { api, mutate, type Actor } from '../api'
+import { appointmentStates as states, noRevisitSlots, revisitQuery, type Appointment, type RevisitFilters, type RevisitSlotPage, type Schedule, type Slot } from '../appointments'
+import RevisitSlotFilters from '../revisit/RevisitSlotFilters.vue'
+import { requestStates, type Followup } from '../followup/domain'
+import { fromShanghaiInput, shanghaiTime, shanghaiTimeOnVisitDay, toShanghaiInput } from '../time'
 
 const props = defineProps<{ actor: Actor; refreshVersion: number; appointmentId?: number }>()
 const router = useRouter()

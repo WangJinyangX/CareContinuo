@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
-import { api } from './api'
-import type { SourceContext } from './followup'
+import { api } from '../api'
+import type { SourceContext } from './domain'
 import SourcePreviewBody from './SourcePreviewBody.vue'
 
 const props = defineProps<{ episodeId: number; segmentId: number; quote?: string }>()
