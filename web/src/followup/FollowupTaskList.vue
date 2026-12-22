@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref, watch } from 'vue'
-import { api } from './api'
-import { followupStates, type Followup } from './followup'
-import { shanghaiTime } from './time'
+import { api } from '../api'
+import { followupStates, type Followup } from './domain'
+import { shanghaiTime } from '../time'
 
 const props = defineProps<{ patient: boolean; refreshVersion: number; selectedId?: number }>()
 const emit = defineEmits<{ select: [id: number] }>()

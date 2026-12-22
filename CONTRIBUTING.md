@@ -2,7 +2,7 @@
 
 ## 开始前
 
-阅读[工程约定](AGENTS.md)、[需求文档](CareContinuo-需求文档.md)和[技术方案与开发计划](docs/技术方案与开发计划.md)，先说明目标、涉及角色和验收编号。完整开发环境需要 Java 21、Python 3.13、uv、Node.js 24、Docker 和 Docker Compose。所有复现资料使用合成数据。
+阅读[工程约定](AGENTS.md)、[需求文档](docs/需求文档.md)和[技术方案与开发计划](docs/技术方案与开发计划.md)，先说明目标、涉及角色和验收编号。完整开发环境需要 Java 21、Python 3.13、uv、Node.js 24、Docker 和 Docker Compose。所有复现资料使用合成数据。
 
 ## 宿主源码开发
 

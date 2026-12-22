@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import type { Source } from './followup'
+import type { Source } from './domain'
 import SourceLocator from './SourceLocator.vue'
 
 defineProps<{ episodeId: number; sources: Source[]; excerptOnly?: boolean }>()

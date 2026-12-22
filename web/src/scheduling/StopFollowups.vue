@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { computed, nextTick, ref, watch } from 'vue'
-import { api, mutate } from './api'
-import { appointmentStates } from './appointments'
-import { fromShanghaiInput, shanghaiTime, toShanghaiInput } from './time'
+import { api, mutate } from '../api'
+import { appointmentStates } from '../appointments'
+import { fromShanghaiInput, shanghaiTime, toShanghaiInput } from '../time'
 
 interface StoppedAppointment {
   id: number; status: string; startsAt: string; department: string; patientName: string; stopReason: string

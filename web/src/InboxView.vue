@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { onMounted, onUnmounted, ref, watch } from 'vue'
 import { useRouter } from 'vue-router'
-import { requestCategories } from './followup'
+import { requestCategories } from './followup/domain'
 import { api, mutate, type Actor } from './api'
 import { shanghaiTime } from './time'
 

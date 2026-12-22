@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { computed } from 'vue'
-import type { SourceContext } from './followup'
+import type { SourceContext } from './domain'
 
 const props = defineProps<{ episodeId: number; context: SourceContext; quote?: string }>()
 const sourceUrl = computed(() => `/api/v1/episodes/${props.episodeId}/versions/${props.context.target.versionId}/download`)

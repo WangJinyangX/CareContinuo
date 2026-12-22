@@ -1,10 +1,9 @@
 <script setup lang="ts">
 import { computed, onBeforeUnmount, ref, watch } from 'vue'
-import { api, ApiError, mutate } from './api'
-import AgentEvidence, { type Reference } from './AgentEvidence.vue'
+import { api, ApiError, mutate } from '../api'
+import AgentEvidence from './AgentEvidence.vue'
+import type { Candidate, CandidateOrigin, Reference } from './agent-contracts'
 
-export interface Candidate { kind: string; title: string; instructions: string; dueDate: string | null; references: Reference[] }
-export interface CandidateOrigin { jobId: number; candidateIndex: number }
 type Decision = 'USED' | 'EDITED' | 'DISMISSED'
 interface Job {
   id: number; sourceVersion: number; status: string; failureCode: string | null

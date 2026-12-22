@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { RevisitFilters } from './appointments'
+import type { RevisitFilters } from '../appointments'
 
 const emit = defineEmits<{ apply: [filters: RevisitFilters] }>()
 const date = ref('')

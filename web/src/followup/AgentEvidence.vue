@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import SourceLocator from './SourceLocator.vue'
 
-export interface Reference { segmentId: number; quote: string }
+import type { Reference } from './agent-contracts'
 defineProps<{ episodeId: number; references: Reference[]; conflict?: boolean }>()
 </script>
 

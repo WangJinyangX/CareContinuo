@@ -1,8 +1,8 @@
 <script setup lang="ts">
 import { ref } from 'vue'
-import type { CandidateOrigin } from './AgentSuggestions.vue'
+import type { CandidateOrigin } from './agent-contracts'
 import DepartmentTemplates from './DepartmentTemplates.vue'
-import type { Choice, Source } from './followup'
+import type { Choice, Source } from './domain'
 
 export interface FollowupDraft {
   reviewerId: number; kind: string; title: string; instructions: string; dueAt: string

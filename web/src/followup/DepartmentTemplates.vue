@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import { computed, ref, watch } from 'vue'
-import { api, mutate } from './api'
-import type { DepartmentTemplate } from './followup'
+import { api, mutate } from '../api'
+import type { DepartmentTemplate } from './domain'
 
 const props = defineProps<{ departmentId: number; kind: string; content: string; initialName?: string; allowDrafts?: boolean }>()
 const emit = defineEmits<{ apply: [template: DepartmentTemplate] }>()

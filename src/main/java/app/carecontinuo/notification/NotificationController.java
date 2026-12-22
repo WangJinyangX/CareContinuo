@@ -17,42 +17,44 @@ import org.springframework.web.bind.annotation.RestController;
 class NotificationController {
     private final Accounts accounts;
     private final Notifications notifications;
+    private final NotificationQueries queries;
 
-    NotificationController(Accounts accounts, Notifications notifications) {
+    NotificationController(Accounts accounts, Notifications notifications, NotificationQueries queries) {
         this.accounts = accounts;
         this.notifications = notifications;
+        this.queries = queries;
     }
 
     @GetMapping("/inbox")
-    List<Notifications.Message> inbox(Principal principal) {
-        return notifications.inbox(accounts.actor(principal));
+    List<NotificationQueries.Message> inbox(Principal principal) {
+        return queries.inbox(accounts.actor(principal));
     }
 
     @GetMapping("/inbox/page")
-    Notifications.MessagePage inboxPage(Principal principal, @RequestParam(required = false) Boolean read,
-                                        @RequestParam(required = false) Notifications.MessageGroup group,
+    NotificationQueries.MessagePage inboxPage(Principal principal, @RequestParam(required = false) Boolean read,
+                                        @RequestParam(required = false) NotificationQueries.MessageGroup group,
                                         @RequestParam(required = false) Long afterId) {
-        return notifications.inboxPage(accounts.actor(principal), read, group, afterId);
+        return queries.inboxPage(accounts.actor(principal), read, group, afterId);
     }
 
     @GetMapping("/inbox/highlights")
-    List<Notifications.Message> unreadHighlights(Principal principal) {
-        return notifications.unreadHighlights(accounts.actor(principal));
+    List<NotificationQueries.Message> unreadHighlights(Principal principal) {
+        return queries.unreadHighlights(accounts.actor(principal));
     }
 
     @GetMapping("/inbox/revisit-replies")
-    List<Notifications.Message> unreadRevisitReplies(Principal principal) {
-        return notifications.unreadRevisitReplies(accounts.actor(principal));
+    List<NotificationQueries.Message> unreadRevisitReplies(Principal principal) {
+        return queries.unreadRevisitReplies(accounts.actor(principal));
     }
 
     @GetMapping("/inbox/followup-progress")
-    List<Notifications.Message> unreadFollowupProgress(Principal principal) {
-        return notifications.unreadFollowupProgress(accounts.actor(principal));
+    List<NotificationQueries.Message> unreadFollowupProgress(Principal principal) {
+        return queries.unreadFollowupProgress(accounts.actor(principal));
     }
 
     @GetMapping("/inbox/{id}")
-    Notifications.Message message(Principal principal, @PathVariable long id) {
-        return notifications.message(accounts.actor(principal), id);
+    NotificationQueries.Message message(Principal principal, @PathVariable long id) {
+        return queries.message(accounts.actor(principal), id);
     }
 
     @PostMapping("/inbox/{id}/read")
@@ -62,21 +64,21 @@ class NotificationController {
     }
 
     @GetMapping("/work-items")
-    List<Notifications.Work> work(Principal principal) {
-        return notifications.work(accounts.actor(principal));
+    List<NotificationQueries.Work> work(Principal principal) {
+        return queries.work(accounts.actor(principal));
     }
 
     @GetMapping("/work-items/page")
-    Notifications.WorkPage workPage(Principal principal, @RequestParam(required = false) Long departmentId,
+    NotificationQueries.WorkPage workPage(Principal principal, @RequestParam(required = false) Long departmentId,
                                      @RequestParam(required = false) String state,
                                      @RequestParam(required = false) String kind,
                                      @RequestParam(required = false) Long afterId) {
-        return notifications.workPage(accounts.actor(principal), departmentId, state, kind, afterId);
+        return queries.workPage(accounts.actor(principal), departmentId, state, kind, afterId);
     }
 
     @GetMapping("/work-items/{id}")
-    Notifications.Work workItem(Principal principal, @PathVariable long id) {
-        return notifications.workItem(accounts.actor(principal), id);
+    NotificationQueries.Work workItem(Principal principal, @PathVariable long id) {
+        return queries.workItem(accounts.actor(principal), id);
     }
 
     @PostMapping("/work-items/{id}/retry")

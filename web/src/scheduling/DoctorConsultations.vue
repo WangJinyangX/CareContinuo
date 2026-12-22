@@ -1,9 +1,9 @@
 <script setup lang="ts">
 import { nextTick, ref, watch } from 'vue'
-import { api, mutate } from './api'
-import { appointmentStates, type Appointment } from './appointments'
-import type { Choice, Directory } from './followup'
-import { shanghaiTime } from './time'
+import { api, mutate } from '../api'
+import { appointmentStates, type Appointment } from '../appointments'
+import type { Choice, Directory } from '../followup/domain'
+import { shanghaiTime } from '../time'
 
 interface Cursor { active: boolean; startsAt: string; id: number }
 interface ConsultationPage { appointments: Appointment[]; nextCursor: Cursor | null }

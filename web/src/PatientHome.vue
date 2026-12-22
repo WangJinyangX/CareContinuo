@@ -4,7 +4,7 @@ import { useRoute, useRouter } from 'vue-router'
 import { api, mutate } from './api'
 import { messageTarget, type InboxMessage } from './notifications'
 import type { Appointment } from './appointments'
-import type { Followup } from './followup'
+import type { Followup } from './followup/domain'
 import { shanghaiTime } from './time'
 
 const props = defineProps<{ refreshVersion: number }>()

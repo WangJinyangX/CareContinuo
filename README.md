@@ -246,7 +246,7 @@ Spring Boot 负责对象授权、号源库存、资料版本和人工审核。�
 | 路径 | 职责 |
 | --- | --- |
 | [Java 业务模块](src/main/java) · [数据库迁移](src/main/resources/db/migration) | 预约、诊疗资料、随访、通知、授权与 Flyway 迁移；[随访规则](src/main/java/app/carecontinuo/followup/FollowupPolicy.java)与事务编排分离 |
-| [Web](web/src) · [浏览器验收](web/tests) | 角色工作台与真实接口端到端回归 |
+| [Web](web/src) · [随访](web/src/followup) · [排班接诊](web/src/scheduling) · [复诊协作](web/src/revisit) · [浏览器验收](web/tests) | 按角色与业务维护页面，跨工作台共用复诊组件及独立的 Agent 数据契约 |
 | [Agent](agent/app) | [结构契约](agent/app/contracts.py)、[模型调用](agent/app/extraction.py)、[原文与日期核对](agent/app/evidence.py)；评测样本与复现入口见 [Agent 评测](agent/evals) |
 | [默认编排](compose.yaml) · [场景编排](deploy/compose) | 默认演示、隔离验证、真实模型覆盖与独立预生产配置 |
 | [共享构建](deploy/docker) · [Agent 构建](agent/Dockerfile) · [Web 构建](web/Dockerfile) | API 与 PostgreSQL 共享配方归置于部署目录，服务专属配方随源码 |
@@ -257,11 +257,11 @@ Spring Boot 负责对象授权、号源库存、资料版本和人工审核。�
 - **宿主开发**使用 Java 21、Python 3.13 与 uv、Node.js 24 和独立 PostgreSQL。开发环境、浏览器测试和隔离要求见[贡献指南](CONTRIBUTING.md)。
 - **医护工作台**支持接诊状态筛选、分页、随访审核与跨科室交接。 [模块边界与状态流转](docs/技术方案与开发计划.md#多科室工作台的模块边界)
 - **Agent 回归**覆盖原样和修改后采纳、并发重复保存、出处定位及角色可见性。模型输出质量与业务流程分开评测。 [评测与成本](docs/Agent评测与成本.md) · [浏览器用例](web/tests/agent.spec.ts)
-- **v0.2.0 发布验收**通过 38 项浏览器测试、3 项预生产回归和 9 项正式镜像首装用例。真实 Sol 验证了同一次提取的两条候选分别原样采用和修改后采用。 [发布与验收记录](docs/首版验收记录.md#v020-agent-审核与发布验收)
+- **v0.2.0 发布验收**通过 38 项浏览器测试、3 项预生产回归和 9 项正式镜像首装用例。真实 Sol 验证了同一次提取的两条候选分别原样采用和修改后采用。 [发布与验收记录](docs/历次发布验收.md#v020-agent-审核与发布验收)
 
-仓库使用 Dependabot、CodeQL 和密钥扫描。发现潜在漏洞时，请按[安全政策](SECURITY.md)私密报告。 [发布后安全复验](docs/首版验收记录.md#发布后安全复验)
+仓库使用 Dependabot、CodeQL 和密钥扫描。发现潜在漏洞时，请按[安全政策](SECURITY.md)私密报告。 [发布后安全复验](docs/历次发布验收.md#发布后安全复验)
 
-更多记录见[预生产部署与验收](docs/预生产部署与验收.md)、[产品验收复盘](docs/六项产品需求验收与复盘.md)和[历次发布验收](docs/首版验收记录.md)。
+更多记录见[预生产部署与验收](docs/预生产部署与验收.md)、[产品验收复盘](docs/六项产品需求验收与复盘.md)和[历次发布验收](docs/历次发布验收.md)。
 
 ### 停止与数据
 
@@ -280,7 +280,7 @@ docker compose -p carecontinuo-source -f compose.yaml stop
 
 1. 记录原 Compose 项目名、数据库卷、端口及配置。切换前按[日常容器备份与恢复](#日常容器备份与恢复)备份 PostgreSQL，并验证备份可恢复。
 2. 从 [Releases](https://github.com/WangJinyangX/CareContinuo/releases) 选定明确的目标正式版本，按[首次安装](#拉取发布镜像)取得同一 Tag 的 `compose.yaml` 和已核验的 Release 覆盖文件、镜像清单及校验值；先完成获取和校验，不要用新项目名启动已有业务数据。沿用原项目名、数据库卷和本机配置。启用真实模型的实例继续叠加目标 Tag 自带的真实模型覆盖文件（当前结构为 `deploy/compose/live.yaml`）。若本次切换模型网络的配置，可在备份后用原编排执行不带 `-v` 的 `down`，让 Compose 重建网络并保留数据卷。
-3. 按[镜像安装命令](#拉取发布镜像)拉取和启动，将示例 `-p carecontinuo-image` 换成原项目名。API 启动时通过 Flyway 核对并按需迁移至目标版本要求的数据库架构。确认四个服务健康，并读取升级前已有的预约和随访。需要回退时，使用迁移前备份及对应的应用版本。 [V18 升级验收](docs/首版验收记录.md#v016-agent-评测与发布验收)
+3. 按[镜像安装命令](#拉取发布镜像)拉取和启动，将示例 `-p carecontinuo-image` 换成原项目名。API 启动时通过 Flyway 核对并按需迁移至目标版本要求的数据库架构。确认四个服务健康，并读取升级前已有的预约和随访。需要回退时，使用迁移前备份及对应的应用版本。 [V18 升级验收](docs/历次发布验收.md#v016-agent-评测与发布验收)
 
 ### 日常容器备份与恢复
 
@@ -308,4 +308,4 @@ docker exec carecontinuo-restore-postgres-1 psql -X -v ON_ERROR_STOP=1 -U careco
 
 与备份时的结果对照。仅做恢复演练时，核对后用相同的 Compose 参数执行 `stop`。需要恢复服务时，先释放原 Web 端口，再用相同的恢复项目名、备份对应版本的编排和原本机配置执行 `pull` 和 `up --no-build --wait`，两条命令均省略末尾的 `postgres`。原实例启用了真实模型时，继续叠加备份版本自带的真实模型覆盖文件（当前结构为 `deploy/compose/live.yaml`）。确认四个服务健康并登录核对已有预约及随访，保留原项目数据库卷以便回查。
 
-[需求文档](CareContinuo-需求文档.md) · [贡献指南](CONTRIBUTING.md) · [GitHub Issues](https://github.com/WangJinyangX/CareContinuo/issues) · [安全政策](SECURITY.md) · [项目 MIT 许可证](LICENSE) · [Maven Wrapper 许可](.mvn/wrapper/LICENSE) · [Maven Wrapper 声明](.mvn/wrapper/NOTICE)
+[需求文档](docs/需求文档.md) · [贡献指南](CONTRIBUTING.md) · [GitHub Issues](https://github.com/WangJinyangX/CareContinuo/issues) · [安全政策](SECURITY.md) · [项目 MIT 许可证](LICENSE) · [Maven Wrapper 许可](.mvn/wrapper/LICENSE) · [Maven Wrapper 声明](.mvn/wrapper/NOTICE)
