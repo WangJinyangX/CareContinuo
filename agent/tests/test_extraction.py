@@ -5,7 +5,8 @@ import pytest
 from httpx import ASGITransport, AsyncClient, Client, MockTransport, Response
 from openai import OpenAI
 
-from app.extraction import GptExtraction, Job, ModelFailure
+from app.contracts import Job, ModelFailure
+from app.extraction import GptExtraction
 from model_fixture import app
 
 

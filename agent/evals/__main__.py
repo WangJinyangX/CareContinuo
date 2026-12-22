@@ -12,7 +12,7 @@ from fastapi import HTTPException
 from httpx import Client
 from openai import OpenAI
 
-from app import extraction
+from app import contracts, evidence, extraction
 from evals.report import RATE_SNAPSHOT, estimate, read_rows, write_report
 from evals.scoring import DATA, load_cases, make_job, score
 
@@ -48,14 +48,14 @@ def measure(client, arm, job, baseline, captured):
             value = extraction.GptExtraction(client, MODELS[arm]).extract(job)
             raw = extraction_output(value)
             attempt = value.attempt
-            result = extraction.validate_result(job, value)
+            result = evidence.validate_result(job, value)
     except HTTPException as failure:
         error = failure.detail
-        if isinstance(failure, extraction.ModelFailure):
+        if isinstance(failure, contracts.ModelFailure):
             attempt = failure.attempt
     if arm == "release-sol":
         payload = captured.get("payload", {})
-        attempt = extraction.Attempt(requestedModel=MODELS[arm], returnedModel=payload.get("model"),
+        attempt = contracts.Attempt(requestedModel=MODELS[arm], returnedModel=payload.get("model"),
                                      requestId=captured.get("requestId"), elapsedMs=round((monotonic() - start) * 1000),
                                      usage=extraction.read_usage(payload))
         if raw is None:
@@ -63,7 +63,7 @@ def measure(client, arm, job, baseline, captured):
                 for content in item.get("content", []):
                     if content.get("type") == "output_text":
                         try:
-                            raw = extraction.Extraction.model_validate_json(content["text"]).model_dump(mode="json")
+                            raw = contracts.Extraction.model_validate_json(content["text"]).model_dump(mode="json")
                         except ValueError:
                             pass
     observed = attempt.model_dump(mode="json") if attempt else None
@@ -78,7 +78,7 @@ def run(args, cases):
     data_path, metadata_path = target / "calls.jsonl", target / "manifest.json"
     source = git("show", f"{BASELINE}:agent/app/extraction.py") if "release-sol" in args.arms else None
     root = DATA.parents[1]
-    hashed = [*sorted(DATA.glob("*.jsonl")), root / "app/extraction.py", root / "uv.lock", Path(__file__),
+    hashed = [*sorted(DATA.glob("*.jsonl")), *sorted((root / "app").glob("*.py")), root / "uv.lock", Path(__file__),
               Path(__file__).with_name("report.py"), Path(__file__).with_name("rates.json"), Path(__file__).with_name("scoring.py")]
     manifest = {"baseCommit": git("rev-parse", "HEAD").decode().strip(), "files": {
         str(path.relative_to(root).as_posix()): sha256(path.read_bytes()).hexdigest() for path in hashed},

@@ -2,9 +2,11 @@
 
 ## 开始前
 
-阅读[需求文档](CareContinuo-需求文档.md)和[技术方案与开发计划](docs/技术方案与开发计划.md)，先说明目标、涉及角色和验收编号。完整开发环境需要 Java 21、Python 3.13、uv、Node.js 24、Docker 和 Docker Compose。所有复现资料使用合成数据。
+阅读[工程约定](AGENTS.md)、[需求文档](CareContinuo-需求文档.md)和[技术方案与开发计划](docs/技术方案与开发计划.md)，先说明目标、涉及角色和验收编号。完整开发环境需要 Java 21、Python 3.13、uv、Node.js 24、Docker 和 Docker Compose。所有复现资料使用合成数据。
 
 ## 宿主源码开发
+
+开发使用当前检出的源码；复现已发布版本的问题时，按 [README 的版本选择方法](README.md#拉取发布镜像)检出准确的 release Tag，避免将其他版本的镜像或附件与源码混用。
 
 使用独立的本机 PostgreSQL 数据库，例如 `carecontinuo_dev`。为 Java 进程设置
 `CARE_DB_URL=jdbc:postgresql://localhost:5432/carecontinuo_dev`、`CARE_DB_USER`、`CARE_DB_PASSWORD`
@@ -44,5 +46,5 @@ Playwright 启动时要求两个目标均显式配置，并根据容器标签和
 
 1. 以可独立验证的业务改动组织提交，提交前检查差异并运行相关测试。
 2. PR 写清业务规则、影响范围、测试命令、结果和剩余风险。涉及迁移时写明升级顺序。已应用迁移保留原文。
-3. 分阶段开发时，等上一阶段的提交通过 CI 再继续。失败在所属阶段定位并修复。
+3. 分阶段开发时，等上一阶段的提交通过 CI 再继续。失败在所属阶段定位并修复。Verify 在 PR 和 main 推送时运行常规验证与预生产回归；正式制品候选仍由指定的发布工作流单独生成。
 4. 安全问题按[安全政策](SECURITY.md)报告。

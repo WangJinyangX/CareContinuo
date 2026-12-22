@@ -6,7 +6,7 @@ CareContinuo 面向单院多科室，串联门诊预约、模拟接诊和出院�
 - **Agent 候选可追溯**，医护审核时能逐条对照候选、草稿和原文。资料更正后重新审核，未核实的冲突阻断派发。
 - **多科室协作时**，负责人可以科内转派或发起跨科交接。接手人按任务权限查看引用依据，原科室继续维护资料和审核。
 
-**本页安装说明对应 [v0.2.0](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.2.0)，镜像平台为 Linux amd64。** 本机体验和预生产验证均使用合成数据。
+**从 [GitHub Releases](https://github.com/WangJinyangX/CareContinuo/releases) 选择一个已正式发布的版本，源码标签和安装附件须来自同一版本。** 应用镜像平台为 Linux amd64，本机体验和预生产验证均使用合成数据。
 
 [快速开始](#快速开始) · [完整随访体验](#完整随访体验) · [前端实拍](#前端实拍) · [架构与代码入口](#架构与代码入口) · [开发与验收](#开发与验收)
 
@@ -51,7 +51,7 @@ CareContinuo 面向单院多科室，串联门诊预约、模拟接诊和出院�
 
 | 路线 | 何时使用 |
 | --- | --- |
-| [拉取 v0.2.0 镜像](#拉取-v020-镜像) | 直接体验固定版本，免去应用镜像构建 |
+| [拉取发布镜像](#拉取发布镜像) | 直接体验固定版本，免去应用镜像构建 |
 | [从源码构建](#从源码构建) | 在发布 Tag 上自行构建，或修改检出的源码 |
 | [宿主开发](CONTRIBUTING.md#宿主源码开发) | 使用 Vite 热更新、Java 断点或独立调试 Agent |
 
@@ -63,30 +63,94 @@ CareContinuo 面向单院多科室，串联门诊预约、模拟接诊和出院�
 
 ### 启动
 
-#### 拉取 v0.2.0 镜像
+#### 拉取发布镜像
 
-首次安装从空目录开始。使用同一版本的源码标签和发布附件，避免混用不同版本的 Compose 配置。已有实例请先按[升级现有实例](#升级现有实例)备份并验证恢复。在 Windows PowerShell 中可用 `curl.exe` 执行下载命令。 [v0.2.0 发布页](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.2.0)
+首次安装从空目录开始。在 [Releases](https://github.com/WangJinyangX/CareContinuo/releases) 选择一个非草稿、非预发布的正式版本，记下其完整 Tag（例如历史版本 `v0.2.0`）。确认该 Release 提供 `compose.release.yaml`、`images.json` 和 `SHA256SUMS`。以下命令只使用一次选定的 Tag，不混用不同版本的附件。已有实例先按[升级现有实例](#升级现有实例)备份并验证恢复。
+
+**Linux / macOS（终端）**
 
 ```sh
-git clone --branch v0.2.0 --depth 1 https://github.com/WangJinyangX/CareContinuo.git CareContinuo-v0.2.0
-cd CareContinuo-v0.2.0
-curl -fL https://github.com/WangJinyangX/CareContinuo/releases/download/v0.2.0/compose.release.yaml -o compose.release.original.yaml
+printf '输入已选定的 Release Tag: '
+read -r VERSION
+git clone --branch "$VERSION" --depth 1 https://github.com/WangJinyangX/CareContinuo.git "CareContinuo-$VERSION" && cd "CareContinuo-$VERSION"
 ```
 
-仓库已更名。先用发布页的 `SHA256SUMS` 核对原附件，再复制一份为 `compose.release.yaml`。在副本中将四处 `ghcr.io/w205614/` 替换为 `ghcr.io/wangjinyangx/`，保留所有 `@sha256:` 摘要。下文的启动、升级和恢复命令均使用这个副本。
+克隆和进入目录成功后，再执行下载：
 
 ```sh
+(
+  set -e
+  BASE="https://github.com/WangJinyangX/CareContinuo/releases/download/$VERSION"
+  for file in compose.release.yaml images.json SHA256SUMS; do
+    curl -fL "$BASE/$file" -o "$file"
+  done
+  printf '三个发布附件均已下载。\n'
+)
+```
+
+只有下载命令正常结束并显示「三个发布附件均已下载」才继续核对 SHA-256。下面自动选择 Linux 的 `sha256sum` 或 macOS 的 `shasum`，且要求两份附件各有唯一一条有效的校验记录：
+
+```sh
+(
+  set -e
+  for file in compose.release.yaml images.json; do
+    line=$(awk -v name="$file" '
+      $2 == name { count++; hash = $1; valid = (NF == 2 && length($1) == 64 && $1 ~ /^[[:xdigit:]]+$/) }
+      END {
+        if (count != 1 || !valid) exit 1
+        printf "%s  %s\n", hash, name
+      }' SHA256SUMS)
+    if command -v sha256sum >/dev/null 2>&1; then
+      printf '%s\n' "$line" | sha256sum -c -
+    else
+      printf '%s\n' "$line" | shasum -a 256 -c
+    fi
+  done
+  printf '两份安装附件均已通过校验。\n'
+)
+```
+
+如果下载或校验命令失败，或者未显示最后的两份附件校验成功提示，请停止安装，不执行后续启动命令。
+
+**Windows（PowerShell）**
+
+```powershell
+$version = Read-Host '输入已选定的 Release Tag'
+git clone --branch $version --depth 1 https://github.com/WangJinyangX/CareContinuo.git "CareContinuo-$version"
+if ($LASTEXITCODE -ne 0) { throw "克隆失败：$version" }
+Set-Location "CareContinuo-$version" -ErrorAction Stop
+$base = "https://github.com/WangJinyangX/CareContinuo/releases/download/$version"
+foreach ($file in 'compose.release.yaml','images.json','SHA256SUMS') {
+    curl.exe -fL "$base/$file" -o $file
+    if ($LASTEXITCODE -ne 0) { throw "下载失败：$file" }
+}
+foreach ($file in 'compose.release.yaml','images.json') {
+    $lines = @(Get-Content SHA256SUMS | Where-Object { $_ -match ('^[0-9a-fA-F]{64}\s+' + [regex]::Escape($file) + '$') })
+    if ($lines.Count -ne 1 -or (($lines[0] -split '\s+')[0] -ne (Get-FileHash -Algorithm SHA256 -LiteralPath $file).Hash)) {
+        throw "校验失败：$file"
+    }
+}
+```
+
+确认两个文件均通过校验；任一下载或校验失败，或缺少相应校验记录，不要继续启动。用 `git rev-parse HEAD` 核对同一 Release 的源码提交信息，并检查 `images.json` 中的镜像摘要是否与发布覆盖文件的四个 `@sha256:` 地址一致。第三方许可资料也从同一 Release 获取，文件校验值见该版 `SHA256SUMS`。
+
+> **旧版 v0.2.0 迁移说明：** [历史 Release](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.2.0) 的 `compose.release.yaml` 仍使用旧账号 `ghcr.io/w205614/`。先按上述步骤校验原文件，然后保留为 `compose.release.original.yaml`，另存一份 `compose.release.yaml`；仅将四处旧账号前缀改为 `ghcr.io/wangjinyangx/`，保留所有镜像摘要不变。已使用当前账号前缀的正式版本无需这一步。
+
+在所选 Tag 的目录中执行：
+
+```sh
+docker compose -p carecontinuo-image -f compose.yaml -f compose.release.yaml config --images
 docker compose -p carecontinuo-image -f compose.yaml -f compose.release.yaml pull
-docker compose -p carecontinuo-image -f compose.yaml -f compose.release.yaml up --no-build --wait
+docker compose -p carecontinuo-image -f compose.yaml -f compose.release.yaml up --no-build --pull never --wait
 ```
 
-`web`、`api`、`agent` 和 `postgres` 四张镜像可从 GHCR 匿名拉取，覆盖文件按摘要锁定它们。Web 使用 Nginx 1.30.9，API 使用 Tomcat 11.0.30，数据库使用 PostgreSQL 17.12。Flyway 在启动时核对架构版本，按需迁移至 V19。 [镜像摘要](https://github.com/WangJinyangX/CareContinuo/releases/download/v0.2.0/images.json) · [附件 SHA-256](https://github.com/WangJinyangX/CareContinuo/releases/download/v0.2.0/SHA256SUMS) · [第三方许可](https://github.com/WangJinyangX/CareContinuo/releases/download/v0.2.0/THIRD-PARTY.md)
+`config --images` 应列出发布覆盖文件指定的四个镜像摘要，`pull` 成功后再启动。API 启动时由 Flyway 核对并按所选版本迁移数据库。历史 v0.2.0 使用 Nginx 1.30.9、Tomcat 11.0.30、PostgreSQL 17.12 和 Flyway V19，实际其他版本以其发布清单为准。
 
 #### 从源码构建
 
+按上节对应系统的命令选择正式 Tag 并执行克隆、进入目录的步骤即可；Windows 只执行到 `Set-Location`，无需下载或使用发布镜像覆盖文件。开发最新版时可直接检出主分支，按本节构建该提交的源码。然后执行：
+
 ```sh
-git clone --branch v0.2.0 --depth 1 https://github.com/WangJinyangX/CareContinuo.git CareContinuo
-cd CareContinuo
 docker compose -p carecontinuo-source up --build --wait
 ```
 
@@ -130,7 +194,7 @@ Compose 按当前检出的文件构建应用和数据库镜像。本机已有源
 
 准备可访问 OpenAI API 的账号和本机密钥文件。以下命令以只读方式挂载该文件，调用会产生模型用量，请使用合成资料。`OPENAI_MODEL` 默认是 `gpt-6.2-sol`，可按账号可用的模型调整。
 
-**发布镜像路线**在拉取镜像的 Tag 目录中执行。保留 `compose.release.yaml` 的固定镜像摘要，追加 `compose.live.yaml` 后，API 接受提取请求，Agent 获得访问模型所需的网络和只读密钥。 [拉取 v0.2.0 镜像](#拉取-v020-镜像)
+**发布镜像路线**在拉取镜像的 Tag 目录中执行。保留 `compose.release.yaml` 的固定镜像摘要，追加 `compose.live.yaml` 后，API 接受提取请求，Agent 获得访问模型所需的网络和只读密钥。 [拉取发布镜像](#拉取发布镜像)
 
 ```powershell
 $env:CARE_OPENAI_KEY_FILE = (Resolve-Path "$env:LOCALAPPDATA/CareContinuo/openai-api-key").Path
@@ -181,9 +245,9 @@ Spring Boot 负责对象授权、号源库存、资料版本和人工审核。�
 
 | 路径 | 职责 |
 | --- | --- |
-| [Java 业务模块](src/main/java) · [数据库迁移](src/main/resources/db/migration) | 预约、诊疗资料、随访、通知、授权与 Flyway 迁移 |
+| [Java 业务模块](src/main/java) · [数据库迁移](src/main/resources/db/migration) | 预约、诊疗资料、随访、通知、授权与 Flyway 迁移；[随访规则](src/main/java/app/carecontinuo/followup/FollowupPolicy.java)与事务编排分离 |
 | [Web](web/src) · [浏览器验收](web/tests) | 角色工作台与真实接口端到端回归 |
-| [Agent](agent/app) | 模型调用、结构化提取和原文核对 |
+| [Agent](agent/app) | [结构契约](agent/app/contracts.py)、[模型调用](agent/app/extraction.py)、[原文与日期核对](agent/app/evidence.py)；评测样本与复现入口见 [Agent 评测](agent/evals) |
 | [预生产部署](deploy/preprod) | 隔离部署、迁移验证、扫描和恢复 |
 
 ## 开发与验收
@@ -213,8 +277,8 @@ docker compose -p carecontinuo-source -f compose.yaml stop
 ### 升级现有实例
 
 1. 记录原 Compose 项目名、数据库卷、端口及配置。切换前按[日常容器备份与恢复](#日常容器备份与恢复)备份 PostgreSQL，并验证备份可恢复。
-2. 获取 `v0.2.0` 的 `compose.yaml` 和同一 Release 的 `compose.release.yaml`，按[首次安装](#拉取-v020-镜像)更新镜像地址。沿用原项目名、数据库卷和本机配置。启用真实模型的实例继续叠加该 Tag 的 `compose.live.yaml`。若本次切换模型网络的配置，可在备份后用原编排执行不带 `-v` 的 `down`，让 Compose 重建网络并保留数据卷。
-3. 按[镜像安装命令](#拉取-v020-镜像)拉取和启动，将示例 `-p carecontinuo-image` 换成原项目名。API 启动时通过 Flyway 核对并按需迁移至 V19。确认四个服务健康，并读取升级前已有的预约和随访。需要回退时，使用迁移前备份及对应的应用版本。 [V18 升级验收](docs/首版验收记录.md#v016-agent-评测与发布验收)
+2. 从 [Releases](https://github.com/WangJinyangX/CareContinuo/releases) 选定明确的目标正式版本，按[首次安装](#拉取发布镜像)取得同一 Tag 的 `compose.yaml` 和已核验的 Release 覆盖文件、镜像清单及校验值；先完成获取和校验，不要用新项目名启动已有业务数据。沿用原项目名、数据库卷和本机配置。启用真实模型的实例继续叠加该 Tag 的 `compose.live.yaml`。若本次切换模型网络的配置，可在备份后用原编排执行不带 `-v` 的 `down`，让 Compose 重建网络并保留数据卷。
+3. 按[镜像安装命令](#拉取发布镜像)拉取和启动，将示例 `-p carecontinuo-image` 换成原项目名。API 启动时通过 Flyway 核对并按需迁移至目标版本要求的数据库架构。确认四个服务健康，并读取升级前已有的预约和随访。需要回退时，使用迁移前备份及对应的应用版本。 [V18 升级验收](docs/首版验收记录.md#v016-agent-评测与发布验收)
 
 ### 日常容器备份与恢复
 

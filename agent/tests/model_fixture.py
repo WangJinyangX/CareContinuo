@@ -1,7 +1,8 @@
 from datetime import date
 from time import sleep
 
-from app.extraction import Attempt, Candidate, Conflict, Job, ModelFailure, Reference, Result, Usage, provider
+from app.contracts import Attempt, Candidate, Conflict, Job, ModelFailure, Reference, Result, Usage
+from app.extraction import provider
 from app.main import app
 
 

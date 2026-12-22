@@ -3,7 +3,7 @@ from pathlib import Path
 
 import json
 
-from app.extraction import Extraction, Fragment, Job
+from app.contracts import Extraction, Fragment, Job
 
 DATA = Path(__file__).with_name("data")
 
