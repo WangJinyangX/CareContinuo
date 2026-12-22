@@ -6,6 +6,8 @@
 
 ## 宿主源码开发
 
+开发使用当前检出的源码；复现已发布版本的问题时，按 [README 的版本选择方法](README.md#拉取发布镜像)检出准确的 release Tag，避免将其他版本的镜像或附件与源码混用。
+
 使用独立的本机 PostgreSQL 数据库，例如 `carecontinuo_dev`。为 Java 进程设置
 `CARE_DB_URL=jdbc:postgresql://localhost:5432/carecontinuo_dev`、`CARE_DB_USER`、`CARE_DB_PASSWORD`
 和 `SPRING_PROFILES_ACTIVE=demo`。在根目录执行 `./mvnw spring-boot:run`，Windows 用
