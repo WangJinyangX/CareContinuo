@@ -6,7 +6,7 @@ CareContinuo 面向单院多科室，串联门诊预约、模拟接诊和出院�
 - **Agent 候选可追溯**，医护审核时能逐条对照候选、草稿和原文。资料更正后重新审核，未核实的冲突阻断派发。
 - **多科室协作时**，负责人可以科内转派或发起跨科交接。接手人按任务权限查看引用依据，原科室继续维护资料和审核。
 
-**从 [GitHub Releases](https://github.com/WangJinyangX/CareContinuo/releases) 选择一个已正式发布的版本，源码标签和安装附件须来自同一版本。** 应用镜像平台为 Linux amd64，本机体验和预生产验证均使用合成数据。
+**当前推荐正式版：[v0.2.1](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.2.1)。** 可在 [GitHub Releases](https://github.com/WangJinyangX/CareContinuo/releases) 选择其他正式版，源码标签和安装附件须来自同一版本。应用镜像平台为 Linux amd64，本机体验和预生产验证均使用合成数据。
 
 [快速开始](#快速开始) · [完整随访体验](#完整随访体验) · [前端实拍](#前端实拍) · [架构与代码入口](#架构与代码入口) · [开发与验收](#开发与验收)
 
@@ -65,7 +65,7 @@ CareContinuo 面向单院多科室，串联门诊预约、模拟接诊和出院�
 
 #### 拉取发布镜像
 
-首次安装从空目录开始。在 [Releases](https://github.com/WangJinyangX/CareContinuo/releases) 选择一个非草稿、非预发布的正式版本，记下其完整 Tag（例如历史版本 `v0.2.0`）。确认该 Release 提供 `compose.release.yaml`、`images.json` 和 `SHA256SUMS`。以下命令只使用一次选定的 Tag，不混用不同版本的附件。已有实例先按[升级现有实例](#升级现有实例)备份并验证恢复。
+首次安装从空目录开始。在 [Releases](https://github.com/WangJinyangX/CareContinuo/releases) 选择一个非草稿、非预发布的正式版本，记下其完整 Tag（例如 `v0.2.1`）。确认该 Release 提供 `compose.release.yaml`、`images.json` 和 `SHA256SUMS`。以下命令只使用一次选定的 Tag，不混用不同版本的附件。已有实例先按[升级现有实例](#升级现有实例)备份并验证恢复。
 
 **Linux / macOS（终端）**
 
@@ -144,7 +144,7 @@ docker compose -p carecontinuo-image -f compose.yaml -f compose.release.yaml pul
 docker compose -p carecontinuo-image -f compose.yaml -f compose.release.yaml up --no-build --pull never --wait
 ```
 
-`config --images` 应列出发布覆盖文件指定的四个镜像摘要，`pull` 成功后再启动。API 启动时由 Flyway 核对并按所选版本迁移数据库。历史 v0.2.0 使用 Nginx 1.30.9、Tomcat 11.0.30、PostgreSQL 17.12 和 Flyway V19，实际其他版本以其发布清单为准。
+`config --images` 应列出发布覆盖文件指定的四个镜像摘要，`pull` 成功后再启动。API 启动时由 Flyway 核对并按所选版本迁移数据库。v0.2.1 沿用 PostgreSQL 17.12 和 Flyway V19，其他版本以其发布清单为准。
 
 #### 从源码构建
 
@@ -257,7 +257,7 @@ Spring Boot 负责对象授权、号源库存、资料版本和人工审核。�
 - **宿主开发**使用 Java 21、Python 3.13 与 uv、Node.js 24 和独立 PostgreSQL。开发环境、浏览器测试和隔离要求见[贡献指南](CONTRIBUTING.md)。
 - **医护工作台**支持接诊状态筛选、分页、随访审核与跨科室交接。 [模块边界与状态流转](docs/技术方案与开发计划.md#多科室工作台的模块边界)
 - **Agent 回归**覆盖原样和修改后采纳、并发重复保存、出处定位及角色可见性。模型输出质量与业务流程分开评测。 [评测与成本](docs/Agent评测与成本.md) · [浏览器用例](web/tests/agent.spec.ts)
-- **v0.2.0 发布验收**通过 38 项浏览器测试、3 项预生产回归和 9 项正式镜像首装用例。真实 Sol 验证了同一次提取的两条候选分别原样采用和修改后采用。 [发布与验收记录](docs/历次发布验收.md#v020-agent-审核与发布验收)
+- **v0.2.1 工程迁移与发布验收**：按业务归类前端组件，解耦通知查询与投递，统一部署入口，保留数据库迁移和业务契约。标准源码 CI、四镜像匿名拉取、独立空库启动与旧库恢复通过；精确候选 38/38 浏览器回归通过，真实模型三类合成流程 3/3 通过（就绪、无需行动、冲突阻断），不代表全量模型质量评测。 [发布与验收记录](docs/历次发布验收.md#v021-工程迁移与发布验收)
 
 仓库使用 Dependabot、CodeQL 和密钥扫描。发现潜在漏洞时，请按[安全政策](SECURITY.md)私密报告。 [发布后安全复验](docs/历次发布验收.md#发布后安全复验)
 
@@ -280,7 +280,7 @@ docker compose -p carecontinuo-source -f compose.yaml stop
 
 1. 记录原 Compose 项目名、数据库卷、端口及配置。切换前按[日常容器备份与恢复](#日常容器备份与恢复)备份 PostgreSQL，并验证备份可恢复。
 2. 从 [Releases](https://github.com/WangJinyangX/CareContinuo/releases) 选定明确的目标正式版本，按[首次安装](#拉取发布镜像)取得同一 Tag 的 `compose.yaml` 和已核验的 Release 覆盖文件、镜像清单及校验值；先完成获取和校验，不要用新项目名启动已有业务数据。沿用原项目名、数据库卷和本机配置。启用真实模型的实例继续叠加目标 Tag 自带的真实模型覆盖文件（当前结构为 `deploy/compose/live.yaml`）。若本次切换模型网络的配置，可在备份后用原编排执行不带 `-v` 的 `down`，让 Compose 重建网络并保留数据卷。
-3. 按[镜像安装命令](#拉取发布镜像)拉取和启动，将示例 `-p carecontinuo-image` 换成原项目名。API 启动时通过 Flyway 核对并按需迁移至目标版本要求的数据库架构。确认四个服务健康，并读取升级前已有的预约和随访。需要回退时，使用迁移前备份及对应的应用版本。 [V18 升级验收](docs/历次发布验收.md#v016-agent-评测与发布验收)
+3. 按[镜像安装命令](#拉取发布镜像)拉取和启动，将示例 `-p carecontinuo-image` 换成原项目名。API 启动时通过 Flyway 核对并按需迁移至目标版本要求的数据库架构。确认四个服务健康，并读取升级前已有的预约和随访。需要回退时，使用迁移前备份及对应的应用版本。 [v0.2.1 旧库恢复与升级验收](docs/历次发布验收.md#v021-工程迁移与发布验收) · [历史 V18 升级验收](docs/历次发布验收.md#v016-agent-评测与发布验收)
 
 ### 日常容器备份与恢复
 
