@@ -1,12 +1,14 @@
 # CareContinuo 诊程桥
 
-CareContinuo 面向单院多科室，串联门诊预约、模拟接诊和出院随访。
+CareContinuo 面向单院多科室的合成演示与预生产，串联门诊预约、模拟接诊和出院随访。它提供医护协作与可追溯的 Agent 候选，不用于真实医疗决策、诊断或治疗建议。
 
 - **从随访到复诊**，患者按医护派发的安排预约、签到和反馈。随访人员可从原任务查看接诊记录并核实结果。
 - **Agent 候选可追溯**，医护审核时能逐条对照候选、草稿和原文。资料更正后重新审核，未核实的冲突阻断派发。
 - **多科室协作时**，负责人可以科内转派或发起跨科交接。接手人按任务权限查看引用依据，原科室继续维护资料和审核。
 
-**当前推荐正式版：[v0.2.1](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.2.1)。** 可在 [GitHub Releases](https://github.com/WangJinyangX/CareContinuo/releases) 选择其他正式版，源码标签和安装附件须来自同一版本。应用镜像平台为 Linux amd64，本机体验和预生产验证均使用合成数据。
+**当前推荐正式版：[v0.2.1](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.2.1)。** 可在 [GitHub Releases](https://github.com/WangJinyangX/CareContinuo/releases) 选择其他正式版，源码标签和安装附件须来自同一版本。应用镜像平台为 Linux amd64，本机体验和预生产验证均使用合成数据。该正式版已通过 38 项浏览器业务回归、3 次真实模型代表性合成流程、四镜像匿名获取、空库首装和旧库恢复；[查看版本、证据与限制](docs/历次发布验收.md#v021-工程迁移与发布验收)。
+
+**GitHub Packages：** [API](https://github.com/WangJinyangX/CareContinuo/pkgs/container/carecontinuo-api) · [Web](https://github.com/WangJinyangX/CareContinuo/pkgs/container/carecontinuo-web) · [Agent](https://github.com/WangJinyangX/CareContinuo/pkgs/container/carecontinuo-agent) · [PostgreSQL](https://github.com/WangJinyangX/CareContinuo/pkgs/container/carecontinuo-postgres)。具体版本的四镜像摘要及校验附件以[该版 Release](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.2.1) 为准。
 
 [快速开始](#快速开始) · [完整随访体验](#完整随访体验) · [前端实拍](#前端实拍) · [架构与代码入口](#架构与代码入口) · [开发与验收](#开发与验收)
 
@@ -134,7 +136,7 @@ foreach ($file in 'compose.release.yaml','images.json') {
 
 确认两个文件均通过校验；任一下载或校验失败，或缺少相应校验记录，不要继续启动。用 `git rev-parse HEAD` 核对同一 Release 的源码提交信息，并检查 `images.json` 中的镜像摘要是否与发布覆盖文件的四个 `@sha256:` 地址一致。第三方许可资料也从同一 Release 获取，文件校验值见该版 `SHA256SUMS`。
 
-> **旧版 v0.2.0 迁移说明：** [历史 Release](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.2.0) 的 `compose.release.yaml` 仍使用旧账号 `ghcr.io/w205614/`。先按上述步骤校验原文件，然后保留为 `compose.release.original.yaml`，另存一份 `compose.release.yaml`；仅将四处旧账号前缀改为 `ghcr.io/wangjinyangx/`，保留所有镜像摘要不变。已使用当前账号前缀的正式版本无需这一步。 旧标签（包括 v0.2.0）的部署文件仍位于其发布时的路径，请以该标签 README 为准；下文面向当前新结构，场景文件位于 `deploy/compose/`。
+> **旧版本：** [v0.2.0 旧账号镜像兼容说明](docs/历次发布验收.md#v020-旧账号镜像获取)。旧标签的部署文件仍位于发布时的路径，请以对应标签 README 为准；下文使用当前 `deploy/compose/` 结构。
 
 在所选 Tag 的目录中执行：
 
@@ -155,6 +157,8 @@ docker compose -p carecontinuo-source up --build --wait
 ```
 
 Compose 按当前检出的文件构建应用和数据库镜像。本机已有源码改动时，可在相应仓库根目录直接运行最后一行。
+
+当前主分支的 API、Agent、Web、PostgreSQL 构建配方将所有基础镜像 `FROM` 固定为 OCI 索引摘要；新增的固定摘要取自 v0.2.1 实际发布候选的历史构建记录，原标签和已发布镜像保持不变。基础镜像、语言依赖锁和远程固定输入不等于整个构建可逐字复现：例如 Alpine 软件索引和 Maven 下载仍依赖外部服务。需要精确获得已发布制品时，请使用[发布镜像路线](#拉取发布镜像)。[构建来源与复核](docs/历次发布验收.md#v021-发布后维护复核与构建输入定稿)。
 
 ### 访问
 
@@ -257,7 +261,7 @@ Spring Boot 负责对象授权、号源库存、资料版本和人工审核。�
 - **宿主开发**使用 Java 21、Python 3.13 与 uv、Node.js 24 和独立 PostgreSQL。开发环境、浏览器测试和隔离要求见[贡献指南](CONTRIBUTING.md)。
 - **医护工作台**支持接诊状态筛选、分页、随访审核与跨科室交接。 [模块边界与状态流转](docs/技术方案与开发计划.md#多科室工作台的模块边界)
 - **Agent 回归**覆盖原样和修改后采纳、并发重复保存、出处定位及角色可见性。模型输出质量与业务流程分开评测。 [评测与成本](docs/Agent评测与成本.md) · [浏览器用例](web/tests/agent.spec.ts)
-- **v0.2.1 工程迁移与发布验收**：按业务归类前端组件，解耦通知查询与投递，统一部署入口，保留数据库迁移和业务契约。标准源码 CI、四镜像匿名拉取、独立空库启动与旧库恢复通过；精确候选 38/38 浏览器回归通过，真实模型三类合成流程 3/3 通过（就绪、无需行动、冲突阻断），不代表全量模型质量评测。 [发布与验收记录](docs/历次发布验收.md#v021-工程迁移与发布验收)
+- **v0.2.1 工程迁移与发布验收**：按业务归类前端组件，解耦通知查询与投递，统一部署入口，保留数据库迁移和业务契约。标准源码 CI、四镜像匿名拉取、独立空库启动与旧库恢复通过；精确候选 38/38 浏览器回归通过（模型夹具）；另用真实 `gpt-6.2-sol` 完成三次代表性合成请求，3/3 通过（就绪、无需行动、冲突阻断），不代表全量模型质量评测。发布后原日常编排另行完成两轮启动及一次全停直接启动复验；不将其作为本次候选或真实医院验收。 [发布与验收记录](docs/历次发布验收.md#v021-工程迁移与发布验收)
 
 仓库使用 Dependabot、CodeQL 和密钥扫描。发现潜在漏洞时，请按[安全政策](SECURITY.md)私密报告。 [发布后安全复验](docs/历次发布验收.md#发布后安全复验)
 
