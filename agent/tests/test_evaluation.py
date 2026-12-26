@@ -93,7 +93,7 @@ def saved_evaluation(tmp_path, monkeypatch):
 
 
 def save_calls(path, rows):
-    content = "".join(json.dumps(row) + "\n" for row in rows).encode()
+    content = "".join(json.dumps(row, ensure_ascii=False) + "\n" for row in rows).encode()
     (path / "calls.jsonl").write_bytes(content)
     return content
 
@@ -105,6 +105,14 @@ def test_rescore_accepts_unordered_calls_recomputes_scores_and_preserves_evidenc
     assert summary["complete"] and summary["models"]["sol"]["qualityGate"]
     assert summary["models"]["release-sol"]["calls"] == 33
     assert summary["models"]["sol"]["holdoutPassed"] == 8
+    assert (tmp_path / "calls.jsonl").read_bytes() == original
+
+
+def test_rescore_keeps_unicode_line_separator_inside_instructions(tmp_path, saved_evaluation):
+    result = next(row["result"] for row in saved_evaluation if row["result"]["candidates"])
+    result["candidates"][0]["instructions"] = "第一段\u2028第二段"
+    original = save_calls(tmp_path, saved_evaluation)
+    assert cli() == 0
     assert (tmp_path / "calls.jsonl").read_bytes() == original
 
 
@@ -167,3 +175,61 @@ def test_resume_refuses_unbound_or_duplicate_calls_before_reading_key(tmp_path, 
     with pytest.raises(SystemExit, match="Duplicate evaluation call"):
         cli()
     assert (fresh / "calls.jsonl").read_bytes() == original
+
+
+@pytest.fixture
+def resumable_calls(tmp_path, monkeypatch, saved_evaluation):
+    target = tmp_path / "run"
+    key = tmp_path / "offline"
+    key.write_text("fixture", encoding="utf-8")
+    cases = load_cases()
+    results = {row["case"]: row["result"] for row in saved_evaluation if row["arm"] == "sol" and row["repeat"] == 1}
+    jobs = {case["jobId"]: case["id"] for case in cases}
+    measured = []
+
+    def observe(client, arm, job, baseline, captured):
+        case = jobs[job.jobId]
+        measured.append(case)
+        return {"result": results[case], "estimatedUsd": "0.01", "error": None}
+
+    monkeypatch.setattr("evals.__main__.measure", observe)
+    monkeypatch.setattr("sys.argv", ["evals", "run", "--output", str(target), "--key-file", str(key),
+                                     "--arms", "sol", "--repeats", "1", "--budget-usd", "1"])
+    assert cli() == 0
+    measured.clear()
+    return target / "calls.jsonl", measured
+
+
+@pytest.mark.parametrize("ending", [b"", b"\n", b"\r\n"])
+def test_resume_preserves_record_boundaries_and_can_be_rescored(resumable_calls, monkeypatch, ending):
+    path, measured = resumable_calls
+    lines = path.read_bytes().splitlines()
+    partial = b"\n".join(lines[:-2]) + ending
+    path.write_bytes(partial)
+    assert cli() == 0
+    assert measured == [json.loads(line)["case"] for line in lines[-2:]]
+    resumed = path.read_bytes()
+    assert resumed.startswith(partial)
+    assert resumed.splitlines() == lines
+    monkeypatch.setattr("sys.argv", ["evals", "score", "--output", str(path.parent)])
+    assert cli() == 0
+    assert path.read_bytes() == resumed
+
+
+def test_resume_without_pending_calls_leaves_unterminated_file_untouched(resumable_calls):
+    path, measured = resumable_calls
+    complete = path.read_bytes().rstrip(b"\r\n")
+    path.write_bytes(complete)
+    assert cli() == 0
+    assert not measured
+    assert path.read_bytes() == complete
+
+
+def test_resume_rejects_truncated_json_before_appending(resumable_calls):
+    path, measured = resumable_calls
+    partial = path.read_bytes().rstrip(b"\r\n")[:-1]
+    path.write_bytes(partial)
+    with pytest.raises(SystemExit, match="Cannot resume saved evaluation"):
+        cli()
+    assert not measured
+    assert path.read_bytes() == partial
