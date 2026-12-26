@@ -95,7 +95,7 @@ def run(args, cases):
         metadata_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     plan = evaluation_plan(cases, args.arms, args.repeats)
     try:
-        rows = read_rows(data_path)
+        rows, separator = read_rows(data_path)
         completed = validate_rows(plan, rows)
     except ValueError as error:
         raise SystemExit(f"Cannot resume saved evaluation: {error}") from error
@@ -127,7 +127,8 @@ def run(args, cases):
                 row = {"arm": arm, "case": case_id, "split": case["split"], "group": case["group"],
                        "repeat": repeat, **observation}
                 row["score"] = score(case, row)
-                file.write(json.dumps(row, ensure_ascii=False) + "\n")
+                file.write(separator + json.dumps(row, ensure_ascii=False) + "\n")
+                separator = ""
                 file.flush()
                 rows.append(row)
                 if row["estimatedUsd"] is not None:
@@ -152,7 +153,7 @@ def rescore(target, cases):
     if expected != {key: value for key, value in manifest["files"].items() if key.startswith("evals/data/")}:
         raise ValueError("Saved evaluation used a different labelled dataset")
     arms = list(models)
-    rows = read_rows(target / "calls.jsonl")
+    rows, _ = read_rows(target / "calls.jsonl")
     validate_rows(evaluation_plan(cases, arms, repeats), rows)
     annotations = {case["id"]: case for case in cases}
     for row in rows:

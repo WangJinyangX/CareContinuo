@@ -22,8 +22,17 @@ def estimate(model: str | None, usage: dict | None) -> Decimal | None:
     return sum(n * rate for n, rate in zip(quantities, rates, strict=True)) / Decimal(1_000_000)
 
 
-def read_rows(path: Path) -> list[dict]:
-    return [json.loads(line) for line in path.read_text(encoding="utf-8").splitlines()] if path.exists() else []
+def read_rows(path: Path) -> tuple[list[dict], str]:
+    if not path.exists():
+        return [], ""
+    rows = []
+    separator = ""
+    with path.open(encoding="utf-8") as file:
+        for line in file:
+            rows.append(json.loads(line))
+            if not line.endswith("\n"):
+                separator = "\n"
+    return rows, separator
 
 
 def summarize(rows: list[dict]) -> dict:
