@@ -6,15 +6,11 @@ CareContinuo 面向单院多科室的合成演示与预生产，串联门诊预�
 - **Agent 候选可追溯**，医护审核时能逐条对照候选、草稿和原文。资料更正后重新审核，未核实的冲突阻断派发。
 - **多科室协作时**，负责人可以科内转派或发起跨科交接。接手人按任务权限查看引用依据，原科室继续维护资料和审核。
 
-**当前推荐正式版：[v0.2.1](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.2.1)。** 可在 [GitHub Releases](https://github.com/WangJinyangX/CareContinuo/releases) 选择其他正式版，源码标签和安装附件须来自同一版本。应用镜像平台为 Linux amd64，本机体验和预生产验证均使用合成数据。该正式版已通过 38 项浏览器业务回归、3 次真实模型代表性合成流程、四镜像匿名获取、空库首装和旧库恢复；[查看版本、证据与限制](docs/历次发布验收.md#v021-工程迁移与发布验收)。
-
-**GitHub Packages：** [API](https://github.com/WangJinyangX/CareContinuo/pkgs/container/carecontinuo-api) · [Web](https://github.com/WangJinyangX/CareContinuo/pkgs/container/carecontinuo-web) · [Agent](https://github.com/WangJinyangX/CareContinuo/pkgs/container/carecontinuo-agent) · [PostgreSQL](https://github.com/WangJinyangX/CareContinuo/pkgs/container/carecontinuo-postgres)。具体版本的四镜像摘要及校验附件以[该版 Release](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.2.1) 为准。
-
-[快速开始](#快速开始) · [完整随访体验](#完整随访体验) · [前端实拍](#前端实拍) · [架构与代码入口](#架构与代码入口) · [开发与验收](#开发与验收)
+[正式版 v0.2.1](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.2.1) · [快速开始](#快速开始) · [完整随访体验](#完整随访体验) · [患者端实拍](#前端实拍) · [架构与代码入口](#架构与代码入口) · [开发与验收](#开发与验收)
 
 ## 医护审核实拍
 
-医生打开待审核随访，可以并排核对 Agent 原始候选与本版草稿。下例中，随访员改写了标题和患者须知，日期和出处保持原样。点击「定位原文」可在上下文中查看高亮引文。
+随访员把「全科门诊复诊」改成了「全科门诊复诊与报告核对」。医生可以看到改动，点击「定位原文」核对日期和引文，再选择审核通过或退回修改。**患者只会收到审核后派发的安排。**
 
 ![医生对照 Agent 原始候选与人工改写后的复诊草稿](docs/images/agent-review/comparison.png)
 
@@ -32,6 +28,8 @@ CareContinuo 面向单院多科室的合成演示与预生产，串联门诊预�
 </details>
 
 以上实拍来自 v0.2.0 隔离环境，使用合成资料和真实 `gpt-6.2-sol`。默认部署可手工起草、审核和派发，无需模型密钥。 [体验随访](#完整随访体验) · [启用真实模型](#可选真实模型)
+
+[v0.2.1 发布验收](docs/历次发布验收.md#v021-工程迁移与发布验收)用模型夹具验证了 38 项浏览器流程，另用真实模型验证了 3 个合成场景。[33 条固定样本的模型评测](docs/Agent评测与成本.md)在独立批次执行。
 
 ## 可以做什么
 
@@ -66,6 +64,8 @@ CareContinuo 面向单院多科室的合成演示与预生产，串联门诊预�
 ### 启动
 
 #### 拉取发布镜像
+
+[API](https://github.com/WangJinyangX/CareContinuo/pkgs/container/carecontinuo-api) · [Web](https://github.com/WangJinyangX/CareContinuo/pkgs/container/carecontinuo-web) · [Agent](https://github.com/WangJinyangX/CareContinuo/pkgs/container/carecontinuo-agent) · [PostgreSQL](https://github.com/WangJinyangX/CareContinuo/pkgs/container/carecontinuo-postgres) 的四个镜像摘要及校验附件以[对应 Release](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.2.1) 为准。
 
 首次安装从空目录开始。在 [Releases](https://github.com/WangJinyangX/CareContinuo/releases) 选择一个非草稿、非预发布的正式版本，记下其完整 Tag（例如 `v0.2.1`）。确认该 Release 提供 `compose.release.yaml`、`images.json` 和 `SHA256SUMS`。以下命令只使用一次选定的 Tag，不混用不同版本的附件。已有实例先按[升级现有实例](#升级现有实例)备份并验证恢复。
 
@@ -217,18 +217,18 @@ Linux 或 macOS 终端可用 `export CARE_OPENAI_KEY_FILE=/本机绝对路径/op
 
 以下实拍采集于 **2026-11-22**，界面对应前端改版 `b0f2d91`，已随 **v0.1.1** 发布。截图使用隔离数据库和合成账号采集。 [前端改版提交](https://github.com/WangJinyangX/CareContinuo/commit/b0f2d918fb6467d709970aa836744a092bc7824b) · [v0.1.1 发布页](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.1.1) · [早期原文定位](docs/images/workspace-redesign/staff-source-review.webp) · [v0.1.0 随访实拍](docs/images/revisit-demo.png) · [合成预生产人员管理](docs/images/staff-admin-demo.png)
 
-![新版诊程桥登录页，左侧显示门诊、出院随访和复诊导视，右侧为登录表单](docs/images/workspace-redesign/login.webp)
+这是另一组患者端演示。患者在「合成出院复诊体验」里看到三条记录。预约已完成、患者已反馈、医护已核实各有独立状态。随访员核对关联的接诊记录后，患者才能看到「医护已核实」。[按角色重走这条流程](#完整随访体验)
+
+<img src="docs/images/workspace-redesign/patient-verified.webp" width="326" alt="患者端显示医护核实依据、关联复诊接诊完成和反馈处理结果">
 
 <details>
-<summary>查看患者首页与核实结果</summary>
+<summary>查看登录页与预约后的患者首页</summary>
+
+![诊程桥登录页，左侧显示门诊、出院随访和复诊导视，右侧为登录表单](docs/images/workspace-redesign/login.webp)
 
 患者首页显示刚预约的复诊及待完成随访。
 
 ![患者工作台显示实际预约、待完成随访和快捷导航](docs/images/workspace-redesign/patient-workspace.webp)
-
-患者在手机上查看已核实的随访、复诊接诊记录及反馈。
-
-![手机端随访详情显示医护已核实及关联复诊接诊完成](docs/images/workspace-redesign/patient-verified.webp)
 
 </details>
 

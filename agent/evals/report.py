@@ -53,20 +53,43 @@ def summarize(rows: list[dict]) -> dict:
             "errors": dict(Counter(row["error"] for row in rows if row.get("error")))}
 
 
-def quality_gate(result: dict, cases: int, repeats: int) -> bool:
-    return (result["cases"] == cases and result["calls"] == cases + repeats and result["holdoutCases"] == 8
-            and result["passed"] >= 30 and result["holdoutPassed"] >= 7 and result["criticalFailures"] == 0
+def evaluation_plan(cases: list[dict], arms: list[str], repeats: int) -> dict:
+    return {(arm, case["id"], repeat): case
+            for repeat in range(1, repeats + 1) for case in cases for arm in arms
+            if repeat == 1 or (case["critical"] and arm != "release-sol")}
+
+
+def validate_rows(plan: dict, rows: list[dict]) -> set:
+    completed = set()
+    for index, row in enumerate(rows, 1):
+        if not isinstance(row, dict):
+            raise ValueError(f"Invalid evaluation row {index}")
+        key = (row.get("arm"), row.get("case"), row.get("repeat"))
+        if not isinstance(key[0], str) or not isinstance(key[1], str) or type(key[2]) is not int or key not in plan:
+            raise ValueError(f"Unexpected evaluation call at row {index}")
+        if key in completed:
+            raise ValueError(f"Duplicate evaluation call at row {index}")
+        if any(row.get(field) != plan[key][field] for field in ("split", "group")):
+            raise ValueError(f"Evaluation labels differ at row {index}")
+        completed.add(key)
+    return completed
+
+
+def quality_gate(result: dict) -> bool:
+    return (result["holdoutCases"] == 8 and result["passed"] >= 30 and result["holdoutPassed"] >= 7
+            and result["criticalFailures"] == 0
             and min(result["precision"], result["recall"]) >= .90)
 
 
 def write_report(directory: Path, cases: list[dict], rows: list[dict], arms: list[str], repeats: int, manifest: dict) -> bool:
+    plan = evaluation_plan(cases, arms, repeats)
+    missing = plan.keys() - validate_rows(plan, rows)
     buckets = {arm: [row for row in rows if row["arm"] == arm] for arm in arms}
     totals = {arm: summarize(results) for arm, results in buckets.items()}
-    expected_repeats = sum(case["critical"] for case in cases) * (repeats - 1)
     for arm, total in totals.items():
-        total["qualityGate"] = quality_gate(total, len(cases), expected_repeats if arm != "release-sol" else 0)
-    complete = all(totals[arm]["cases"] == len(cases) and
-                   totals[arm]["calls"] == len(cases) + (expected_repeats if arm != "release-sol" else 0) for arm in arms)
+        total["complete"] = not any(key[0] == arm for key in missing)
+        total["qualityGate"] = total["complete"] and quality_gate(total)
+    complete = not missing
     baseline = totals.get("sol")
     selection = {}
     for arm in ("astra", "luna"):
