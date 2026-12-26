@@ -41,7 +41,12 @@ uv run --locked python -m evals score --output ../.local/agent-eval/compare
 
 当前模型的本地验收线为至少 30/33 条整例通过、至少 7/8 条留出通过，事项精确率和召回率均不低于 90%，所有标为关键的首轮及重复运行均通过。候选模型还需达到 Sol 的整例和分组通过数。只有质量持平、每通过样本的估算费用更低且 P95 未上升时，报告标记达到降本条件。实际模型选择以随本地验收保留的对照结果为准。
 
-维护分支的 `run` 和 `score` 命令在覆盖不完整，或任一所选当前模型未达到本地验收线时返回非零退出码，定向评测单个当前模型也适用。历史组 `release-sol` 仅要求覆盖完整。Markdown 报告逐组显示质量验收结果，机器检查可读取 `summary.json` 中的 `complete` 与各组 `qualityGate`。 [Promptfoo 命令行退出状态](https://www.promptfoo.dev/docs/usage/command-line/#promptfoo-eval)
+当前源码的 `run` 与 `score` 按运行组、样本编号和轮次核对覆盖。每组每个样本必须有且只有一次首轮记录。只有当前模型的关键样本需要按清单重复，历史组 `release-sol` 只要求首轮完整。记录顺序不限。历史评测与 v0.2.1 已发布镜像的结果保持原样。
+
+- 覆盖完整且所选当前模型均达到验收线时退出码为 0。合法中断导致缺项或质量未达标时返回 1，可查看 `summary.json` 的整体与分组 `complete`、各组 `qualityGate` 和 Markdown 用例对照。
+- `score` 先核对 `manifest.json` 中的模型、重复次数和标注文件摘要。重复、计划外轮次、分组或留出集不符都按数据错误处理，退出码为 2。此时不更新报告，不能沿用目录里的上一次结果。原始 `calls.jsonl` 始终保留。续跑前同样检查已保存的记录，不会用一次重复调用抵消缺项。
+
+[Promptfoo 命令行退出状态](https://www.promptfoo.dev/docs/usage/command-line/#promptfoo-eval)
 
 原文引句和日期校验提供确定性边界。医护仍核对引文与候选的语义是否一致，以及措辞是否适于交付患者。评测结论仅适用于对应合成集。新增的 r25 检查分散在不同资料中的复诊和待出结果能否同时保留。历史 32 条评测请用对应版本复评。
 

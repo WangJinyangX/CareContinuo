@@ -13,7 +13,7 @@ from httpx import Client
 from openai import OpenAI
 
 from app import contracts, evidence, extraction
-from evals.report import RATE_SNAPSHOT, estimate, read_rows, write_report
+from evals.report import RATE_SNAPSHOT, estimate, evaluation_plan, read_rows, validate_rows, write_report
 from evals.scoring import DATA, load_cases, make_job, score
 
 MODELS = {"release-sol": "gpt-6.2-sol", "sol": "gpt-6.2-sol", "astra": "gpt-6.2-astra", "luna": "gpt-6-luna"}
@@ -89,10 +89,16 @@ def run(args, cases):
     if metadata_path.exists():
         if json.loads(metadata_path.read_text(encoding="utf-8")) != manifest:
             raise SystemExit("Run inputs changed. Use a new output directory to keep evidence comparable.")
+    elif data_path.exists():
+        raise SystemExit("Cannot resume calls without the original manifest.")
     else:
         metadata_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
-    rows = read_rows(data_path)
-    completed = {(row["arm"], row["case"], row["repeat"]) for row in rows}
+    plan = evaluation_plan(cases, args.arms, args.repeats)
+    try:
+        rows = read_rows(data_path)
+        completed = validate_rows(plan, rows)
+    except ValueError as error:
+        raise SystemExit(f"Cannot resume saved evaluation: {error}") from error
     spent = sum((Decimal(row["estimatedUsd"]) for row in rows if row["estimatedUsd"] is not None), Decimal(0))
     captured = {}
 
@@ -111,27 +117,24 @@ def run(args, cases):
                      http_client=Client(event_hooks={"response": [observe]})) as client,
               data_path.open("a", encoding="utf-8") as file):
             unavailable = {row["arm"] for row in rows if row.get("error") in UNAVAILABLE}
-            for repeat in range(1, args.repeats + 1):
-                for case in cases:
-                    for arm in args.arms:
-                        if (arm in unavailable or (arm, case["id"], repeat) in completed
-                                or (repeat > 1 and (not case["critical"] or arm == "release-sol"))):
-                            continue
-                        if spent >= args.budget_usd:
-                            print("已达到累计估算预算，停止发起新请求。", flush=True)
-                            return False
-                        observation = measure(client, arm, make_job(case), baseline, captured)
-                        row = {"arm": arm, "case": case["id"], "split": case["split"], "group": case["group"],
-                               "repeat": repeat, **observation}
-                        row["score"] = score(case, row)
-                        file.write(json.dumps(row, ensure_ascii=False) + "\n")
-                        file.flush()
-                        rows.append(row)
-                        if row["estimatedUsd"] is not None:
-                            spent += Decimal(row["estimatedUsd"])
-                        if row["error"] in UNAVAILABLE:
-                            unavailable.add(arm)
-                        print(f"{arm} {case['id']} #{repeat}: {row['error'] or row['score']['passed']} 估算累计 ${spent:.5f}", flush=True)
+            for (arm, case_id, repeat), case in plan.items():
+                if arm in unavailable or (arm, case_id, repeat) in completed:
+                    continue
+                if spent >= args.budget_usd:
+                    print("已达到累计估算预算，停止发起新请求。", flush=True)
+                    return False
+                observation = measure(client, arm, make_job(case), baseline, captured)
+                row = {"arm": arm, "case": case_id, "split": case["split"], "group": case["group"],
+                       "repeat": repeat, **observation}
+                row["score"] = score(case, row)
+                file.write(json.dumps(row, ensure_ascii=False) + "\n")
+                file.flush()
+                rows.append(row)
+                if row["estimatedUsd"] is not None:
+                    spent += Decimal(row["estimatedUsd"])
+                if row["error"] in UNAVAILABLE:
+                    unavailable.add(arm)
+                print(f"{arm} {case_id} #{repeat}: {row['error'] or row['score']['passed']} 估算累计 ${spent:.5f}", flush=True)
     finally:
         passed = write_report(target, cases, rows, args.arms, args.repeats, manifest)
     return passed
@@ -139,14 +142,22 @@ def run(args, cases):
 
 def rescore(target, cases):
     manifest = json.loads((target / "manifest.json").read_text(encoding="utf-8"))
-    annotations = {case["id"]: case for case in cases}
-    for path in sorted(DATA.glob("*.jsonl")):
-        if sha256(path.read_bytes()).hexdigest() != manifest["files"][f"evals/data/{path.name}"]:
-            raise SystemExit("Saved evaluation used a different labelled dataset.")
+    if not isinstance(manifest, dict) or not isinstance(manifest.get("files"), dict):
+        raise ValueError("Invalid evaluation manifest")
+    models, repeats = manifest["models"], manifest["criticalRepetitions"]
+    if (not isinstance(models, dict) or not models or type(repeats) is not int or repeats not in (1, 2, 3)
+            or any(arm not in MODELS or MODELS[arm] != model for arm, model in models.items())):
+        raise ValueError("Invalid evaluation models or repetition count")
+    expected = {f"evals/data/{path.name}": sha256(path.read_bytes()).hexdigest() for path in DATA.glob("*.jsonl")}
+    if expected != {key: value for key, value in manifest["files"].items() if key.startswith("evals/data/")}:
+        raise ValueError("Saved evaluation used a different labelled dataset")
+    arms = list(models)
     rows = read_rows(target / "calls.jsonl")
+    validate_rows(evaluation_plan(cases, arms, repeats), rows)
+    annotations = {case["id"]: case for case in cases}
     for row in rows:
         row["score"] = score(annotations[row["case"]], row)
-    return write_report(target, cases, rows, list(manifest["models"]), manifest["criticalRepetitions"], manifest)
+    return write_report(target, cases, rows, arms, repeats, manifest)
 
 
 def cli():
@@ -167,7 +178,10 @@ def cli():
         print(f"合成标注 {len(cases)} 条，其中留出 {sum(case['split'] == 'holdout' for case in cases)} 条")
         return 0
     if args.command == "score":
-        return 0 if rescore(args.output, cases) else 1
+        try:
+            return 0 if rescore(args.output, cases) else 1
+        except (OSError, ValueError, KeyError, TypeError) as error:
+            parser.error(f"Invalid saved evaluation: {error}")
     if not args.budget_usd.is_finite() or not 0 < args.budget_usd <= Decimal(10):
         parser.error("--budget-usd 必须在 (0, 10] 美元范围内")
     if len(set(args.arms)) != len(args.arms):

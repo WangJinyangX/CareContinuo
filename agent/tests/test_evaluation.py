@@ -1,10 +1,12 @@
 import json
 from decimal import Decimal
+from hashlib import sha256
 
 import pytest
 
+from evals.__main__ import cli
 from evals.report import estimate, write_report
-from evals.scoring import load_cases, score
+from evals.scoring import DATA, load_cases, score
 
 
 def candidate(quote, date):
@@ -66,3 +68,102 @@ def test_missing_a_distinct_plan_in_another_fragment_fails_the_case():
     partial = {"candidates": [candidate(case["fragments"][0], "2099-12-05")], "conflicts": []}
     scored = score(case, {"result": partial})
     assert scored["criticalFailed"] and scored["correct"] == 1 and scored["expected"] == 2
+
+
+@pytest.fixture
+def saved_evaluation(tmp_path, monkeypatch):
+    monkeypatch.setattr("sys.argv", ["evals", "score", "--output", str(tmp_path)])
+    manifest = {"models": {"sol": "gpt-6.2-sol", "release-sol": "gpt-6.2-sol"}, "criticalRepetitions": 2,
+                "files": {f"evals/data/{p.name}": sha256(p.read_bytes()).hexdigest() for p in DATA.glob("*.jsonl")}}
+    (tmp_path / "manifest.json").write_text(json.dumps(manifest), encoding="utf-8")
+
+    def references(anchors):
+        return [{"segmentId": segment, "quote": quote} for segment, quote in anchors]
+
+    rows = []
+    for case in load_cases():
+        result = {"candidates": [{"kind": item["kind"], "title": "合成事项", "instructions": "核对原文",
+                                  "dueDate": item["date"], "references": references(item["evidence"])}
+                                 for item in case["items"]],
+                  "conflicts": [{"reason": "合成冲突", "references": references(pair)} for pair in case["conflicts"]]}
+        for arm, repeat in [("release-sol", 1), ("sol", 1)] + ([("sol", 2)] if case["critical"] else []):
+            rows.append({"arm": arm, "repeat": repeat, "split": case["split"], "case": case["id"],
+                         "group": case["group"], "result": result, "score": {"passed": False}})
+    return rows
+
+
+def save_calls(path, rows):
+    content = "".join(json.dumps(row) + "\n" for row in rows).encode()
+    (path / "calls.jsonl").write_bytes(content)
+    return content
+
+
+def test_rescore_accepts_unordered_calls_recomputes_scores_and_preserves_evidence(tmp_path, saved_evaluation):
+    original = save_calls(tmp_path, reversed(saved_evaluation))
+    assert cli() == 0
+    summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert summary["complete"] and summary["models"]["sol"]["qualityGate"]
+    assert summary["models"]["release-sol"]["calls"] == 33
+    assert summary["models"]["sol"]["holdoutPassed"] == 8
+    assert (tmp_path / "calls.jsonl").read_bytes() == original
+
+
+def test_rescore_interrupted_critical_repeat_is_incomplete(tmp_path, saved_evaluation):
+    rows = saved_evaluation
+    rows.remove(next(row for row in rows if row["repeat"] == 2))
+    save_calls(tmp_path, rows)
+    assert cli() == 1
+    summary = json.loads((tmp_path / "summary.json").read_text(encoding="utf-8"))
+    assert not summary["complete"] and not summary["models"]["sol"]["qualityGate"]
+    assert summary["models"]["release-sol"]["complete"]
+
+
+@pytest.mark.parametrize("mutation", ["holdout", "repeat", "release", "arm", "case", "split", "group", "boolean"])
+def test_rescore_rejects_corrupt_calls_before_publishing_summary(tmp_path, saved_evaluation, mutation):
+    rows = saved_evaluation
+    if mutation in ("holdout", "repeat"):
+        targets = [i for i, row in enumerate(rows) if row["arm"] == "sol" and
+                   (row["repeat"] == 2 if mutation == "repeat" else row["split"] == "holdout" and row["repeat"] == 1)]
+        rows[targets[0]] = rows[targets[1]]
+    else:
+        rows[0].update({"release": {"repeat": 2}, "boolean": {"repeat": True}, "arm": {"arm": "astra"},
+                        "case": {"case": "unknown"}, "split": {"split": "holdout"}, "group": {"group": "unknown"}}[mutation])
+    original = save_calls(tmp_path, rows)
+    with pytest.raises(SystemExit) as failure:
+        cli()
+    assert failure.value.code == 2
+    assert not (tmp_path / "summary.json").exists()
+    assert (tmp_path / "calls.jsonl").read_bytes() == original
+
+
+@pytest.mark.parametrize("mutation", [{"models": {}}, {"models": {"sol": "other"}}, {"criticalRepetitions": True},
+                                     {"criticalRepetitions": 0}, {"files": {"evals/data/holdout.jsonl": "stale"}}])
+def test_rescore_rejects_changed_manifest(tmp_path, saved_evaluation, mutation):
+    path = tmp_path / "manifest.json"
+    manifest = json.loads(path.read_text(encoding="utf-8"))
+    path.write_text(json.dumps({**manifest, **mutation}), encoding="utf-8")
+    save_calls(tmp_path, saved_evaluation)
+    with pytest.raises(SystemExit) as failure:
+        cli()
+    assert failure.value.code == 2
+    assert not (tmp_path / "summary.json").exists()
+
+
+def test_resume_refuses_unbound_or_duplicate_calls_before_reading_key(tmp_path, monkeypatch):
+    monkeypatch.setattr("sys.argv", ["evals", "run", "--output", str(tmp_path), "--key-file",
+                                     str(tmp_path / "missing"), "--arms", "sol", "--budget-usd", "1"])
+    case = load_cases()[0]
+    row = {"case": case["id"], "split": case["split"], "group": case["group"], "arm": "sol", "repeat": 1}
+    original = save_calls(tmp_path, [row, row])
+    with pytest.raises(SystemExit, match="without the original manifest"):
+        cli()
+    assert not (tmp_path / "manifest.json").exists()
+    fresh = tmp_path / "interrupted"
+    monkeypatch.setattr("sys.argv", ["evals", "run", "--output", str(fresh), "--key-file",
+                                     str(tmp_path / "missing"), "--arms", "sol", "--budget-usd", "1"])
+    with pytest.raises(FileNotFoundError):
+        cli()
+    save_calls(fresh, [row, row])
+    with pytest.raises(SystemExit, match="Duplicate evaluation call"):
+        cli()
+    assert (fresh / "calls.jsonl").read_bytes() == original
