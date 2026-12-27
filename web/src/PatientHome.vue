@@ -41,19 +41,22 @@ const items = computed(() => [
 const urgentItems = computed(() => items.value.filter(item => item.urgent))
 const ordinaryItems = computed(() => items.value.filter(item => !item.urgent))
 
+let refreshNumber = 0
 async function refresh() {
+  const current = ++refreshNumber
   error.value = ''
   try {
     const [visits, tasks, unread] = await Promise.all([
       api<Appointment[]>('/appointments?actionable=true'), api<Followup[]>('/followups?actionable=true'),
       api<InboxMessage[]>('/inbox/highlights'),
     ])
+    if (current !== refreshNumber) return
     appointments.value = visits
     followups.value = tasks
     highlights.value = unread
   } catch (failure) {
-    error.value = (failure as Error).message
-  } finally { loading.value = false }
+    if (current === refreshNumber) error.value = (failure as Error).message
+  } finally { if (current === refreshNumber) loading.value = false }
 }
 
 async function openMessage(message: InboxMessage) {
@@ -61,6 +64,7 @@ async function openMessage(message: InboxMessage) {
   error.value = ''
   try {
     await mutate(`/inbox/${message.id}/read`)
+    ++refreshNumber
     highlights.value = highlights.value.filter(item => item.id !== message.id)
     await router.push(messageTarget(message))
     emit('readReply')

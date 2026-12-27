@@ -34,18 +34,24 @@ class RevisitWatchEligibility implements Notifications.SlotWatchDelivery {
     }
 
     @Override
-    public boolean validateForDelivery(long eventId) {
+    public boolean eligibleForDelivery(long eventId) {
         var watch = jdbc.sql("""
-                select w.id, w.task_id, w.appointment_id from outbox_event e join revisit_watch w
+                select w.task_id, w.appointment_id from outbox_event e join revisit_watch w
                   on w.id = split_part(e.dedupe_key, ':', 2)::bigint and w.task_id = e.object_id
                 where e.id = ?
                 """).param(eventId).query(Watch.class).single();
-        if (eligible(watch.taskId(), watch.appointmentId())) return true;
-        jdbc.sql("update revisit_watch set status = 'CANCELLED', notified_at = null where id = ?")
-                .param(watch.id()).update();
-        return false;
+        return eligible(watch.taskId(), watch.appointmentId());
+    }
+
+    @Override
+    public void cancel(long eventId) {
+        jdbc.sql("""
+                update revisit_watch w set status = 'CANCELLED', notified_at = null
+                from outbox_event e where e.id = ? and e.object_id = w.task_id
+                  and e.dedupe_key = 'slot-watch:' || w.id and w.status = 'NOTIFIED'
+                """).param(eventId).update();
     }
 
     private record Visit(String status, OffsetDateTime startsAt) { }
-    private record Watch(long id, long taskId, Long appointmentId) { }
+    private record Watch(long taskId, Long appointmentId) { }
 }

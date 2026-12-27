@@ -70,12 +70,23 @@ const usableSlots = computed(() => activeMove.value?.followupId ? moveSlots.valu
   slot.id !== activeMove.value?.slotId && slot.remaining > 0 && !slot.stoppedAt && slot.available
     && (props.actor.demo || slot.doctorInDepartment)))
 
+let focusLoad = 0
+async function loadFocused(id: number) {
+  const load = ++focusLoad
+  try {
+    const appointment = await api<Appointment>(`/appointments/${id}`)
+    if (load === focusLoad && props.appointmentId === id) focused.value = appointment
+  } catch (failure) {
+    if (load === focusLoad && props.appointmentId === id) error.value = (failure as Error).message
+  }
+}
+
 async function refresh() {
   if (!patient && !operations) return
   const [newSchedule] = await Promise.all([api<Schedule>('/schedule'), loadAppointments()])
   schedule.value = newSchedule
   if (!props.actor.demo) await loadSlots()
-  if (patient && props.appointmentId) focused.value = await api<Appointment>(`/appointments/${props.appointmentId}`)
+  if (patient && props.appointmentId) await loadFocused(props.appointmentId)
   if (activeMove.value?.followupId) await loadMoveSlots()
   newSlot.value.doctorId ||= newSchedule.doctors[0]?.id ?? 0
   newDoctor.value.departmentId ||= newSchedule.departments[0]?.id ?? 0
@@ -255,14 +266,8 @@ watch(() => props.appointmentId, async (id) => {
   confirmingCancellation.value = undefined
   error.value = ''
   if (!id) return
-  try {
-    const appointment = await api<Appointment>(`/appointments/${id}`)
-    if (props.appointmentId !== id) return
-    focused.value = appointment
-  } catch (failure) {
-    if (props.appointmentId !== id) return
-    error.value = (failure as Error).message
-  }
+  await loadFocused(id)
+  if (props.appointmentId !== id) return
   await nextTick()
   const panel = document.getElementById('selected-appointment')
   panel?.focus({ preventScroll: true })

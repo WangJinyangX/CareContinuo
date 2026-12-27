@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { book, createSlot, get, loginInBrowser, post, runSql, seedBookedAppointment, signedIn } from './fixtures'
+import { test, book, createSlot, get, loginInBrowser, post, runSql, seedBookedAppointment, signedIn } from './fixtures'
 
 test('AC-02 final seat is allocated once and the winning request replays', async () => {
   const [ops, first, second] = await Promise.all(['operations', 'patient-a', 'patient-b'].map(signedIn))
