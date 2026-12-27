@@ -29,6 +29,7 @@ def test_evaluation_distinguishes_empty_from_error_and_checks_both_conflict_sour
     cases = {case["id"]: case for case in load_cases()}
     assert score(cases["r14"], {"result": {"candidates": [], "conflicts": []}})["passed"]
     assert not score(cases["r14"], {"error": "MODEL_TIMEOUT"})["passed"]
+    assert not score(cases["r14"], {"error": "MODEL_TIMEOUT", "result": {"candidates": [], "conflicts": []}})["passed"]
     first, second = cases["r20"]["fragments"]
     conflict = {"reason": "两个有效记录的复诊日期不同", "references": [{"segmentId": 1, "quote": first}]}
     output = {"result": {"candidates": [], "conflicts": [conflict]}}
@@ -110,7 +111,7 @@ def test_rescore_accepts_unordered_calls_recomputes_scores_and_preserves_evidenc
 
 def test_rescore_keeps_unicode_line_separator_inside_instructions(tmp_path, saved_evaluation):
     result = next(row["result"] for row in saved_evaluation if row["result"]["candidates"])
-    result["candidates"][0]["instructions"] = "第一段\u2028第二段"
+    result["candidates"][0]["instructions"] = "第一段\u2028第二段\u2029第三段"
     original = save_calls(tmp_path, saved_evaluation)
     assert cli() == 0
     assert (tmp_path / "calls.jsonl").read_bytes() == original
@@ -126,7 +127,7 @@ def test_rescore_interrupted_critical_repeat_is_incomplete(tmp_path, saved_evalu
     assert summary["models"]["release-sol"]["complete"]
 
 
-@pytest.mark.parametrize("mutation", ["holdout", "repeat", "release", "arm", "case", "split", "group", "boolean"])
+@pytest.mark.parametrize("mutation", ["holdout", "repeat", "release", "arm", "case", "split", "group", "boolean", "zero", "overflow", "float"])
 def test_rescore_rejects_corrupt_calls_before_publishing_summary(tmp_path, saved_evaluation, mutation):
     rows = saved_evaluation
     if mutation in ("holdout", "repeat"):
@@ -135,6 +136,7 @@ def test_rescore_rejects_corrupt_calls_before_publishing_summary(tmp_path, saved
         rows[targets[0]] = rows[targets[1]]
     else:
         rows[0].update({"release": {"repeat": 2}, "boolean": {"repeat": True}, "arm": {"arm": "astra"},
+                        "zero": {"repeat": 0}, "overflow": {"repeat": 3}, "float": {"repeat": 1.0},
                         "case": {"case": "unknown"}, "split": {"split": "holdout"}, "group": {"group": "unknown"}}[mutation])
     original = save_calls(tmp_path, rows)
     with pytest.raises(SystemExit) as failure:
@@ -233,3 +235,52 @@ def test_resume_rejects_truncated_json_before_appending(resumable_calls):
         cli()
     assert not measured
     assert path.read_bytes() == partial
+
+
+@pytest.mark.parametrize("separator", ["\u2028", "\u2029"])
+@pytest.mark.parametrize("ending", [b"\n", b"\r\n", b""])
+def test_labelled_cases_keep_unicode_inside_physical_lines(tmp_path, monkeypatch, separator, ending):
+    expected = load_cases()
+    expected[0]["fragments"][0] += separator + "补充说明"
+    for split in ("regression", "holdout"):
+        lines = [json.dumps(case, ensure_ascii=False).encode() for case in expected if case["split"] == split]
+        (tmp_path / f"{split}.jsonl").write_bytes((ending or b"\n").join(lines) + ending)
+    monkeypatch.setattr("evals.scoring.DATA", tmp_path)
+    assert load_cases() == expected
+
+
+@pytest.mark.parametrize("bad_line", [b"", b"{", b"[]", b"invalid", b'{"id":'])
+def test_invalid_labelled_line_is_rejected(tmp_path, monkeypatch, bad_line):
+    (tmp_path / "regression.jsonl").write_bytes((DATA / "regression.jsonl").read_bytes().rstrip() + b"\n" + bad_line + b"\n")
+    (tmp_path / "holdout.jsonl").write_bytes((DATA / "holdout.jsonl").read_bytes())
+    monkeypatch.setattr("evals.scoring.DATA", tmp_path)
+    with pytest.raises(ValueError, match=r"regression.jsonl:26"):
+        load_cases()
+
+
+def test_resume_recomputes_saved_scores_before_reporting(resumable_calls, monkeypatch):
+    path, measured = resumable_calls
+    first = (path.parent / "summary.json").read_bytes()
+    rows = [json.loads(line) for line in path.read_bytes().splitlines()]
+    for row in rows:
+        row["score"]["passed"] = False
+    original = save_calls(path.parent, rows)
+    assert cli() == 0
+    assert not measured
+    summary = (path.parent / "summary.json").read_bytes()
+    assert summary == first
+    monkeypatch.setattr("sys.argv", ["evals", "score", "--output", str(path.parent)])
+    assert cli() == 0
+    assert (path.parent / "summary.json").read_bytes() == summary
+    assert path.read_bytes() == original
+
+
+@pytest.mark.parametrize("value", [float("nan"), float("inf"), float("-inf")])
+def test_rescore_rejects_non_json_numbers(tmp_path, saved_evaluation, value):
+    saved_evaluation[0]["score"]["passed"] = value
+    original = save_calls(tmp_path, saved_evaluation)
+    with pytest.raises(SystemExit) as failure:
+        cli()
+    assert failure.value.code == 2
+    assert not (tmp_path / "summary.json").exists()
+    assert (tmp_path / "calls.jsonl").read_bytes() == original

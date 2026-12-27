@@ -13,8 +13,8 @@ from httpx import Client
 from openai import OpenAI
 
 from app import contracts, evidence, extraction
-from evals.report import RATE_SNAPSHOT, estimate, evaluation_plan, read_rows, validate_rows, write_report
-from evals.scoring import DATA, load_cases, make_job, score
+from evals.report import RATE_SNAPSHOT, estimate, evaluation_plan, validate_rows, write_report
+from evals.scoring import DATA, load_cases, make_job, read_rows, score
 
 MODELS = {"release-sol": "gpt-6.2-sol", "sol": "gpt-6.2-sol", "astra": "gpt-6.2-astra", "luna": "gpt-6-luna"}
 UNAVAILABLE = {"MODEL_AUTHENTICATION_FAILED", "MODEL_PERMISSION_DENIED", "MODEL_UNAVAILABLE", "MODEL_QUOTA_OR_RATE_LIMIT"}
@@ -72,6 +72,15 @@ def measure(client, arm, job, baseline, captured):
             "attempt": observed, "estimatedUsd": str(cost) if cost is not None else None}
 
 
+def saved_calls(path, plan):
+    rows, separator = read_rows(path)
+    completed = validate_rows(plan, rows)
+    for row in rows:
+        case = plan[row["arm"], row["case"], row["repeat"]]
+        row["score"] = score(case, row)
+    return rows, separator, completed
+
+
 def run(args, cases):
     target = args.output.resolve()
     target.mkdir(parents=True, exist_ok=True)
@@ -95,8 +104,7 @@ def run(args, cases):
         metadata_path.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     plan = evaluation_plan(cases, args.arms, args.repeats)
     try:
-        rows, separator = read_rows(data_path)
-        completed = validate_rows(plan, rows)
+        rows, separator, completed = saved_calls(data_path, plan) if data_path.exists() else ([], "", set())
     except ValueError as error:
         raise SystemExit(f"Cannot resume saved evaluation: {error}") from error
     spent = sum((Decimal(row["estimatedUsd"]) for row in rows if row["estimatedUsd"] is not None), Decimal(0))
@@ -153,11 +161,7 @@ def rescore(target, cases):
     if expected != {key: value for key, value in manifest["files"].items() if key.startswith("evals/data/")}:
         raise ValueError("Saved evaluation used a different labelled dataset")
     arms = list(models)
-    rows, _ = read_rows(target / "calls.jsonl")
-    validate_rows(evaluation_plan(cases, arms, repeats), rows)
-    annotations = {case["id"]: case for case in cases}
-    for row in rows:
-        row["score"] = score(annotations[row["case"]], row)
+    rows, _, _ = saved_calls(target / "calls.jsonl", evaluation_plan(cases, arms, repeats))
     return write_report(target, cases, rows, arms, repeats, manifest)
 
 
@@ -174,7 +178,10 @@ def cli():
     saved = commands.add_parser("score", help="重新评分已保存的合成响应")
     saved.add_argument("--output", type=Path, required=True)
     args = parser.parse_args()
-    cases = load_cases()
+    try:
+        cases = load_cases()
+    except (OSError, ValueError, KeyError, TypeError) as error:
+        parser.error(f"Invalid evaluation dataset: {error}")
     if args.command == "check":
         print(f"合成标注 {len(cases)} 条，其中留出 {sum(case['split'] == 'holdout' for case in cases)} 条")
         return 0
