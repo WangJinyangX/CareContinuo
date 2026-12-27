@@ -22,19 +22,6 @@ def estimate(model: str | None, usage: dict | None) -> Decimal | None:
     return sum(n * rate for n, rate in zip(quantities, rates, strict=True)) / Decimal(1_000_000)
 
 
-def read_rows(path: Path) -> tuple[list[dict], str]:
-    if not path.exists():
-        return [], ""
-    rows = []
-    separator = ""
-    with path.open(encoding="utf-8") as file:
-        for line in file:
-            rows.append(json.loads(line))
-            if not line.endswith("\n"):
-                separator = "\n"
-    return rows, separator
-
-
 def summarize(rows: list[dict]) -> dict:
     scores = [row["score"] for row in rows if row["repeat"] == 1]
     count = {name: sum(row[name] for row in scores) for name in (

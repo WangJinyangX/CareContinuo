@@ -8,9 +8,34 @@ from app.contracts import Extraction, Fragment, Job
 DATA = Path(__file__).with_name("data")
 
 
+def reject_constant(value: str):
+    raise ValueError(f"Invalid JSON number {value}")
+
+
+def read_rows(path: Path) -> tuple[list[dict], str]:
+    rows = []
+    separator = ""
+    with path.open(encoding="utf-8") as file:
+        for index, line in enumerate(file, 1):
+            try:
+                row = json.loads(line, parse_constant=reject_constant)
+            except ValueError as error:
+                raise ValueError(f"{path.name}:{index}: {error}") from error
+            if not isinstance(row, dict):
+                raise ValueError(f"{path.name}:{index}: expected a JSON object")
+            rows.append(row)
+            if not line.endswith("\n"):
+                separator = "\n"
+    return rows, separator
+
+
 def load_cases() -> list[dict]:
-    cases = [json.loads(line) for name in ("regression", "holdout")
-             for line in (DATA / f"{name}.jsonl").read_text(encoding="utf-8").splitlines()]
+    cases = []
+    for name, count in (("regression", 25), ("holdout", 8)):
+        rows, _ = read_rows(DATA / f"{name}.jsonl")
+        if len(rows) != count or any(row.get("split") != name for row in rows):
+            raise ValueError(f"Expected {count} {name} cases in {name}.jsonl")
+        cases.extend(rows)
     if len({case["id"] for case in cases}) != len(cases):
         raise ValueError("Duplicate evaluation case ID")
     for case in cases:
@@ -77,7 +102,7 @@ def score(case: dict, row: dict) -> dict:
                     identifies(expected, actual) and correct_date(expected, actual) and all(map(valid, actual.references)))
     conflicts_matched = align(conflicts, reports, matches_conflict)
     invalid_refs = sum(not valid(ref) for item in [*predictions, *reports] for ref in item.references)
-    passed = bool(value is not None and correct == len(items) == len(predictions)
+    passed = bool(not row.get("error") and value is not None and correct == len(items) == len(predictions)
                   and conflicts_matched == len(conflicts) == len(reports) and not invalid_refs)
     issues = []
     if row.get("error"):
