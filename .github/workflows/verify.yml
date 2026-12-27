@@ -152,6 +152,7 @@ jobs:
       - name: Exercise the pressure fixture on the migrated schema
         run: |
           python3 - <<'PY'
+          import json
           import os
           import sys
           from pathlib import Path
@@ -159,10 +160,12 @@ jobs:
           from control import verify, psql
           from pressure import data, delivery_result
           compose, _ = verify(Path('.local/preprod-ci/compose.env'), os.environ['CARE_PREPROD_PROJECT'])
-          slots = psql(compose, 'select distinct slot_id from appointment').splitlines()
-          delivery = delivery_result(compose, slots)
+          # AC-14 intentionally stops the worker. Measure normal latency only for AC-11.
+          hotspot = json.loads(Path('.local/preprod-ci/hotspot.json').read_text())
+          delivery = delivery_result(compose, [hotspot['slot']])
           print(delivery)
-          assert delivery['expected'] == delivery['delivered'] > 0 and delivery['failed'] == 0
+          assert delivery['expected'] == delivery['delivered'] == hotspot['capacity'] > 0
+          assert delivery['failed'] == 0
           assert delivery['p95Seconds'] <= 10
           fixture = data(compose, 5, 'pressure-ci')
           assert len(fixture['slots']) == 120 and len(fixture['tasks']) == fixture['revisions'] == 5
