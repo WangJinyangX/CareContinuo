@@ -3,11 +3,13 @@ ENV CGO_ENABLED=0 GOTOOLCHAIN=local
 RUN apk add --no-cache bash coreutils
 WORKDIR /src
 ADD --checksum=sha256:2b70da8a5480fafedc16bb1fc91b572f064d03df736cbd91a616af2f1b66ab51 https://codeload.github.com/tianon/gosu/tar.gz/29b939aa5bd4dc588af765b8248f6e39150d2565 /tmp/gosu.tar.gz
-ADD --checksum=sha256:6ffaef5b0b820070c02253fb27bd07f62d1e501e757f71d8b501f1c8e17d828e https://raw.githubusercontent.com/tianon/fake-git/aaa875961611764a86a21cf80c250929a7786179/fake-git.sh /usr/local/bin/git
+ADD --checksum=sha256:4eebe35bfc2842398d325c09167faa597cd4c29f7049ae239b13822d20dfbf88 https://codeload.github.com/tianon/fake-git/tar.gz/aaa875961611764a86a21cf80c250929a7786179 /tmp/fake-git.tar.gz
 COPY go.mod go.sum /tmp/locks/
 # Keep the upstream release version in the Go build metadata for scanners.
 RUN tar -xzf /tmp/gosu.tar.gz --strip-components=1 \
     && cp /tmp/locks/go.* ./ \
+    && tar -xOzf /tmp/fake-git.tar.gz fake-git-aaa875961611764a86a21cf80c250929a7786179/fake-git.sh > /usr/local/bin/git \
+    && echo '6ffaef5b0b820070c02253fb27bd07f62d1e501e757f71d8b501f1c8e17d828e  /usr/local/bin/git' | sha256sum -c - \
     && chmod 0755 /usr/local/bin/git && mkdir .git \
     && FAKEGIT_GO_REVISION=1.20 FAKEGIT_GO_SEMVER=v1.20.0 go build -mod=readonly -trimpath -buildvcs=true -ldflags='-d -w' -o /gosu . \
     && go version -m /gosu > /tmp/gosu-build-info \

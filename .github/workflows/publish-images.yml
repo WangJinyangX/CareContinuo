@@ -52,7 +52,7 @@ jobs:
           asset candidate-images.json
           printf '%s  candidate-images.json\n' "$MANIFEST_SHA256" | sha256sum -c -
           jq -e --arg sha "$source_sha" --arg v "$version" \
-            '.commit == $sha and .version == $v and ((.images | keys) == ["agent", "api", "web"] or (.images | keys) == ["agent", "api", "postgres", "web"])' candidate-images.json
+            '.commit == $sha and .version == $v and (.images | keys) == ["agent", "api", "postgres", "web"]' candidate-images.json
           mapfile -t services < <(jq -r '.images | keys[]' candidate-images.json)
           for service in "${services[@]}"; do
             archive="candidate-$service.tar"
