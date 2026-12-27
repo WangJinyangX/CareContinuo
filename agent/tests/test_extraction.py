@@ -90,6 +90,7 @@ def test_request_closes_model_client_even_on_provider_error(tmp_path, monkeypatc
     key = tmp_path / "key"
     key.write_text("fixture", encoding="utf-8")
     monkeypatch.setenv("CARE_OPENAI_KEY_PATH", str(key))
+    monkeypatch.delenv("CARE_AGENT_KEY_FILE", raising=False)
     monkeypatch.delitem(app.dependency_overrides, provider)
 
     def respond(request):
@@ -114,4 +115,5 @@ def test_request_closes_model_client_even_on_provider_error(tmp_path, monkeypatc
     if status == 200:
         assert response.status_code == 200 and response.json()["candidates"] == []
     else:
+        assert response.status_code == 502
         assert response.json()["detail"] == "MODEL_QUOTA_OR_RATE_LIMIT"
