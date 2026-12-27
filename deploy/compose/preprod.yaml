@@ -1,7 +1,7 @@
 name: carecontinuo-preprod
 
 x-app: &app
-  image: ${CARE_PREPROD_API_IMAGE:-carecontinuo-preprod-api:local}
+  image: ${CARE_PREPROD_API_IMAGE:-${COMPOSE_PROJECT_NAME}-api:local}
   environment: &app-env
     SPRING_PROFILES_ACTIVE: preprod
     CARE_DB_URL: jdbc:postgresql://postgres:5432/care_preprod
@@ -29,7 +29,7 @@ x-app: &app
 
 services:
   postgres:
-    image: carecontinuo-preprod-postgres:local
+    image: ${COMPOSE_PROJECT_NAME}-postgres:local
     build: ./deploy/docker/postgres
     environment:
       POSTGRES_DB: care_preprod
@@ -50,7 +50,7 @@ services:
       retries: 20
 
   migrate:
-    image: ${CARE_PREPROD_API_IMAGE:-carecontinuo-preprod-api:local}
+    image: ${CARE_PREPROD_API_IMAGE:-${COMPOSE_PROJECT_NAME}-api:local}
     entrypoint: [java, -jar, /app/carecontinuo.jar]
     command: ["--spring.main.web-application-type=none", "--care.lifecycle.once=true"]
     environment:
@@ -108,7 +108,7 @@ services:
 
   agent:
     build: ./agent
-    image: ${CARE_PREPROD_AGENT_IMAGE:-carecontinuo-preprod-agent:local}
+    image: ${CARE_PREPROD_AGENT_IMAGE:-${COMPOSE_PROJECT_NAME}-agent:local}
     command: [".venv/bin/uvicorn", "model_fixture:app", "--host", "0.0.0.0", "--port", "8000", "--no-access-log"]
     volumes:
       - ./agent/tests/model_fixture.py:/app/model_fixture.py:ro
@@ -119,7 +119,7 @@ services:
 
   web:
     build: ./web
-    image: ${CARE_PREPROD_WEB_IMAGE:-carecontinuo-preprod-web:local}
+    image: ${CARE_PREPROD_WEB_IMAGE:-${COMPOSE_PROJECT_NAME}-web:local}
     depends_on:
       api:
         condition: service_healthy

@@ -1,12 +1,18 @@
 import { execFileSync } from 'node:child_process'
 import { createHmac, randomUUID } from 'node:crypto'
-import { readFileSync, writeFileSync } from 'node:fs'
+import { readdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { resolve } from 'node:path'
 import { test, expect, request, type APIRequestContext, type Browser } from '@playwright/test'
 import { composeArgs, directory, origin } from './verify'
 
 type Staff = { id: number; username: string; displayName: string }
 type Fixture = { password: string; otp: string }
+
+const cleanup: (() => Promise<void>)[] = []
+
+test.afterEach(async () => {
+  await Promise.all(cleanup.splice(0).map(close => close()))
+})
 
 function docker(...args: string[]) {
   return execFileSync('docker', [...composeArgs, ...args], { cwd: '..', encoding: 'utf8', stdio: 'pipe' })
@@ -23,6 +29,14 @@ async function reserveOtpWindow(username: string) {
     const timeStep = Math.floor(now / 30_000)
     const remaining = (timeStep + 1) * 30_000 - now
     if (remaining >= 2_000) {
+      const prefix = 'otp-used-' + username + '-'
+      for (const entry of readdirSync(directory, { withFileTypes: true })) {
+        if (!entry.isFile() || !entry.name.startsWith(prefix)) continue
+        const step = entry.name.slice(prefix.length)
+        if (/^\d+$/.test(step) && Number(step) < timeStep - 1) {
+          rmSync(resolve(directory, entry.name), { force: true })
+        }
+      }
       // A second login must wait even if another Playwright process claimed this window.
       try {
         writeFileSync(resolve(directory, `otp-used-${username}-${timeStep}`), '', { flag: 'wx' })
@@ -48,6 +62,7 @@ function totp(secret: string, timeStep: number) {
 
 async function staffLogin(browser: Browser, username: string, allowed = true) {
   const context = await browser.newContext({ baseURL: origin, ignoreHTTPSErrors: true })
+  cleanup.push(() => context.close())
   const page = await context.newPage()
   const people = JSON.parse(readFileSync(resolve(directory, 'staff.json'), 'utf8')) as Record<string, Fixture>
   await page.goto('/')
@@ -78,6 +93,7 @@ async function post(api: APIRequestContext, path: string, data?: unknown, key?: 
 
 async function patient(index: number, password: string) {
   const context = await request.newContext({ baseURL: origin, ignoreHTTPSErrors: true })
+  cleanup.push(() => context.dispose())
   const response = await context.post('/api/v1/session/login', {
     form: { username: 'load-' + index, password }, headers: await csrf(context),
   })
@@ -248,30 +264,27 @@ test('AC-11 hotspot consumes only the available seats', async ({ browser }) => {
   const { id } = await activeSlot.json()
   const password = readFileSync(resolve(directory, 'patient_password'), 'utf8')
   const sessions: { api: APIRequestContext; headers: Record<string, string> }[] = []
-  try {
-    for (let first = 1; first <= count; first += 10) {
-      const started = Date.now()
-      sessions.push(...await Promise.all(Array.from({ length: Math.min(10, count - first + 1) }, async (_, index) => {
-        const api = await patient(first + index, password)
-        return { api, headers: { ...await csrf(api), 'Idempotency-Key': randomUUID() } }
-      })))
-      const spacing = 350 - (Date.now() - started)
-      if (spacing > 0) await new Promise((done) => setTimeout(done, spacing))
-    }
-    const booked = await Promise.all(sessions.map(({ api, headers }) =>
-      api.post('/api/v1/appointments', { headers, data: { slotId: id } })))
-    expect(booked.filter((response) => response.status() === 201)).toHaveLength(capacity)
-    expect(booked.filter((response) => response.status() === 409)).toHaveLength(count - capacity)
-    const winner = booked.findIndex((response) => response.status() === 201)
-    const { api, headers } = sessions[winner]!
-    const replay = await api.post('/api/v1/appointments', { headers, data: { slotId: id } })
-    expect(replay.status()).toBe(201)
-    expect(await replay.json()).toEqual(await booked[winner]!.json())
-    expect(sql('select remaining || ' + "':' || (select count(*) from appointment where slot_id = " + Number(id)
-      + " and status = 'BOOKED') from schedule_slot where id = " + Number(id))).toBe('0:' + capacity)
-  } finally {
-    await Promise.all(sessions.map(({ api }) => api.dispose()))
+  for (let first = 1; first <= count; first += 10) {
+    const started = Date.now()
+    sessions.push(...await Promise.all(Array.from({ length: Math.min(10, count - first + 1) }, async (_, index) => {
+      const api = await patient(first + index, password)
+      return { api, headers: { ...await csrf(api), 'Idempotency-Key': randomUUID() } }
+    })))
+    const spacing = 350 - (Date.now() - started)
+    if (spacing > 0) await new Promise((done) => setTimeout(done, spacing))
   }
+  const booked = await Promise.all(sessions.map(({ api, headers }) =>
+    api.post('/api/v1/appointments', { headers, data: { slotId: id } })))
+  expect(booked.filter((response) => response.status() === 201)).toHaveLength(capacity)
+  expect(booked.filter((response) => response.status() === 409)).toHaveLength(count - capacity)
+  const winner = booked.findIndex((response) => response.status() === 201)
+  const { api, headers } = sessions[winner]!
+  const replay = await api.post('/api/v1/appointments', { headers, data: { slotId: id } })
+  expect(replay.status()).toBe(201)
+  expect(await replay.json()).toEqual(await booked[winner]!.json())
+  expect(sql('select remaining || ' + "':' || (select count(*) from appointment where slot_id = " + Number(id)
+    + " and status = 'BOOKED') from schedule_slot where id = " + Number(id))).toBe('0:' + capacity)
+  writeFileSync(resolve(directory, 'hotspot.json'), JSON.stringify({ slot: id, capacity }))
 })
 
 test('AC-14 Worker outage preserves pending notifications and database recovery preserves the booking', async ({ browser }) => {

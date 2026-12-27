@@ -6,6 +6,7 @@ import json
 import ssl
 import time
 import uuid
+from tempfile import TemporaryDirectory
 from pathlib import Path
 from urllib.parse import urlencode
 from urllib.request import HTTPCookieProcessor, HTTPSHandler, Request, build_opener
@@ -56,16 +57,16 @@ def data(compose, patients, marker):
           select i.id, i.owner_id, 'DISCHARGE', :'marker' || '-' || i.ordinal, current_date, i.department_id
           from input i returning id, patient_id
         ), task as (
-          insert into followup_task(episode_id, owner_id, reviewer_id, status)
-          select e.id, i.owner_id, i.reviewer_id, 'DISPATCHED'
+          insert into followup_task(episode_id, owner_id, owner_department_id, reviewer_id, status)
+          select e.id, i.owner_id, i.department_id, i.reviewer_id, 'DISPATCHED'
           from episode e join input i on e.patient_id = i.id
-          returning id, episode_id, reviewer_id
+          returning id, episode_id, owner_id
         ), revision as (
           insert into followup_revision(task_id, version_number, source_version, task_kind,
               title, instructions, due_at, manual_reference, author_id)
           select t.id, 1, 0, 'PENDING_RESULT',
               'Synthetic result', 'Confirm receipt', statement_timestamp() + interval '7 days',
-              'Pressure test fixture', t.reviewer_id
+              'Pressure test fixture', t.owner_id
           from task t returning id, task_id
         )
         select json_build_object(
@@ -79,6 +80,24 @@ def data(compose, patients, marker):
         where r.task_id = t.id and t.episode_id = e.id and e.reference like :'marker' || '-%';
         commit;
         """, "-v", f"patients={patients}", "-v", f"marker={marker}"))
+
+
+def delivery_result(compose, slots):
+    deadline = time.monotonic() + 10
+    while True:
+        result = json.loads(psql(compose, """
+            select json_build_object('expected', count(distinct a.id),
+                'delivered', count(m.id), 'failed', count(*) filter (where e.state = 'FAILED'),
+                'p95Seconds', percentile_cont(0.95) within group (
+                  order by extract(epoch from (m.created_at - a.created_at))))
+            from appointment a
+            left join outbox_event e on e.object_id = a.id and e.kind = 'APPOINTMENT_BOOKED'
+            left join inbox_message m on m.event_id = e.id and e.state = 'SENT'
+            where a.slot_id = any(string_to_array(:'slots', ',')::bigint[]);
+            """, "-v", "slots=" + ",".join(map(str, slots))))
+        if result["delivered"] >= result["expected"] or result["failed"] or time.monotonic() >= deadline:
+            return result
+        time.sleep(0.5)
 
 
 def main():
@@ -110,32 +129,29 @@ def main():
                                      range(first, min(args.clients + 1, first + 8))))
             time.sleep(max(0.0, 0.35 - (time.monotonic() - started)))
     fixture.update({"sessions": sessions, "run": marker})
-    with (directory / "load.json").open("w") as out:
-        json.dump(fixture, out)
     reports = directory / "reports"
     reports.mkdir(exist_ok=True)
     start = psql(compose, "select clock_timestamp();")
     print(f"Load start {start}, {args.clients} authenticated patients, {args.rate} requests/s", flush=True)
     script = Path(__file__).with_name("load.js").resolve()
-    load = docker("run", "--rm", "--network", args.project + "_browser", "--user", "0:0",
-           "--mount", f"type=bind,source={directory / 'load.json'},target=/load.json,readonly",
-           "--mount", f"type=bind,source={reports},target=/evidence",
-           "--mount", f"type=bind,source={script},target=/test.js,readonly",
-           "-e", f"CARE_LOAD_RPS={args.rate}", "-e", f"CARE_LOAD_DURATION={args.duration}",
-           "-e", f"CARE_LOAD_REPORT=/evidence/{args.report}",
-           "grafana/k6:2.4.0", "run", "--quiet", "--insecure-skip-tls-verify", "/test.js", check=False)
-    report = psql(compose, """
-        select json_build_object('delivered', count(*), 'p95Seconds',
-          percentile_cont(0.95) within group (order by extract(epoch from (m.created_at - e.available_at))))
-        from inbox_message m join outbox_event e on e.id = m.event_id
-        where e.available_at >= :'started'::timestamptz and e.kind = 'APPOINTMENT_BOOKED';
-        """, "-v", "started=" + start)
-    delivery = json.loads(report)
+    with TemporaryDirectory(dir=directory) as temporary:
+        session_file = Path(temporary) / "load.json"
+        session_file.write_text(json.dumps(fixture), encoding="utf-8")
+        load = docker("run", "--rm", "--network", args.project + "_browser", "--user", "0:0",
+               "--mount", f"type=bind,source={session_file},target=/load.json,readonly",
+               "--mount", f"type=bind,source={reports},target=/evidence",
+               "--mount", f"type=bind,source={script},target=/test.js,readonly",
+               "-e", f"CARE_LOAD_RPS={args.rate}", "-e", f"CARE_LOAD_DURATION={args.duration}",
+               "-e", f"CARE_LOAD_REPORT=/evidence/{args.report}",
+               "grafana/k6:2.4.0", "run", "--quiet", "--insecure-skip-tls-verify", "/test.js", check=False)
+    delivery = delivery_result(compose, fixture["slots"])
+    report = json.dumps(delivery)
     (reports / (Path(args.report).stem + "-delivery.json")).write_text(report, encoding="utf-8")
     print("Notification delivery " + report)
     if load.returncode != 0:
         raise SystemExit(load.returncode)
-    if delivery["delivered"] == 0 or delivery["p95Seconds"] > 10:
+    if (not delivery["expected"] or delivery["failed"] or delivery["delivered"] != delivery["expected"]
+            or delivery["p95Seconds"] > 10):
         raise SystemExit("Notification delivery threshold not met")
 
 

@@ -6,6 +6,7 @@ import re
 import subprocess
 import time
 import uuid
+from contextlib import contextmanager
 from datetime import datetime, timezone
 from pathlib import Path
 from secrets import token_hex
@@ -116,15 +117,27 @@ def business_counts(compose, database="care_preprod"):
 
 def backup(compose, path):
     before = datetime.now(timezone.utc)
+    counts = json.loads(business_counts(compose))
     with path.open("xb") as output:
         docker(*compose, "exec", "-T", "postgres", "pg_dump", "-U", "postgres", "-d", "care_preprod", "-Fc",
                "--exclude-table-data=spring_session*", stdout=output)
     with path.open("rb") as source:
         digest = hashlib.file_digest(source, "sha256").hexdigest()
-    metadata = {"sha256": digest, "before": before.isoformat(), "completed": datetime.now(timezone.utc).isoformat()}
+    metadata = {"sha256": digest, "before": before.isoformat(), "completed": datetime.now(timezone.utc).isoformat(),
+                "counts": counts}
     with path.with_suffix(".json").open("x") as output:
         json.dump(metadata, output)
     print(json.dumps(metadata))
+
+
+@contextmanager
+def rehearsal_database(compose, purpose):
+    target = f"care_{purpose}_{token_hex(8)}"
+    docker(*compose, "exec", "-T", "postgres", "createdb", "-U", "postgres", target)
+    try:
+        yield target
+    finally:
+        docker(*compose, "exec", "-T", "postgres", "dropdb", "-U", "postgres", target)
 
 
 def restore(compose, path):
@@ -133,14 +146,15 @@ def restore(compose, path):
         digest = hashlib.file_digest(source, "sha256").hexdigest()
     if digest != metadata["sha256"]:
         raise RuntimeError("Backup checksum does not match")
-    started = time.monotonic()
-    target = "care_restore_" + token_hex(4)
-    docker(*compose, "exec", "-T", "postgres", "createdb", "-U", "postgres", target)
-    with path.open("rb") as source:
-        docker(*compose, "exec", "-T", "postgres", "pg_restore", "--exit-on-error",
-               "--single-transaction", "-U", "postgres", "-d", target, stdin=source)
-    rows = json.loads(business_counts(compose, target))
     lost_window = datetime.now(timezone.utc) - datetime.fromisoformat(metadata["before"])
+    started = time.monotonic()
+    with rehearsal_database(compose, "restore") as target:
+        with path.open("rb") as source:
+            docker(*compose, "exec", "-T", "postgres", "pg_restore", "--exit-on-error",
+                   "--single-transaction", "-U", "postgres", "-d", target, stdin=source)
+        rows = json.loads(business_counts(compose, target))
+        if not rows["old_schema"]:
+            raise RuntimeError("The restored database has no migration history")
     print(json.dumps({"database": target, "restoreSeconds": round(time.monotonic() - started, 3),
                       "backupAgeSeconds": round(lost_window.total_seconds(), 3), "counts": rows}))
 
