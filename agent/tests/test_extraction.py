@@ -6,7 +6,7 @@ from httpx import ASGITransport, AsyncClient, Client, MockTransport, Response
 from openai import OpenAI
 
 from app.contracts import Job, ModelFailure
-from app.extraction import GptExtraction
+from app.extraction import GptExtraction, provider
 from model_fixture import app
 
 
@@ -83,3 +83,37 @@ def test_source_validation_at_the_agent_boundary(marker, status, expected):
         assert data["attempt"]["usage"]["outputTokens"] == 20
     if marker == "[timeout]":
         assert data["attempt"]["usage"] is None
+
+
+@pytest.mark.parametrize("status", [200, 429])
+def test_request_closes_model_client_even_on_provider_error(tmp_path, monkeypatch, status):
+    key = tmp_path / "key"
+    key.write_text("fixture", encoding="utf-8")
+    monkeypatch.setenv("CARE_OPENAI_KEY_PATH", str(key))
+    monkeypatch.delenv("CARE_AGENT_KEY_FILE", raising=False)
+    monkeypatch.delitem(app.dependency_overrides, provider)
+
+    def respond(request):
+        return Response(status, json={"model": "test-model", "status": "completed", "output": [{
+            "type": "message", "id": "msg_test", "role": "assistant", "status": "completed",
+            "content": [{"type": "output_text", "text": '{"candidates":[],"conflicts":[]}', "annotations": []}],
+        }]})
+
+    transport = Client(transport=MockTransport(respond))
+    monkeypatch.setattr("app.extraction.OpenAI", lambda **kwargs: OpenAI(http_client=transport, **kwargs))
+
+    async def request():
+        async with AsyncClient(transport=ASGITransport(app), base_url="http://test") as client:
+            return await client.post("/internal/v1/followup-drafts", json={
+                "jobId": 1, "sourceVersion": 1, "fragments": [
+                    {"id": 11, "versionId": 2, "pageNumber": None, "lineNumber": 1, "excerpt": "合成空记录"},
+                ],
+            })
+
+    response = asyncio.run(request())
+    assert transport.is_closed
+    if status == 200:
+        assert response.status_code == 200 and response.json()["candidates"] == []
+    else:
+        assert response.status_code == 502
+        assert response.json()["detail"] == "MODEL_QUOTA_OR_RATE_LIMIT"

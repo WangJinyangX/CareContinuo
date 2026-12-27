@@ -1,5 +1,6 @@
 import json
 import os
+from collections.abc import Iterator
 from pathlib import Path
 from time import monotonic
 from typing import Annotated
@@ -82,7 +83,7 @@ class GptExtraction:
         return Result(model=response.model, attempt=attempt, **response.output_parsed.model_dump())
 
 
-def provider() -> GptExtraction:
+def provider() -> Iterator[GptExtraction]:
     path = Path(os.getenv("CARE_OPENAI_KEY_PATH", "/run/secrets/openai_api_key"))
     try:
         key = path.read_text(encoding="utf-8").strip()
@@ -91,7 +92,8 @@ def provider() -> GptExtraction:
     if not key:
         raise HTTPException(status_code=503, detail="MODEL_KEY_UNAVAILABLE")
     model = os.getenv("OPENAI_MODEL", "gpt-6.2-sol")
-    return GptExtraction(OpenAI(api_key=key, timeout=45.0, max_retries=0), model)
+    with OpenAI(api_key=key, timeout=45.0, max_retries=0) as client:
+        yield GptExtraction(client, model)
 
 
 def generate(job: Job, model: Annotated[GptExtraction, Depends(provider)]) -> Result:
