@@ -1,9 +1,8 @@
 """Verify a V7 data upgrade in a fresh database inside a verified synthetic stack."""
 import argparse
 from pathlib import Path
-from secrets import token_hex
 
-from control import docker, psql, verify
+from control import docker, psql, rehearsal_database, verify
 
 
 def main():
@@ -12,8 +11,11 @@ def main():
     parser.add_argument("--project", default="carecontinuo-preprod")
     args = parser.parse_args()
     compose, _ = verify(args.env_file, args.project)
-    target = "care_upgrade_" + token_hex(4)
-    docker(*compose, "exec", "-T", "postgres", "createdb", "-U", "postgres", target)
+    with rehearsal_database(compose, "upgrade") as target:
+        check_upgrade(compose, target)
+
+
+def check_upgrade(compose, target):
     psql(compose, """
         alter schema public owner to care_migrator;
         grant usage on schema public to care_app;

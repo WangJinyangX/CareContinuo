@@ -23,6 +23,8 @@ concurrency:
 
 jobs:
   verify:
+    outputs:
+      version: ${{ steps.package.outputs.version }}
     runs-on: ubuntu-latest
     timeout-minutes: 25
     env:
@@ -61,6 +63,31 @@ jobs:
           done >> "$RUNNER_TEMP/release-labels.yaml"
           echo "COMPOSE_FILE=$COMPOSE_FILE:$RUNNER_TEMP/release-labels.yaml" >> "$GITHUB_ENV"
       - run: docker compose up --build --wait --wait-timeout 120
+      - name: Check the packaged API and its migrations
+        run: |
+          docker compose cp api:/app/carecontinuo.jar "$RUNNER_TEMP/carecontinuo.jar"
+          python3 - <<'PY'
+          import os
+          import xml.etree.ElementTree as ET
+          from pathlib import Path
+          from zipfile import ZipFile
+          version = ET.parse('pom.xml').findtext('{*}version')
+          with ZipFile(Path(os.environ['RUNNER_TEMP']) / 'carecontinuo.jar') as jar:
+              assert f'Implementation-Version: {version}' in jar.read('META-INF/MANIFEST.MF').decode().splitlines()
+              migrations = Path('src/main/resources/db/migration')
+              expected = {p.name: p.read_bytes() for p in migrations.glob('*.sql')}
+              prefix = 'BOOT-INF/classes/db/migration/'
+              assert expected and {n[len(prefix):]: jar.read(n) for n in jar.namelist()
+                                   if n.startswith(prefix) and n.endswith('.sql')} == expected
+              tests = Path('target/test-classes')
+              classes = {'BOOT-INF/classes/' + str(p.relative_to(tests)) for p in tests.rglob('*.class')}
+              assert classes and classes.isdisjoint(jar.namelist())
+              assert not any(n.startswith('BOOT-INF/lib/') and ('junit' in n or 'mockito' in n) for n in jar.namelist())
+              print(f'API {version}, {len(expected)} migrations, {len(classes)} test classes excluded')
+          with open(os.environ['GITHUB_OUTPUT'], 'a') as output:
+              print('version=v' + version, file=output)
+          PY
+        id: package
       - run: npm run test:e2e
         working-directory: web
       - name: Save the images that passed the browser suite
@@ -69,7 +96,7 @@ jobs:
           for service in api agent web postgres; do
             docker tag "$COMPOSE_PROJECT_NAME-$service" "carecontinuo-preprod-$service:local"
           done
-          python3 deploy/preprod/scan.py "$RUNNER_TEMP/candidates"
+          python3 deploy/preprod/scan.py "$RUNNER_TEMP/candidates" --stage-release
           jq -se 'all(.[]; all(.Results[]?; ((.Vulnerabilities // []) | length) == 0 and ((.Secrets // []) | length) == 0))' \
             "$RUNNER_TEMP"/candidates/{repository,api-platform,api-libraries,web,agent,postgres}.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
@@ -86,7 +113,7 @@ jobs:
       - if: failure()
         run: docker compose logs --no-color
       - if: always()
-        run: docker compose down
+        run: docker compose down --volumes
 
   preproduction:
     runs-on: ubuntu-latest
@@ -122,15 +149,46 @@ jobs:
           python3 deploy/preprod/control.py --env-file .local/preprod-ci/compose.env --project "$CARE_PREPROD_PROJECT" seed --patients 25
       - run: npx playwright test -c playwright.preprod.config.ts
         working-directory: web
+      - name: Exercise the pressure fixture on the migrated schema
+        run: |
+          python3 - <<'PY'
+          import os
+          import sys
+          from pathlib import Path
+          sys.path.insert(0, 'deploy/preprod')
+          from control import verify, psql
+          from pressure import data, delivery_result
+          compose, _ = verify(Path('.local/preprod-ci/compose.env'), os.environ['CARE_PREPROD_PROJECT'])
+          slots = psql(compose, 'select distinct slot_id from appointment').splitlines()
+          delivery = delivery_result(compose, slots)
+          print(delivery)
+          assert delivery['expected'] == delivery['delivered'] > 0 and delivery['failed'] == 0
+          assert delivery['p95Seconds'] <= 10
+          fixture = data(compose, 5, 'pressure-ci')
+          assert len(fixture['slots']) == 120 and len(fixture['tasks']) == fixture['revisions'] == 5
+          assert psql(compose, """
+              select count(*) from followup_task t join care_episode e on t.episode_id = e.id
+                join followup_revision r on r.id = t.published_revision_id
+              where e.reference like 'pressure-ci-%' and t.owner_department_id = e.department_id
+                and r.author_id = t.owner_id and r.author_id <> t.reviewer_id
+          """) == '5'
+          PY
       - run: python3 deploy/preprod/upgrade.py --env-file .local/preprod-ci/compose.env --project "$CARE_PREPROD_PROJECT"
       - run: |
           python3 deploy/preprod/control.py --env-file .local/preprod-ci/compose.env --project "$CARE_PREPROD_PROJECT" backup .local/preprod-ci/smoke.dump
-          python3 deploy/preprod/control.py --env-file .local/preprod-ci/compose.env --project "$CARE_PREPROD_PROJECT" restore .local/preprod-ci/smoke.dump
-      - run: python3 deploy/preprod/scan.py .local/preprod-ci/security
+          python3 deploy/preprod/control.py --env-file .local/preprod-ci/compose.env --project "$CARE_PREPROD_PROJECT" restore .local/preprod-ci/smoke.dump |
+            jq -e --slurpfile backup .local/preprod-ci/smoke.json '
+              .backupAgeSeconds <= 3600 and .restoreSeconds <= 1800 and
+              .counts.patients >= 25 and .counts.followups >= 5 and
+              (.counts | {patients, appointments, followups, versions, old_schema}) ==
+                ($backup[0].counts | {patients, appointments, followups, versions, old_schema})'
+          docker compose --project-directory . -f deploy/compose/preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" exec -T postgres \
+            psql -XAt -U postgres -d care_preprod -c "SELECT count(*) FROM pg_database WHERE datname ~ '^care_(restore|upgrade)_'" | grep -x 0
+      - run: python3 deploy/preprod/scan.py .local/preprod-ci/security --env-file .local/preprod-ci/compose.env --project "$CARE_PREPROD_PROJECT"
       - if: always()
         run: |
           if test -f .local/preprod-ci/compose.env; then
-            docker compose --project-directory . -f deploy/compose/preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" down
+            docker compose --project-directory . -f deploy/compose/preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" down --volumes
           fi
 
   stage-release:
@@ -142,6 +200,7 @@ jobs:
     env:
       GH_TOKEN: ${{ github.token }}
       RELEASE_ID: ${{ inputs.release_id }}
+      API_VERSION: ${{ needs.verify.outputs.version }}
     steps:
       - uses: actions/download-artifact@37930b1c2abaa49bbe596cd826c3c89aef350131 # v7.0.0
         with:
@@ -153,6 +212,7 @@ jobs:
           jq -e --arg sha "$GITHUB_SHA" '.draft and .target_commitish == $sha' release.json
           version=$(jq -r .tag_name release.json)
           [[ "$version" =~ ^v[0-9]+\.[0-9]+\.[0-9]+$ ]]
+          [[ "$version" == "$API_VERSION" ]]
           jq -n --arg v "$version" --arg sha "$GITHUB_SHA" '{version:$v,commit:$sha,images:{}}' > candidate-images.json
           for service in api agent web postgres; do
             docker load -i "$service.tar"

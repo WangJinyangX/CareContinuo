@@ -14,6 +14,7 @@ CareContinuo 面向单院多科室的合成演示和预生产，负责预约、�
 
 - Windows 使用 `./mvnw.cmd -B verify`，Linux/macOS 使用 `./mvnw -B verify`；Python 在 `agent` 执行 `uv run --locked python -m pytest`；Web 在 `web` 执行 `npm ci`、`npm run check`、`npm run build`。
 - 浏览器和预生产测试按贡献指南使用合成账号和隔离数据库；真实模型测试须明确授权，不操作真实病历、交易或外发渠道。离线模型夹具不能替代真实模型验收。
+- API 镜像仅接收 Maven wrapper、pom.xml 和 src/main，正式 JAR 跳过测试编译。CI 仍在完整检出上运行 Maven verify，并对实际镜像内的版本、迁移和测试类隔离做交叉验证。
 - 保持现有授权、锁顺序和事件幂等约定；资料更正、派发、交接及消息生成涉及共享诊疗记录锁。采用新增 Flyway 迁移并分别检验空库和既有数据；不可修改已应用的迁移。
 - 修改 Agent 提示词、提取契约、证据校验或模型时，先执行离线测试，再用合成资料对照模型评测。候选须经人工审核才生效。
 - 不提交凭据、本机配置、原始运行数据、私有维护记录或临时产物。开发分支通过 PR 合入 main，核查最新提交的验证、质量与安全检查，再按发布流程完成验收。
