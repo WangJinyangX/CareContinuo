@@ -65,7 +65,17 @@ function clearDraft() {
   agentOrigin.value = undefined
   draft.value = blankDraft(draft.value.reviewerId)
 }
-const action = ref({ name: '', note: '', newOwnerId: 0, closureReason: 'UNREACHABLE', encounterId: 0 })
+function blankAction(name = '') {
+  return { name, note: '', newOwnerId: 0, closureReason: 'UNREACHABLE', encounterId: 0 }
+}
+const action = ref(blankAction())
+
+function clearTask() {
+  if (editing.value) clearDraft()
+  editing.value = undefined
+  detail.value = undefined
+  action.value = blankAction()
+}
 const currentDocuments = computed(() => documents.value.filter((row, index, rows) => rows.findIndex((item) => item.id === row.id) === index))
 const drafting = computed(() => !!detail.value && ['DRAFT', 'IN_REVIEW', 'APPROVED'].includes(detail.value.status))
 const active = computed(() => !!detail.value && ['DISPATCHED', 'PATIENT_REPLIED'].includes(detail.value.status))
@@ -179,7 +189,7 @@ function addEpisode() {
     discharge.value.patientReference = ''
     discharge.value.patientName = ''
     discharge.value.reference = ''
-    await chooseEpisode(created.id)
+    await selectEpisode(created.id)
   }, '出院记录已登记。')
 }
 
@@ -226,16 +236,14 @@ async function showTask(id: number) {
   const load = ++taskLoad
   error.value = ''
   if (detail.value?.id !== id) {
-    if (editing.value) clearDraft()
-    editing.value = undefined
-    detail.value = undefined
+    clearTask()
     bookingError.value = ''
     bookingNotice.value = ''
     filters.value = {}
+  } else {
+    action.value = blankAction()
   }
-  action.value.name = ''
   handoffAssignees.value = undefined
-  action.value.encounterId = 0
   availability.value = undefined
   slotWatch.value = undefined
   slots.value = []
@@ -254,8 +262,7 @@ async function showTask(id: number) {
     return load === taskLoad
   } catch (failure) {
     if (load === taskLoad) {
-      detail.value = undefined
-      editing.value = undefined
+      clearTask()
       error.value = (failure as Error).message
     }
     return false
@@ -293,7 +300,7 @@ async function edit(item: Followup) {
 async function chooseHandoffAssignee() {
   const item = detail.value
   if (!item) return
-  action.value.name = 'HANDOFF'
+  action.value = blankAction('HANDOFF')
   error.value = ''
   handoffAssignees.value = undefined
   handoffAssignee.value = undefined
@@ -329,9 +336,13 @@ function saveDraft() {
       revisitFrom: isRevisit ? draft.value.revisitFrom : null,
       revisitTo: isRevisit ? draft.value.revisitTo : null,
       revisitDepartmentId: isRevisit ? draft.value.revisitDepartmentId : null }
-    if (editing.value && detail.value) {
-      await mutate(`/followups/${editing.value}/draft`, { version: detail.value.version, draft: data, agentOrigin: agentOrigin.value })
-      await showTask(editing.value)
+    const editingId = editing.value
+    if (editingId) {
+      if (detail.value?.id !== editingId) throw new Error('请重新打开要编辑的随访。')
+      await mutate(`/followups/${editingId}/draft`, { version: detail.value.version, draft: data, agentOrigin: agentOrigin.value })
+      if (editing.value !== editingId) return
+      await showTask(editingId)
+      if (editing.value !== editingId) return
       editing.value = undefined
     } else {
       const result = await mutate<{ id: number }>('/followups', { episodeId: episodeId.value, reviewerId: draft.value.reviewerId, draft: data, agentOrigin: agentOrigin.value })
@@ -371,8 +382,9 @@ function apply(name: string) {
   const item = detail.value
   if (!item) return
   return run(async () => {
-    await mutate(`/followups/${item.id}/actions`, { action: name, version: item.version, note: action.value.note || null,
-      newOwnerId: action.value.newOwnerId || null, closureReason: name === 'CLOSE' ? action.value.closureReason : null,
+    await mutate(`/followups/${item.id}/actions`, { action: name, version: item.version, note: name === action.value.name ? action.value.note : null,
+      newOwnerId: name === 'TRANSFER' ? action.value.newOwnerId || null : null,
+      closureReason: name === 'CLOSE' ? action.value.closureReason : null,
       encounterId: name === 'VERIFY' ? action.value.encounterId || null : null })
     action.value.note = ''
     if (name === 'TRANSFER') {
@@ -444,7 +456,7 @@ watch(() => props.refreshVersion, () => {
 watch([() => props.taskId, () => props.requestId, () => props.revisitAppointmentId, () => props.progressTarget],
   async ([id, requestId, revisitAppointmentId, progressTarget], previous) => {
   if (!id) {
-    if (previous?.[0]) { ++taskLoad; detail.value = undefined; error.value = '' }
+    if (previous?.[0]) { ++taskLoad; clearTask(); error.value = '' }
     return
   }
   await showTask(id)
@@ -620,13 +632,13 @@ async function openTask(id: number) {
         <button v-if="canEdit" type="button" class="secondary" @click="edit(detail)">编辑草稿</button>
         <button v-if="canEdit && detail.status === 'DRAFT'" type="button" :disabled="busy" @click="apply('SUBMIT')">提交审核</button>
         <button v-if="canReview && detail.status === 'IN_REVIEW'" type="button" :disabled="busy" @click="apply('APPROVE')">审核通过</button>
-        <button v-if="canReview && detail.status === 'IN_REVIEW'" type="button" class="secondary" @click="action.name = 'RETURN'">退回修改</button>
+        <button v-if="canReview && detail.status === 'IN_REVIEW'" type="button" class="secondary" @click="action = blankAction('RETURN')">退回修改</button>
         <button v-if="canReview && detail.status === 'APPROVED'" type="button" :disabled="busy" @click="apply('DISPATCH')">派发随访</button>
-        <button v-if="canManage && active" type="button" @click="action.name = 'VERIFY'">核实结果</button>
-        <button v-if="canManage" type="button" class="secondary" @click="action.name = 'CONTACT'">记录人工联系</button>
-        <button v-if="canManage" type="button" class="secondary" @click="action.name = 'TRANSFER'">转派</button>
+        <button v-if="canManage && active" type="button" @click="action = blankAction('VERIFY')">核实结果</button>
+        <button v-if="canManage" type="button" class="secondary" @click="action = blankAction('CONTACT')">记录人工联系</button>
+        <button v-if="canManage" type="button" class="secondary" @click="action = blankAction('TRANSFER')">转派</button>
         <button v-if="canStartHandoff && action.name !== 'HANDOFF'" type="button" class="secondary" @click="chooseHandoffAssignee">发起跨科室交接</button>
-        <button v-if="canManage" type="button" class="secondary" @click="action.name = 'CLOSE'">人工结案</button>
+        <button v-if="canManage" type="button" class="secondary" @click="action = blankAction('CLOSE')">人工结案</button>
       </div>
       <form v-if="action.name && action.name !== 'HANDOFF'" class="field-grid" @submit.prevent="apply(action.name)">
         <label v-if="action.name === 'VERIFY' && visits.some((item) => item.completedAt)">核实依据<select v-model.number="action.encounterId"><option :value="0">人工核实记录</option><option v-for="item in visits.filter((row) => row.completedAt)" :key="item.appointmentId" :value="item.encounterId">接诊 #{{ item.encounterId }} · {{ shanghaiTime(item.completedAt!) }}</option></select></label>

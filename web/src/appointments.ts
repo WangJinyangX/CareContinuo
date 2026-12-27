@@ -10,7 +10,7 @@ export interface RevisitFilters { date?: string; doctor?: string; period?: strin
 
 export const noRevisitSlots = {
   AVAILABLE: '暂无可预约的复诊号源。',
-  FULL: '符合当前复诊安排的号源已满。',
+  FULL: '符合当前复诊安排的号源已满或您已预约，暂无其他可选时段。',
   NOT_RELEASED: '当前复诊安排内暂无开放号源。',
   NO_MATCH: '没有符合筛选条件的号源，可以清除筛选后再看。',
 }

@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { book, createSlot, get, loginInBrowser, post, runSql, signedIn, type Session } from './fixtures'
+import { test, book, createSlot, get, loginInBrowser, post, runSql, signedIn, type Session } from './fixtures'
 
 async function episode(owner: Session, text: string) {
   const directory = await (await get(owner, '/care-directory')).json()

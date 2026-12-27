@@ -1,6 +1,6 @@
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { book, createSlot, get, loginInBrowser, post, runSql, signedIn, type Session } from './fixtures'
+import { test, book, createSlot, get, loginInBrowser, post, runSql, signedIn, type Session } from './fixtures'
 
 async function setup(owner: Session, patient = { reference: 'DEMO-A', name: '患者甲' }) {
   const options = await (await get(owner, '/care-directory')).json()
@@ -499,4 +499,57 @@ test('operations can retry a shared scheduling notification', async ({ page }) =
   await expect(pending).toHaveCount(0)
   expect((await (await get(operator, itemPath)).json()).deliveryStatus).toBe('SENT')
   expect(runSql(`select count(*) from inbox_message where event_id = ${event}`)).toBe('1')
+})
+
+test('review actions do not reuse the previous task or hidden return reason', async ({ page }) => {
+  const owner = await signedIn('followup')
+  const ids: number[] = []
+  for (const patient of [{ reference: 'DEMO-A', name: '患者甲' }, { reference: 'DEMO-B', name: '患者乙' }]) {
+    const { episodeId, reviewerId } = await setup(owner, patient)
+    const response = await post(owner, '/followups', { episodeId, reviewerId, draft: draft([], patient.name, '核对结果') })
+    expect(response.status()).toBe(201)
+    const { id } = await response.json()
+    expect((await action(owner, id, 'SUBMIT', 1)).status()).toBe(204)
+    ids.push(id)
+  }
+  await loginInBrowser(page, 'doctor')
+  const detail = page.locator('.followup-detail')
+  for (const id of ids) {
+    await page.locator(`[data-followup-id="${id}"]`).getByRole('button', { name: '查看随访' }).click()
+    await detail.getByRole('button', { name: '退回修改' }).click()
+    await expect(detail.getByLabel('处理依据')).toHaveValue('')
+    await detail.getByLabel('处理依据').fill('未提交的退回意见')
+  }
+  await detail.getByRole('button', { name: '审核通过' }).click()
+  await expect(detail.getByRole('button', { name: '派发随访' })).toBeVisible()
+  const reviewer = await signedIn('doctor')
+  expect((await (await get(reviewer, '/followups/' + ids[1])).json()).reviews)
+    .toEqual([expect.objectContaining({ decision: 'APPROVED', reason: null })])
+})
+
+test('leaving a linked draft cannot turn an edit into a new task', async ({ page }) => {
+  const owner = await signedIn('followup')
+  const { episodeId, reviewerId } = await setup(owner)
+  const response = await post(owner, '/followups', { episodeId, reviewerId, draft: draft([], '原草稿', '核对结果') })
+  expect(response.status()).toBe(201)
+  const { id } = await response.json()
+  await loginInBrowser(page, 'followup')
+  await page.goto('/workspace?followup=' + id)
+  await page.getByRole('button', { name: '编辑草稿' }).click()
+  await expect(page.getByLabel('事项标题')).toHaveValue('原草稿')
+  await page.getByRole('link', { name: '返回工作区' }).click()
+  await expect(page.getByLabel('事项标题')).toHaveValue('')
+  await expect(page.getByLabel('审核医生')).toBeVisible()
+  await page.locator(`[data-followup-id="${id}"]`).getByRole('button', { name: '查看随访' }).click()
+  await page.getByRole('button', { name: '编辑草稿' }).click()
+  await expect(page.getByLabel('事项标题')).toHaveValue('原草稿')
+  await page.getByText('登记合成出院记录', { exact: true }).click()
+  await page.getByLabel('患者编号').fill('DEMO-B')
+  await page.getByLabel('患者姓名').fill('患者乙')
+  await page.getByLabel('出院记录编号').fill('DRAFT-' + randomUUID())
+  await page.getByLabel('出院日期').fill('2026-01-01')
+  await page.getByRole('button', { name: '登记出院记录' }).click()
+  await expect(page.getByRole('status')).toContainText('出院记录已登记')
+  await expect(page.getByLabel('事项标题')).toHaveValue('')
+  await expect(page.getByLabel('审核医生')).toBeVisible()
 })

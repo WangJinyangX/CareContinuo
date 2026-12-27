@@ -1,11 +1,25 @@
 import { execFileSync } from 'node:child_process'
 import { randomUUID } from 'node:crypto'
-import { expect, request as playwright, type APIRequestContext, type Page } from '@playwright/test'
+import { expect, test as base, request as playwright, type APIRequestContext, type Page } from '@playwright/test'
 
 const webUrl = process.env.CARE_WEB_URL!
 
+const sessions = new Set<APIRequestContext>()
+export const test = base.extend<{ sessionCleanup: void }>({
+  sessionCleanup: [async ({}, use) => {
+    try {
+      await use()
+    } finally {
+      const contexts = [...sessions]
+      sessions.clear()
+      await Promise.all(contexts.map(context => context.dispose()))
+    }
+  }, { auto: true }],
+})
+
 export async function signedIn(username: string) {
   const context = await playwright.newContext({ baseURL: webUrl })
+  sessions.add(context)
   const first = await csrf(context)
   const response = await context.post('/api/v1/session/login', {
     form: { username, password: 'demo-care-2026' }, headers: first,

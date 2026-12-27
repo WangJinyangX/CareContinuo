@@ -1,7 +1,7 @@
 import { shanghaiDate, shanghaiTime } from '../src/time'
-import { expect, test } from '@playwright/test'
+import { expect } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { createSlot, get, loginInBrowser, post, runSql, seedBookedAppointment, signedIn } from './fixtures'
+import { test, createSlot, get, loginInBrowser, post, runSql, seedBookedAppointment, signedIn } from './fixtures'
 
 test('AC-01 and AC-07 patient can rebook and staff can verify an actual consultation', async ({ browser }) => {
   test.setTimeout(90_000)

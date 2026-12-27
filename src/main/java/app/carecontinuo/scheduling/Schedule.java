@@ -91,6 +91,8 @@ public class Schedule {
                                         RevisitFilters filters) {
         var rows = scopedRevisit(SLOT_VIEW + " where " + REVISIT_WINDOW + """
                 and s.remaining > 0
+                and not exists (select 1 from appointment a where a.patient_id = :patient and a.slot_id = s.id
+                    and a.status in ('BOOKED', 'CHECKED_IN', 'IN_CONSULT', 'COMPLETED'))
                 and (cast(:cursor as bigint) is null or (s.starts_at, s.id) >
                     ((select starts_at from schedule_slot where id = :cursor), :cursor))
                 and (cast(:date as date) is null or (s.starts_at at time zone 'Asia/Shanghai')::date = :date)
@@ -98,7 +100,8 @@ public class Schedule {
                 and (cast(:period as text) is null or
                     ((s.starts_at at time zone 'Asia/Shanghai')::time < time '12:00') = (:period = 'AM'))
                 order by s.starts_at, s.id limit 51
-                """, actor, window, excludedSlot).param("cursor", afterId).param("date", filters.date())
+                """, actor, window, excludedSlot).param("patient", actor.patientId())
+                .param("cursor", afterId).param("date", filters.date())
                 .param("doctor", filters.doctor()).param("period", filters.period() == null ? null : filters.period().name())
                 .query(Slot.class).list();
         var availability = Availability.AVAILABLE;

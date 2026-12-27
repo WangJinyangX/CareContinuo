@@ -292,10 +292,7 @@ public class Episodes {
                     update inbox_message as m set corrected_at = coalesce(m.corrected_at, ?)
                     from outbox_event e where m.event_id = e.id and e.episode_id = ? and e.object_id = ?
                     """).params(now, episodeId, task.id()).update();
-            jdbc.sql("""
-                    update outbox_event set state = 'STALE' where episode_id = ? and object_id = ?
-                    and state in ('PENDING', 'FAILED')
-                    """).params(episodeId, task.id()).update();
+            notices.invalidateFollowup(episodeId, task.id());
             jdbc.sql("""
                     update work_item w set status = 'DONE', resolved_at = ?, resolution = '旧版本提醒失效'
                     from outbox_event e where w.kind = 'NOTIFICATION_FAILED' and w.object_id = e.id

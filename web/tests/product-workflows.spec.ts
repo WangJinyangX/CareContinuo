@@ -1,6 +1,6 @@
-import { expect, test, type Browser, type Page } from '@playwright/test'
+import { expect, type Browser, type Page } from '@playwright/test'
 import { randomUUID } from 'node:crypto'
-import { book, get, loginInBrowser, post, runSql, signedIn, type Session } from './fixtures'
+import { test, book, get, loginInBrowser, post, runSql, signedIn, type Session } from './fixtures'
 import { fromShanghaiInput, shanghaiDate, shanghaiTime, toShanghaiInput } from '../src/time'
 
 async function openPage(browser: Browser, username: string, phone = false) {
@@ -836,4 +836,46 @@ test('rescheduling watches enforce the original cutoff at subscription, polling 
   expect(runSql(`select e.object_id from inbox_message m join outbox_event e on e.id = m.event_id
     where e.kind = 'FOLLOWUP_SLOT_AVAILABLE' and e.object_id in (${ordinary.task.id}, ${stopped.task.id}, ${delayed.task.id})`))
     .toBe(String(stopped.task.id))
+})
+
+test('revisit assistance excludes an existing booking even when another seat remains', async () => {
+  const [operator, patient, owner, reviewer] = await Promise.all(
+    ['operations', 'patient-a', 'followup', 'doctor'].map(signedIn))
+  const { doctors } = await (await get(operator, '/schedule')).json()
+  const doctor = doctors.find((item: { displayName: string }) => item.displayName === '陈医生')
+  const date = '2095-03-16'
+  const task = await prepare(owner, reviewer, '本人已有预约', { revisitFrom: date, revisitTo: date, revisitDepartmentId: doctor.departmentId })
+  const path = '/followups/' + task.id
+  const slotId = await addSlot(operator, doctor.id, date + 'T02:00:00Z', 2)
+  const booked = await book(patient, slotId)
+  expect(booked.status()).toBe(201)
+  const { id } = await booked.json()
+  const slots = async () => (await (await get(patient, path + '/revisit-slots')).json()).slots
+  expect(await slots()).toEqual([])
+  expect((await post(patient, path + '/requests', { category: 'REVISIT_ASSISTANCE', version: 1, note: '其他时段' })).status()).toBe(200)
+  expect((await post(patient, '/appointments/' + id + '/cancel', undefined, randomUUID())).status()).toBe(200)
+  expect(await slots()).toEqual([expect.objectContaining({ id: slotId, remaining: 2 })])
+})
+
+test('source correction cancels a blocked slot reminder without delivering it', async () => {
+  const [operator, patient, owner, reviewer] = await Promise.all(
+    ['operations', 'patient-a', 'followup', 'doctor'].map(signedIn))
+  const { doctors } = await (await get(operator, '/schedule')).json()
+  const doctor = doctors.find((item: { displayName: string }) => item.displayName === '陈医生')
+  const date = '2095-03-17'
+  const task = await prepare(owner, reviewer, '待核对的候补', { revisitFrom: date, revisitTo: date, revisitDepartmentId: doctor.departmentId })
+  const watch = '/followups/' + task.id + '/revisit-watch'
+  const subscription = await post(patient, watch, {})
+  expect(subscription.status()).toBe(200)
+  const { id } = await subscription.json()
+  runSql(`insert into agent_job(episode_id, created_by, source_version, status)
+    select id, owner_id, source_version, 'CONFLICT' from care_episode where id = ${task.episodeId};`)
+  await addSlot(operator, doctor.id, date + 'T02:00:00Z')
+  const state = () => runSql(`select e.state from outbox_event e where e.dedupe_key = 'slot-watch:${id}'`)
+  await expect.poll(state, { timeout: 20_000 }).toBe('PENDING')
+  expect((await post(owner, '/episodes/' + task.episodeId + '/documents', { title: '补充记录', text: '合成更正' })).status()).toBe(201)
+  expect(state()).toBe('STALE')
+  expect(await (await get(patient, watch)).json()).toMatchObject({ status: 'CANCELLED', notifiedAt: null })
+  expect(runSql(`select count(*) from inbox_message m join outbox_event e on e.id = m.event_id
+    where e.dedupe_key = 'slot-watch:${id}'`)).toBe('0')
 })

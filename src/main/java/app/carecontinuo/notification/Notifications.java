@@ -33,7 +33,8 @@ public class Notifications {
     private final SlotWatchDelivery slotWatchDelivery;
 
     public interface SlotWatchDelivery {
-        boolean validateForDelivery(long eventId);
+        boolean eligibleForDelivery(long eventId);
+        void cancel(long eventId);
     }
 
     Notifications(JdbcClient jdbc, TransactionTemplate transactions, Clock clock, SlotWatchDelivery slotWatchDelivery) {
@@ -106,12 +107,24 @@ public class Notifications {
         }
     }
 
+    public void invalidateFollowup(long episodeId, long taskId) {
+        var reminders = jdbc.sql("""
+                with invalidated as (
+                    update outbox_event set state = 'STALE' where episode_id = ? and object_id = ?
+                    and state in ('PENDING', 'FAILED') returning id, kind
+                )
+                select id from invalidated where kind = 'FOLLOWUP_SLOT_AVAILABLE'
+                """).params(episodeId, taskId).query(Long.class).list();
+        reminders.forEach(slotWatchDelivery::cancel);
+    }
+
     private void deliver(long id) {
         if (!tryLockEpisode(id)) return;
         var event = pending(id);
         if (event == null || event.blockedByConflict()) return;
         if (event.episodeId() != null && !dispatchable(id, event)) {
             jdbc.sql("update outbox_event set state = 'STALE' where id = ?").param(id).update();
+            if (event.kind().equals("FOLLOWUP_SLOT_AVAILABLE")) slotWatchDelivery.cancel(id);
             closeWork("NOTIFICATION_FAILED", id, null, "当前版本不再适用此提醒");
             return;
         }
@@ -160,7 +173,7 @@ public class Notifications {
     }
 
     private boolean dispatchable(long id, Pending event) {
-        if (event.kind().equals("FOLLOWUP_SLOT_AVAILABLE") && !slotWatchDelivery.validateForDelivery(id)) return false;
+        if (event.kind().equals("FOLLOWUP_SLOT_AVAILABLE") && !slotWatchDelivery.eligibleForDelivery(id)) return false;
         return jdbc.sql("""
                 select exists(select 1 from followup_task t join care_episode e on e.id = t.episode_id
                   join followup_revision r on r.id = t.published_revision_id and r.source_version = e.source_version
