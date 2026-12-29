@@ -2,7 +2,8 @@ FROM python:3.13.18-alpine3.24@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557
 WORKDIR /app
 RUN pip install --no-cache-dir uv==0.13.4
 COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev
+RUN uv sync --locked --no-dev \
+    && .venv/bin/python -c "import importlib.metadata as m,json; print(json.dumps([{'name':x.metadata['Name'],'version':x.version,'license':x.metadata.get('License-Expression') or x.metadata.get('License')} for x in m.distributions()]))" > /app/python-installed.json
 
 FROM python:3.13.18-alpine3.24@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
 WORKDIR /app

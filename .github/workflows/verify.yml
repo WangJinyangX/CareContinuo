@@ -26,7 +26,7 @@ jobs:
     outputs:
       version: ${{ steps.package.outputs.version }}
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       COMPOSE_PROJECT_NAME: carecontinuo-ci
       CARE_WEB_PORT: '18081'
@@ -62,7 +62,12 @@ jobs:
               "$service" "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           done >> "$RUNNER_TEMP/release-labels.yaml"
           echo "COMPOSE_FILE=$COMPOSE_FILE:$RUNNER_TEMP/release-labels.yaml" >> "$GITHUB_ENV"
-      - run: docker compose up --build --wait --wait-timeout 120
+      - name: Validate stage evidence helpers
+        run: python3 -B -m unittest discover -s deploy/preprod -p 'test_build_inputs.py'
+      - name: Build and bind the complete stage graph
+        run: python3 deploy/preprod/build_inputs.py build "$RUNNER_TEMP/care-stage-verify" --project "$COMPOSE_PROJECT_NAME"
+      - run: docker compose up --no-build --pull never --wait --wait-timeout 120
+        id: start_stack
       - name: Check the packaged API and its migrations
         run: |
           docker compose cp api:/app/carecontinuo.jar "$RUNNER_TEMP/carecontinuo.jar"
@@ -90,6 +95,16 @@ jobs:
         id: package
       - run: npm run test:e2e
         working-directory: web
+      - name: Scan the exact running images and their recorded build inputs
+        if: always() && steps.start_stack.outcome == 'success'
+        run: python3 deploy/preprod/build_inputs.py scan "$RUNNER_TEMP/care-stage-verify" --project "$COMPOSE_PROJECT_NAME"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: verify-stage-input-evidence
+          path: ${{ runner.temp }}/care-stage-verify
+          if-no-files-found: error
+          retention-days: 7
       - name: Save the images that passed the browser suite
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: |
@@ -117,7 +132,7 @@ jobs:
 
   preproduction:
     runs-on: ubuntu-latest
-    timeout-minutes: 25
+    timeout-minutes: 45
     env:
       CARE_PREPROD_ORIGIN: https://127.0.0.1:18443
       CARE_PREPROD_FIXTURES: ../.local/preprod-ci
@@ -140,8 +155,10 @@ jobs:
           cache: maven
       - run: ./mvnw -B dependency:resolve
       - run: python3 deploy/preprod/prepare.py .local/preprod-ci
-      - run: docker compose --project-directory . -f deploy/compose/preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" build
+      - name: Build and bind the preproduction stage graph
+        run: python3 deploy/preprod/build_inputs.py build "$RUNNER_TEMP/care-stage-preproduction" --project "$CARE_PREPROD_PROJECT" --preprod --env-file .local/preprod-ci/compose.env
       - run: docker compose --project-directory . -f deploy/compose/preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" up --no-build --wait --wait-timeout 180
+        id: start_stack
       - run: |
           curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 2 \
             --cacert .local/preprod-ci/tls_cert.pem -o /dev/null \
@@ -188,6 +205,16 @@ jobs:
           docker compose --project-directory . -f deploy/compose/preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" exec -T postgres \
             psql -XAt -U postgres -d care_preprod -c "SELECT count(*) FROM pg_database WHERE datname ~ '^care_(restore|upgrade)_'" | grep -x 0
       - run: python3 deploy/preprod/scan.py .local/preprod-ci/security --env-file .local/preprod-ci/compose.env --project "$CARE_PREPROD_PROJECT"
+      - name: Scan actual preproduction build stages and identity provider
+        if: always() && steps.start_stack.outcome == 'success'
+        run: python3 deploy/preprod/build_inputs.py scan "$RUNNER_TEMP/care-stage-preproduction" --project "$CARE_PREPROD_PROJECT" --preprod --env-file .local/preprod-ci/compose.env
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: preproduction-stage-input-evidence
+          path: ${{ runner.temp }}/care-stage-preproduction
+          if-no-files-found: error
+          retention-days: 7
       - if: always()
         run: |
           if test -f .local/preprod-ci/compose.env; then

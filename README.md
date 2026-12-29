@@ -7,7 +7,7 @@
 - **Agent 候选可追溯**，医护审核时能逐条对照候选、草稿和原文。资料更正后重新审核，未核实的冲突阻断派发。
 - **多科室协作时**，负责人可以科内转派或发起跨科交接。接手人按任务权限查看引用依据，原科室继续维护资料和审核。
 
-[正式版 v0.2.2](https://github.com/WangJinyangX/CareContinuo/releases/tag/v0.2.2) · [快速开始](#快速开始) · [完整随访体验](#完整随访体验) · [患者端实拍](#前端实拍) · [架构与代码入口](#架构与代码入口) · [开发与验收](#开发与验收)
+[正式版本（Latest）](https://github.com/WangJinyangX/CareContinuo/releases/latest) · [快速开始](#快速开始) · [完整随访体验](#完整随访体验) · [患者端实拍](#前端实拍) · [架构与代码入口](#架构与代码入口) · [开发与验收](#开发与验收)
 
 ## 医护审核实拍
 
@@ -62,7 +62,9 @@ docker compose -p carecontinuo-image -f compose.yaml -f compose.release.yaml up 
 ### 从源码构建
 
 ```sh
-git clone --branch v0.2.2 --depth 1 https://github.com/WangJinyangX/CareContinuo.git
+printf '输入 Releases 中已发布的正式 Tag: '
+read -r VERSION
+git clone --branch "$VERSION" --depth 1 https://github.com/WangJinyangX/CareContinuo.git
 cd CareContinuo
 docker compose -p carecontinuo-source up --build --wait
 ```

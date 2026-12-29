@@ -13,6 +13,7 @@ RUN tar -xzf /tmp/gosu.tar.gz --strip-components=1 \
     && chmod 0755 /usr/local/bin/git && mkdir .git \
     && FAKEGIT_GO_REVISION=1.20 FAKEGIT_GO_SEMVER=v1.20.0 go build -mod=readonly -trimpath -buildvcs=true -ldflags='-d -w' -o /gosu . \
     && go version -m /gosu > /tmp/gosu-build-info \
+    && go list -mod=readonly -m -json all > /tmp/gosu-module-graph.json \
     && grep -F v1.20.0 /tmp/gosu-build-info \
     && /gosu nobody id -u
 
