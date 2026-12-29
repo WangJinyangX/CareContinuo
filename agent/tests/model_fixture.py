@@ -12,6 +12,8 @@ class TestModel:
         evidence = Reference(segmentId=first.id, quote=first.excerpt.removeprefix("[quoted] "))
         attempt = Attempt(requestedModel="fixture", returnedModel="fixture", requestId=f"fixture-{job.jobId}", elapsedMs=12,
                           usage=Usage(inputTokens=80, outputTokens=20, cachedInputTokens=0, reasoningTokens=4))
+        if "[repeat]" in first.excerpt:
+            evidence = Reference(segmentId=first.id, quote="安排 2099-12-05 门诊复诊")
         if "[timeout]" in first.excerpt:
             raise ModelFailure(504, "MODEL_TIMEOUT", attempt.model_copy(update={"usage": None}))
         if "[delayed]" in first.excerpt:

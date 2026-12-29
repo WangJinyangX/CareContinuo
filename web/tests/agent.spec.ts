@@ -289,3 +289,39 @@ test('late Agent conflict pauses a due reminder until its reviewer records a res
     expect.objectContaining({ kind: 'AGENT_CONFLICT', objectId: jobId, status: 'DONE', resolution: reason }),
   ]))
 })
+
+test('duplicate quote occurrences retain document identity and do not approve a candidate', async ({ page }) => {
+  const owner = await signedIn('followup')
+  const quote = '安排 2099-12-05 门诊复诊'
+  const e = await episode(owner, '[repeat] 旧记录：' + quote + '。新说明：' + quote + '。')
+  expect((await post(owner, `/episodes/${e.id}/documents`, {
+    title: '合成出院小结', text: '同名资料中的其他记录，不属于这条引文。',
+  })).status()).toBe(201)
+  const jobId = await job(owner, e.id)
+  await expect.poll(async () => (await state(owner, jobId)).status).toBe('READY')
+  const evidence = (await state(owner, jobId)).outcome.candidates[0].references[0]
+  const context = await (await get(owner, `/episodes/${e.id}/segments/${evidence.segmentId}/context`)).json()
+  const documents = await (await get(owner, `/episodes/${e.id}/documents`)).json()
+  expect(documents).toHaveLength(2)
+  expect(documents.every((doc: {title: string}) => doc.title === '合成出院小结')).toBe(true)
+  expect(new Set(documents.map((doc: {versionId: number}) => doc.versionId)).size).toBe(2)
+  await loginInBrowser(page, 'followup')
+  await page.getByLabel('诊疗记录').selectOption(String(e.id))
+  await page.getByRole('button', { name: '定位原文 · ' + quote }).first().click()
+  const view = page.getByRole('dialog', { name: '原文定位' })
+  await expect(view).toContainText('资料版本编号 ' + context.target.versionId)
+  await expect(view.getByRole('link', {name:'下载该版本原件'})).toHaveAttribute('href',
+    `/api/v1/episodes/${e.id}/versions/${context.target.versionId}/download`)
+  await expect(view.getByRole('status')).toContainText('第 1 / 2 处')
+  await expect(view.getByRole('button', {name: '上一处'})).toBeDisabled()
+  await expect(view.locator('mark')).toHaveText(quote)
+  await view.getByRole('button', { name: '下一处' }).click()
+  await expect(view.getByRole('status')).toContainText('第 2 / 2 处')
+  expect(await view.locator('mark').evaluate(mark => mark.previousSibling?.textContent)).toContain('新说明：')
+  await expect(view.getByRole('button', {name: '下一处'})).toBeDisabled()
+  await view.getByRole('button', { name: '上一处' }).click()
+  await expect(view.getByRole('status')).toContainText('第 1 / 2 处')
+  await expect(view).not.toContainText('同名资料中的其他记录')
+  await view.getByRole('button', { name: '关闭' }).click()
+  expect((await state(owner, jobId)).decisions).toBeNull()
+})
