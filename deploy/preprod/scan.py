@@ -1,13 +1,15 @@
 """Scan the tracked source snapshot and the locally built application and database images."""
 import argparse
 import json
+import os
+import re
 import subprocess
 import tarfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from control import docker, verify
-from build_inputs import archive_identity, digest, dump, save_image
+from build_inputs import archive_identity, digest, dump, save_image, image
 
 
 def scan(command, name, directory, cache):
@@ -40,10 +42,10 @@ def scan(command, name, directory, cache):
     return sum(counts.values()) + match_count
 
 
-def scan_api(archive, directory, cache):
+def scan_api(archive, directory, cache, syft_image, syft_proof):
     report_path = directory / "api.cdx.json"
     docker("run", "--rm", "--mount", f"type=bind,source={directory},target=/reports",
-           "anchore/syft:v1.57.2", "scan", "docker-archive:/reports/" + archive.name,
+           syft_image, "scan", "docker-archive:/reports/" + archive.name,
            "-o", "cyclonedx-json=/reports/" + report_path.name)
     inventory = json.loads(report_path.read_text(encoding="utf-8"))
     libraries = [item for item in inventory.get("components", []) if item.get("purl", "").startswith("pkg:maven/")]
@@ -55,12 +57,12 @@ def scan_api(archive, directory, cache):
     library_findings=scan(["sbom", "--scanners", "vuln", "--pkg-types", "library",
                             "/reports/" + report_path.name], "api-libraries", directory, cache)
     dump(directory/"api-library-proof.json",{"archiveSha256":digest(archive),"archiveIdentity":archive_identity(archive),
-         "libraryComponents":len(libraries),"libraryFindings":library_findings,
+         "libraryComponents":len(libraries),"libraryFindings":library_findings,"syftTool":syft_proof,
          "sbomSha256":digest(report_path),"advisoryReportSha256":digest(directory/"api-libraries.json")})
     return findings+library_findings
 
 
-def scan_inputs(directory, images, output, keep_images, cache):
+def scan_inputs(directory, images, output, keep_images, cache, syft_image, syft_proof):
     source = directory / "source"
     source.mkdir()
     with subprocess.Popen(["git", "archive", "--format=tar", "HEAD"], stdout=subprocess.PIPE) as git:
@@ -73,7 +75,7 @@ def scan_inputs(directory, images, output, keep_images, cache):
         archive = directory / (service + ".tar")
         save_image(archive,image)
         if service == "api":
-            findings += scan_api(archive, directory, cache)
+            findings += scan_api(archive, directory, cache, syft_image, syft_proof)
         else:
             findings += scan(["image", "--scanners", "vuln,secret", "--input", "/reports/" + archive.name],
                              service, directory, cache)
@@ -92,7 +94,16 @@ def main():
     parser.add_argument("--project", default="carecontinuo-preprod")
     parser.add_argument("--env-file", type=Path, default=Path(".local/preprod/compose.env"))
     parser.add_argument("--stage-release", action="store_true", help="Scan and keep tagged CI candidates for publishing")
+    parser.add_argument("--syft-image",help="The exact same-Bake project-owned Syft maintenance tool")
+    parser.add_argument("--stage-evidence",required=True,type=Path,help="The actual stage build evidence directory from build_inputs.py")
     args = parser.parse_args()
+    syft_image=args.syft_image or args.project+"-syft:local"
+    if not re.fullmatch(r"carecontinuo-[a-z0-9-]+-syft:local",syft_image):parser.error("Require the scoped same-Bake Syft tool")
+    inputs=json.loads((args.stage_evidence/"build-inputs.json").read_bytes());row=inputs["tools"]["syft"]
+    obj=image(syft_image);expected=row["final"]
+    if (inputs["revision"]!=subprocess.check_output(["git","rev-parse","HEAD"],text=True).strip() or obj["platformId"]!=expected["platformId"] or obj["layers"]!=expected["layers"] or syft_image!=expected["ref"]):
+        raise ValueError("Independent Syft Java scanner is not the captured same-Bake tool")
+    syft_proof={"configDigest":expected["configDigest"],"layers":expected["layers"],"binarySha256":row["binarySha256"]}
     output = args.directory.resolve()
     output.mkdir(parents=True, exist_ok=True)
     services = ("api", "web", "agent", "postgres")
@@ -118,7 +129,7 @@ def main():
         cache = docker("volume", "create", "--label", "app.carecontinuo.scan=trivy",
                        capture_output=True, text=True).stdout.strip()
         try:
-            scan_inputs(Path(temporary), images, output, args.stage_release, cache)
+            scan_inputs(Path(temporary), images, output, args.stage_release, cache, syft_image, syft_proof)
         finally:
             docker("volume", "rm", cache)
 

@@ -55,7 +55,7 @@ def disposition(record,results,reports,compare_fixed):
             if label in labels:raise ValueError("Ambiguous stage scan identity")
             labels[label]=(index,row)
     descendants={ref:[] for ref in record["bases"]}
-    for service,row in record["services"].items():
+    for service,row in {**record["services"],**record.get("tools",{})}.items():
         def base(parent):
             return parent if parent in descendants else base(row["stages"][parent]["parent"])
         for stage,item in row["stages"].items():

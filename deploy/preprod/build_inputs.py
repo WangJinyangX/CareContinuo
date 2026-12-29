@@ -5,6 +5,7 @@ Compose deployment are inspected. No production configuration or service data
 is part of the reports. Artifacts are not release assets.
 """
 import argparse
+import base64
 from copy import deepcopy
 from collections import Counter
 import gzip
@@ -28,6 +29,9 @@ from node_tool import prove as prove_host_node, archive_identity as host_node_ar
 
 RECIPES = {"api": "deploy/docker/api.Dockerfile", "agent": "agent/Dockerfile",
            "postgres": "deploy/docker/postgres/Dockerfile", "web": "web/Dockerfile"}
+SYFT_RAW_FILES=("official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json","patched-go-mod.json","LICENSE",
+                "module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt",
+                "module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt")
 PAYLOADS = {"api": ("build", "/app/target/carecontinuo-api.jar", "/app/carecontinuo.jar"),
             "agent": ("build", "/app/.venv", "/app/.venv"),
             "postgres": ("gosu", "/gosu", "/usr/local/bin/gosu"),
@@ -76,14 +80,18 @@ def build_recipe(contents):
         raise ValueError("Every intermediate must be named")
     return stages, bases
 
-def capture_plan(compose_bake, root, project):
+def capture_plan(compose_bake, root, project, include_tools=False):
     if not re.fullmatch(r"carecontinuo-[a-z0-9-]+", project):
         raise ValueError("A scoped CareContinuo project is required")
     if set(compose_bake.get("target", {})) != set(RECIPES):
         raise ValueError("Expected four Compose build targets")
     plan = deepcopy(compose_bake)
     rows = {}
-    for service, relative in RECIPES.items():
+    recipes=dict(RECIPES)
+    if include_tools:
+        recipes["syft"]="deploy/docker/syft/Dockerfile"
+        plan["target"]["syft"]={"context":str((root/recipes["syft"]).parent),"dockerfile":"Dockerfile","tags":[f"{project}-syft:local"]}
+    for service, relative in recipes.items():
         target = plan["target"][service]
         if target.get("secrets") or any(re.search("token|pass|secret|key", k, re.I) for k in target.get("args", {})):
             raise ValueError("Unexpected sensitive build input")
@@ -404,11 +412,11 @@ def extract_report(image_id, location, file):
 def build(directory, compose, project):
     directory.mkdir(parents=True, exist_ok=False)
     revision = output("git", "rev-parse", "HEAD")
-    plan, rows = capture_plan(json.loads(output(*compose, "build", "--print")), Path.cwd(), project)
+    plan, rows = capture_plan(json.loads(output(*compose, "build", "--print")), Path.cwd(), project, include_tools=True)
     dump(directory/"targets.json", plan)
     evidence = {"revision": revision, "tree": output("git","rev-parse","HEAD^{tree}"), "builtAt": now(),
                 "docker": output("docker","version","--format","{{.Server.Version}}"),
-                "buildx": output("docker","buildx","version"), "services": rows, "bases": {}}
+                "buildx": output("docker","buildx","version"), "services": {k:v for k,v in rows.items() if k in RECIPES}, "tools": {"syft":rows["syft"]}, "bases": {}}
     if os.environ.get("GITHUB_ACTIONS")=="true":
         tools={"java":["java","-version"],"node":["node","--version"],
                "python":["python3","--version"],"maven":["./mvnw","--version"]}
@@ -453,6 +461,21 @@ def build(directory, compose, project):
         "--metadata-file",str(directory/"build-metadata.json"),"candidate-and-inputs")
     capture_images(rows, evidence["bases"], json.loads((directory/"build-metadata.json").read_bytes()))
     for service, row in rows.items():
+        if service=="syft":
+            stage=row["stages"]["build"]["image"]
+            original_binary=export_inventory(stage["ref"],"/opt/syft/bin/syft")
+            row["copiedPayload"]=compare_payload(original_binary,export_inventory(row["final"]["ref"],"/syft"))
+            if list(original_binary)!=["."] or original_binary["."][0]!="file":raise ValueError("Unexpected actual Syft binary")
+            row["binarySha256"]=original_binary["."][2]
+            row["copiedLicense"]=compare_payload(export_inventory(stage["ref"],"/opt/syft/provenance/LICENSE"),export_inventory(row["final"]["ref"],"/usr/share/licenses/syft/LICENSE"))
+            raw=directory/"syft-tool";raw.mkdir()
+            for name in SYFT_RAW_FILES:
+                extract_report(stage["ref"],"/opt/syft/provenance/"+name,raw/name)
+            if (raw/"binary.sha256").read_text(encoding="utf8").strip().split()[0]!=row["binarySha256"]:
+                raise ValueError("Raw Syft compiler output differs from actual copied binary")
+            row["resolvedInputs"]={name:digest(raw/name) for name in SYFT_RAW_FILES}
+            dump(directory/"build-inputs.json",evidence)
+            continue
         stage_name, src, dst = PAYLOADS[service]
         stage = row["stages"][stage_name]["image"]
         row["copiedPayload"] = compare_payload(export_inventory(stage["ref"],src),
@@ -578,18 +601,40 @@ def maven_inventory(lines):
     return sorted(coords)
 
 def osv_query(queries, file):
-    rows=[]
-    for start in range(0,len(queries),80):
-        part=queries[start:start+80]
-        req=urllib.request.Request("https://api.osv.dev/v1/querybatch",
-                                    data=json.dumps({"queries":part}).encode(),
-                                    headers={"Content-Type":"application/json"})
-        with urllib.request.urlopen(req,timeout=90) as response: outcomes=json.load(response)["results"]
-        if len(outcomes)!=len(part):raise ValueError("Incomplete OSV response")
-        rows.extend(outcomes)
-        dump(file,{"at":now(),"queries":queries,"responses":rows,"complete":len(rows)==len(queries)})
     if not queries:raise ValueError("No dependency coverage")
-    return sum(len(row.get("vulns",[])) for row in rows)
+    merged=[{} for q in queries];pages=[];completed=set()
+    try:
+        for start in range(0,len(queries),80):
+            pending=[(i,queries[i]) for i in range(start,min(start+80,len(queries)))];page_count=0
+            while pending:
+                page_count+=1
+                if page_count>50:raise ValueError("Official advisory pagination did not terminate")
+                batch=[q for _,q in pending]
+                req=urllib.request.Request("https://api.osv.dev/v1/querybatch",data=json.dumps({"queries":batch}).encode(),headers={"Content-Type":"application/json"})
+                with urllib.request.urlopen(req,timeout=90) as response:
+                    if response.geturl()!="https://api.osv.dev/v1/querybatch" or response.status!=200:raise ValueError("Unexpected official advisory response endpoint")
+                    raw=response.read(4*1024*1024+1)
+                if len(raw)>4*1024*1024 or not raw:raise ValueError("Invalid official advisory response size")
+                pages.append({"queryIndices":[i for i,_ in pending],"queries":batch,"responseBase64":base64.b64encode(raw).decode()})
+                answer=json.loads(raw)
+                if set(answer)!={"results"} or len(answer["results"])!=len(pending):raise ValueError("Incomplete OSV response")
+                following=[]
+                for (index,q),row in zip(pending,answer["results"],strict=True):
+                    if not isinstance(row,dict) or set(row)-{"vulns","next_page_token"} or not isinstance(row.get("vulns",[]),list):raise ValueError("Unexpected advisory result schema")
+                    known={x["id"] for x in merged[index].get("vulns",[])}
+                    for finding in row.get("vulns",[]):
+                        if not isinstance(finding,dict) or not isinstance(finding.get("id"),str) or not finding["id"]:raise ValueError("Missing advisory identity")
+                        if finding["id"] not in known:merged[index].setdefault("vulns",[]).append(finding);known.add(finding["id"])
+                    token=row.get("next_page_token")
+                    if token:
+                        if not isinstance(token,str) or len(token)>8192 or token==q.get("page_token"):raise ValueError("Invalid advisory continuation")
+                        following.append((index,{**queries[index],"page_token":token}))
+                    else:completed.add(index)
+                pending=following
+    finally:
+        dump(file,{"at":now(),"queries":queries,"responses":merged,"originalPages":pages,"complete":len(completed)==len(queries)})
+    if len(completed)!=len(queries):raise ValueError("Incomplete official advisory coverage")
+    return sum(len(row.get("vulns",[])) for row in merged)
 
 def dependency_queries(ecosystem, pairs):
     result=[]
@@ -715,6 +760,82 @@ def host_maven_inventory(repo,file):
     file.write_text("\n".join(sorted(rows))+"\n",encoding="utf8")
     return maven_inventory(rows)
 
+def parse_json_records(text):
+    decoder=json.JSONDecoder();result=[]
+    while text.strip():
+        row,index=decoder.raw_decode(text.lstrip());text=text.lstrip()[index:];result.append(row)
+    return result
+
+
+def syft_tool_coordinates(directory,reports):
+    raw=directory/"syft-tool";record=json.loads((directory/"build-inputs.json").read_bytes())["tools"]["syft"]
+    if {name:digest(raw/name) for name in SYFT_RAW_FILES}!=record["resolvedInputs"]:
+        raise ValueError("Same-Bake Syft source evidence differs")
+    source=json.loads((raw/"official-source.json").read_bytes());patch=json.loads((raw/"xnet-source.json").read_bytes())
+    if (source.get("Path"),source.get("Version"),source.get("Sum"),source.get("Origin",{}).get("Hash"))!=("github.com/anchore/syft","v1.58.0","h1:5kkSfVrbJLKl0KjjgPnGNVFN7JLdXM//ACTHuzucBjk=","0849d9ac0695f61ecbfa508ae7371db90d35ddea") or (patch.get("Path"),patch.get("Version"),patch.get("Sum"))!=("golang.org/x/net","v0.64.0","h1:53ifrhEzp+ONK30skBCpjs0ucZyn/eIpWUhqQQjrFNM="):
+        raise ValueError("Syft official source/patch identity differs")
+    original=json.loads((raw/"original-go-mod.json").read_bytes());patched=json.loads((raw/"patched-go-mod.json").read_bytes())
+    before={v["Path"]:v for v in original["Require"]};after={v["Path"]:v for v in patched["Require"]}
+    if ({k:v for k,v in original.items() if k!="Require"}!={k:v for k,v in patched.items() if k!="Require"} or
+        set(before)!=set(after) or {k for k in before if before[k]!=after[k]}!={"golang.org/x/net","golang.org/x/crypto"}):
+        raise ValueError("Syft source maintenance changed unexpected module metadata")
+    expected_versions={"golang.org/x/net":("v0.63.0","v0.64.0"),"golang.org/x/crypto":("v0.59.0","v0.60.0")}
+    for name,(previous,current) in expected_versions.items():
+        if before[name]["Version"]!=previous or after[name]!={**before[name],"Version":current}:
+            raise ValueError("Unexpected Syft official dependency update scope")
+    def selected_module(row):
+        if row.get("Main"):return None
+        resolved=row.get("Replace",row)
+        if resolved.get("Error") or not resolved.get("Path") or not resolved.get("Version"):
+            raise ValueError("Unbound Syft dependency")
+        return (resolved["Path"],resolved["Version"].removeprefix("v"))
+    selected={p for row in parse_json_records((raw/"selected-modules.json").read_text(encoding="utf8")) if (p:=selected_module(row))}
+    download_rows=parse_json_records((raw/"module-downloads.json").read_text(encoding="utf8"))
+    downloads={p for row in download_rows if (p:=selected_module(row))}
+    if not selected or selected!=downloads or any(not row.get("Sum") or not row.get("GoModSum") or row.get("Error") for row in download_rows):
+        raise ValueError("Incomplete selected Syft download identity")
+    def package_modules(name):
+        modules=set()
+        for line in (raw/name).read_text(encoding="utf8").splitlines():
+            fields=line.split("\t")
+            if len(fields)==1:continue # stdlib package
+            if len(fields)==3 and fields[1]=="github.com/anchore/syft" and not fields[2]:continue # main module
+            if len(fields)!=3 or not fields[2]:raise ValueError("Unknown Syft actual package/module provenance")
+            modules.add((fields[1],fields[2].removeprefix("v")))
+        return modules
+    compiled=package_modules("compiled-packages.txt");tests=package_modules("test-packages.txt")
+    linked=set()
+    info=(raw/"build-info.txt").read_text(encoding="utf8").splitlines()
+    if not info or not info[0].endswith("go1.27.5"):raise ValueError("Actual Syft compiled Go version differs")
+    for line in info:
+        fields=line.split("\t")
+        if line.startswith("\tdep\t"):
+            if len(fields)<5 or not fields[4].startswith("h1:"):raise ValueError("Unbound actual linked Syft module")
+            linked.add((fields[2],fields[3].removeprefix("v")))
+        if line.startswith("\t=>\t"):raise ValueError("Unexpected actual compiled Syft module replacement")
+    if not compiled or not linked or not linked<=compiled<=selected or not tests<=selected or ("golang.org/x/net","0.64.0") not in linked:
+        raise ValueError("Syft compiled, test, linked, selected module coverage differs")
+    # Snapshot actual pre-exhaustive cache ZIPs as additional provenance.
+    # Go escapes upper-case module path characters with ! + lowercase.
+    def decode_go(value):return re.sub(r"!([a-z])",lambda m:m[1].upper(),value)
+    physical=set()
+    for line in (raw/"actual-module-zips.txt").read_text(encoding="utf8").splitlines():
+        match=re.fullmatch(r"\./(.+)/@v/(v[^/]+)\.zip",line)
+        if not match:raise ValueError("Unknown actual downloaded Syft cache path")
+        physical.add((decode_go(match[1]),match[2].removeprefix("v")))
+    origins={("github.com/anchore/syft","1.58.0")}
+    if not linked<=physical or not physical<=selected|origins:
+        # Never hide an earlier downloaded old/nonselected component. It stays
+        # in the raw build cache and must be measured independently as well.
+        if not linked<=physical:raise ValueError("Actual linked Syft package material was not identified")
+    combined=selected|physical|origins|{("stdlib","1.27.5")}
+    if (raw/"binary.sha256").read_text(encoding="utf8").strip().split()[0]!=record["binarySha256"]:raise ValueError("Syft exact binary evidence changed")
+    summary={"source":sorted(origins),"binarySha256":record["binarySha256"],"selected":sorted(selected),"compiled":sorted(compiled),"tests":sorted(tests),"linked":sorted(linked),
+             "actualDownloadBeforeAudit":sorted(physical),"additionalVerifiedDownloadForAudit":sorted(downloads-physical),"allAdvisoryCoordinates":sorted(combined),"rawSha256":record["resolvedInputs"]}
+    dump(reports/"syft-tool-coverage.json",summary)
+    return sorted(combined)
+
+
 def resolved_dependencies(directory, reports, preprod):
     queries={}
     queries["maven-build"]=dependency_queries("Maven",maven_inventory(
@@ -731,6 +852,7 @@ def resolved_dependencies(directory, reports, preprod):
     queries["python-toolchain"]=dependency_queries("PyPI",tools)
     queries["go-build"]=dependency_queries("Go",go_packages(
         (directory/"postgres-resolved-inputs.json").read_text(encoding="utf-8")))
+    queries["syft-tool"]=dependency_queries("Go",syft_tool_coordinates(directory,reports))
     # Only the single-purpose CI runner's dependency repository is in scope;
     # never enumerate a user's global Maven cache in a local acceptance run.
     if os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY")=="WangJinyangX/CareContinuo":
@@ -754,7 +876,7 @@ def resolved_dependencies(directory, reports, preprod):
             queries["python-ci"]=dependency_queries("PyPI",ci)
     expected={"maven-build":{"org.springframework:spring-webmvc","org.springframework.boot:spring-boot-starter-webmvc"},
               "npm-build":{"vue","vite"},"python-runtime":{"fastapi","openai","pydantic"},
-              "go-build":{"github.com/moby/sys/user","golang.org/x/sys"}}
+              "go-build":{"github.com/moby/sys/user","golang.org/x/sys"},"syft-tool":{"github.com/anchore/syft","golang.org/x/net","stdlib"}}
     for scope,names in expected.items():
         if not names <= {entry["package"]["name"] for entry in queries.get(scope,[])}:
             raise ValueError("Actual resolved dependency graph lacks required project components: "+scope)
@@ -820,8 +942,11 @@ def scan(directory, compose, preprod):
         if not ref:raise ValueError("Missing actual Keycloak registry digest")
         r=registry_identity(ref,reports/"registry-idp")
         add(bind_config(idp,r["configDigest"],r["platformManifestDigest"]),"preprod:idp")
+    if set(record.get("tools",{}))!={"syft"}:raise ValueError("Missing same-Bake independent SBOM tool")
+    syft=record["tools"]["syft"]
+    for name,item in syft["stages"].items():add(item["image"],"syft:"+name)
+    add(syft["final"],"syft:final")
     run("docker","pull","aquasec/trivy:0.72.0")
-    run("docker","pull","anchore/syft:v1.57.2")
     def helper(ref,folder):
         obj=image(ref)
         exact=next((x for x in obj["repoDigests"] if ref.split(":")[0] in x),None)
@@ -830,7 +955,6 @@ def scan(directory, compose, preprod):
         return bind_config(obj,r["configDigest"],r["platformManifestDigest"])
     scanner=helper("aquasec/trivy:0.72.0","registry-trivy")
     add(scanner,"vulnerability-scanner")
-    add(helper("anchore/syft:v1.57.2","registry-syft"),"SBOM-tool")
     cache=output("docker","volume","create","--label","app.carecontinuo.scan=stage-raw")
     try:
         cmd=["docker","run","--rm","-v",cache+":/root/.cache/trivy",scanner["ref"]]

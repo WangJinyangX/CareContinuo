@@ -18,8 +18,8 @@ RAW_LIMIT=512*1024*1024
 TOP={"node-ci-tool.json","node-ci-SHASUMS256.txt","targets.json","build-inputs.json","build-metadata.json","api-resolved-inputs.sha256",
      "agent-resolved-inputs.json","postgres-resolved-inputs.json","web-resolved-inputs.json","web-npm-platform.json","web-ci-resolved-inputs.json","web-ci-npm-platform.json","agent-installer-inputs.json","python-ci-installer-inputs.json","python-ci-installer-inventory.json","gosu-build-info.txt"}
 SAFE_STAGE=re.compile(r"stage-reports/(?:scanner\.json|index\.json|base-dispositions\.json|source-(?:summary|vulnerabilities)\.json|"
-                      r"(?:maven-build|maven-ci|npm-build|npm-ci|npm-lock|python-runtime|python-ci|python-lock|python-toolchain|go-build)-osv\.json|"
-                      r"maven-ci-artifacts\.sha256|python-ci-installed\.json|(?:npm-build|npm-ci)-coverage\.json|resolved-advisories-summary\.json|"
+                      r"(?:maven-build|maven-ci|npm-build|npm-ci|npm-lock|python-runtime|python-ci|python-lock|python-toolchain|go-build|syft-tool)-osv\.json|"
+                      r"maven-ci-artifacts\.sha256|python-ci-installed\.json|(?:npm-build|npm-ci)-coverage\.json|resolved-advisories-summary\.json|syft-tool-coverage\.json|"
                       r"image-[0-9]{2}/(?:identity|vulnerabilities|sbom)\.json|"
                       r"registry-(?:idp|trivy|syft)/registry-(?:root|platform)\.json)")
 SAFE_BASE=re.compile(r"registry-bases/[a-f0-9]{64}/registry-(?:root|platform)\.json")
@@ -37,7 +37,7 @@ def run(*args):
 
 def allowed(name):
     return (name in TOP or name in {"legacy-api/api.cdx.json","legacy-api/api-libraries.json","legacy-api/api-library-proof.json"}
-            or SAFE_BASE.fullmatch(name) is not None or SAFE_STAGE.fullmatch(name) is not None)
+            or (name.startswith("syft-tool/") and name.split("/",1)[1] in {"official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json","patched-go-mod.json","LICENSE","module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt","module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt"}) or SAFE_BASE.fullmatch(name) is not None or SAFE_STAGE.fullmatch(name) is not None)
 
 def inventory(source):
     if source.is_symlink() or not source.is_dir():raise ValueError("Missing original evidence directory")

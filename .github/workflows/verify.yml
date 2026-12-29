@@ -26,7 +26,7 @@ jobs:
     outputs:
       version: ${{ steps.package.outputs.version }}
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       COMPOSE_PROJECT_NAME: carecontinuo-ci
       CARE_WEB_PORT: '18081'
@@ -111,7 +111,7 @@ jobs:
           for service in api agent web postgres; do
             docker tag "$COMPOSE_PROJECT_NAME-$service" "carecontinuo-preprod-$service:local"
           done
-          python3 deploy/preprod/scan.py "$RUNNER_TEMP/candidates" --stage-release
+          python3 deploy/preprod/scan.py "$RUNNER_TEMP/candidates" --stage-release --syft-image "$COMPOSE_PROJECT_NAME-syft:local" --stage-evidence "$RUNNER_TEMP/care-stage-verify"
           jq -se 'all(.[]; all(.Results[]?; ((.Vulnerabilities // []) | length) == 0 and ((.Secrets // []) | length) == 0))' \
             "$RUNNER_TEMP"/candidates/{repository,api-platform,api-libraries,web,agent,postgres}.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
@@ -142,7 +142,7 @@ jobs:
 
   preproduction:
     runs-on: ubuntu-latest
-    timeout-minutes: 45
+    timeout-minutes: 90
     env:
       CARE_PREPROD_ORIGIN: https://127.0.0.1:18443
       CARE_PREPROD_FIXTURES: ../.local/preprod-ci
@@ -218,7 +218,7 @@ jobs:
                 ($backup[0].counts | {patients, appointments, followups, versions, old_schema})'
           docker compose --project-directory . -f deploy/compose/preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" exec -T postgres \
             psql -XAt -U postgres -d care_preprod -c "SELECT count(*) FROM pg_database WHERE datname ~ '^care_(restore|upgrade)_'" | grep -x 0
-      - run: python3 deploy/preprod/scan.py .local/preprod-ci/security --env-file .local/preprod-ci/compose.env --project "$CARE_PREPROD_PROJECT"
+      - run: python3 deploy/preprod/scan.py .local/preprod-ci/security --env-file .local/preprod-ci/compose.env --project "$CARE_PREPROD_PROJECT" --stage-evidence "$RUNNER_TEMP/care-stage-preproduction"
       - name: Scan actual preproduction build stages and identity provider
         if: always() && steps.start_stack.outcome == 'success'
         run: python3 deploy/preprod/build_inputs.py scan "$RUNNER_TEMP/care-stage-preproduction" --project "$CARE_PREPROD_PROJECT" --preprod --env-file .local/preprod-ci/compose.env

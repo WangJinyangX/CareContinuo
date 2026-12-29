@@ -10,10 +10,11 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 import tarfile
 import unittest
+from unittest.mock import patch
 
 from build_inputs import (RECIPES, archive_identity, bind_archive, build_recipe, capture_plan, capture_images,
                           compare_payload, dependency_queries, finding_counts,
-                          go_packages, maven_inventory, npm_subset, tar_inventory, verify_image_reports, verify_saved_layers)
+                          go_packages, maven_inventory, npm_subset, tar_inventory, verify_image_reports, verify_saved_layers, osv_query, syft_tool_coordinates, SYFT_RAW_FILES)
 from npm_evidence import reconcile, permits
 from base_resolution import disposition, stable_go_floor
 
@@ -92,6 +93,57 @@ class StageEvidenceTests(unittest.TestCase):
         self.assertEqual(set(config["target"]),set(RECIPES))
         for row in rows.values():
             self.assertEqual(len(row["stages"]),1)
+
+    def test_same_bake_optional_maintenance_syft_tool(self):
+        root=Path.cwd();config={"target":{service:{"context":str((root/recipe).parent),"dockerfile":Path(recipe).name,"tags":["carecontinuo-test-"+service]} for service,recipe in RECIPES.items()}}
+        plan,rows=capture_plan(config,root,"carecontinuo-test",include_tools=True)
+        self.assertEqual(len(plan["target"]),10)
+        self.assertEqual(rows["syft"]["finalTags"],["carecontinuo-test-syft:local"])
+        self.assertEqual(set(rows["syft"]["stages"]),{"build"})
+        self.assertEqual(set(rows),set(RECIPES)|{"syft"})
+
+    def test_official_advisory_pages_not_silently_omitted(self):
+        class Answer(io.BytesIO):
+            status=200
+            def geturl(self):return "https://api.osv.dev/v1/querybatch"
+        queries=[{"package":{"ecosystem":"Go","name":"example"},"version":"1"}]
+        first={"results":[{"vulns":[{"id":"A"}],"next_page_token":"next"}]}
+        second={"results":[{"vulns":[{"id":"A"},{"id":"B"}]}]}
+        with TemporaryDirectory() as tmp,patch("build_inputs.urllib.request.urlopen",side_effect=[Answer(json.dumps(x).encode()) for x in (first,second)]):
+            path=Path(tmp)/"raw.json";self.assertEqual(osv_query(queries,path),2)
+            raw=json.loads(path.read_bytes());self.assertTrue(raw["complete"]);self.assertEqual(len(raw["originalPages"]),2);self.assertEqual(raw["originalPages"][1]["queries"][0]["page_token"],"next")
+            self.assertEqual(json.loads(base64.b64decode(raw["originalPages"][1]["responseBase64"])),second)
+        with TemporaryDirectory() as tmp,patch("build_inputs.urllib.request.urlopen",side_effect=[Answer(json.dumps(first).encode()),OSError("synthetic network loss")]):
+            path=Path(tmp)/"raw.json"
+            with self.assertRaises(OSError):osv_query(queries,path)
+            self.assertFalse(json.loads(path.read_bytes())["complete"])
+
+    def test_syft_source_and_actual_module_scope_are_bound(self):
+        with TemporaryDirectory() as tmp:
+            d=Path(tmp);raw=d/"syft-tool";raw.mkdir();reports=d/"stage-reports";reports.mkdir()
+            for name in SYFT_RAW_FILES:(raw/name).write_text("synthetic",encoding="utf8")
+            def put(n,x):(raw/n).write_text(x,encoding="utf8")
+            put("official-source.json",json.dumps({"Path":"github.com/anchore/syft","Version":"v1.58.0","Sum":"h1:5kkSfVrbJLKl0KjjgPnGNVFN7JLdXM//ACTHuzucBjk=","Origin":{"Hash":"0849d9ac0695f61ecbfa508ae7371db90d35ddea"}}))
+            put("xnet-source.json",json.dumps({"Path":"golang.org/x/net","Version":"v0.64.0","Sum":"h1:53ifrhEzp+ONK30skBCpjs0ucZyn/eIpWUhqQQjrFNM="}))
+            original={"Module":{"Path":"github.com/anchore/syft"},"Require":[{"Path":"golang.org/x/net","Version":"v0.63.0"},{"Path":"golang.org/x/crypto","Version":"v0.59.0"}]}
+            updated={**original,"Require":[{"Path":"golang.org/x/net","Version":"v0.64.0"},{"Path":"golang.org/x/crypto","Version":"v0.60.0"}]}
+            put("original-go-mod.json",json.dumps(original));put("patched-go-mod.json",json.dumps(updated))
+            selected={"Path":"golang.org/x/net","Version":"v0.64.0","Sum":"h1:fixture","GoModSum":"h1:fixture"}
+            put("selected-modules.json",json.dumps(selected));put("module-downloads.json",json.dumps(selected))
+            put("compiled-packages.txt","net/http\nmain\tgithub.com/anchore/syft\t\nx/net\tgolang.org/x/net\tv0.64.0\n")
+            put("test-packages.txt","example [test fixture]\tgolang.org/x/net\tv0.64.0\n")
+            put("actual-module-zips.txt","./golang.org/x/net/@v/v0.64.0.zip\n./github.com/anchore/syft/@v/v1.58.0.zip\n")
+            put("build-info.txt","binary: go1.27.5\n\tdep\tgolang.org/x/net\tv0.64.0\th1:fixture\n")
+            binary="a"*64;put("binary.sha256",binary+"  /opt/syft/bin/syft\n")
+            def freeze():
+                sums={name:hashlib.sha256((raw/name).read_bytes()).hexdigest() for name in SYFT_RAW_FILES};(d/"build-inputs.json").write_text(json.dumps({"tools":{"syft":{"resolvedInputs":sums,"binarySha256":binary}}}),encoding="utf8")
+            freeze();self.assertEqual(set(syft_tool_coordinates(d,reports)),{("github.com/anchore/syft","1.58.0"),("golang.org/x/net","0.64.0"),("stdlib","1.27.5")})
+            # Replacing an actual tool with another binary changes the gate
+            # even if a mutually consistent forged raw receipt is attempted.
+            put("binary.sha256","b"*64+"  /opt/syft/bin/syft\n");freeze()
+            with self.assertRaises(ValueError):syft_tool_coordinates(d,reports)
+            put("binary.sha256",binary+"  /opt/syft/bin/syft\n");put("actual-module-zips.txt","./github.com/anchore/syft/@v/v1.58.0.zip\n");freeze()
+            with self.assertRaises(ValueError):syft_tool_coordinates(d,reports)
 
     def test_mutable_or_unnamed_base_rejected(self):
         with self.assertRaises(ValueError):build_recipe("FROM alpine:latest AS build")
