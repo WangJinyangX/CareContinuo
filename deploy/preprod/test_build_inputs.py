@@ -207,6 +207,18 @@ class StageEvidenceTests(unittest.TestCase):
             put("binary.sha256",binary+"  /opt/syft/bin/syft\n");put("actual-module-zips.txt","./github.com/anchore/syft/@v/v1.58.0.zip\n");freeze()
             with self.assertRaises(ValueError):syft_tool_coordinates(d,reports)
 
+    def test_api_docker_context_permits_only_exact_reviewed_maven_build_helpers(self):
+        # Keep the original tightly restricted API build context. Parent
+        # directories are opened only to traverse to the two exact files;
+        # each subtree is explicitly denied again before the file exceptions.
+        lines=[line for line in Path(".dockerignore").read_text(encoding="utf8").splitlines() if line and not line.startswith("#")]
+        original=["**","!mvnw","!.mvn/","!.mvn/**","!pom.xml","!src/","!src/main/","!src/main/**"]
+        self.assertEqual(lines[:len(original)],original)
+        self.assertEqual(lines[len(original):],["!deploy/","deploy/**","!deploy/preprod/","deploy/preprod/**",
+                          "!deploy/preprod/maven_tool.py","!deploy/preprod/maven-toolchain-3.10.3.json"])
+        recipe=Path("deploy/docker/api.Dockerfile").read_text(encoding="utf8")
+        self.assertIn("COPY deploy/preprod/maven_tool.py deploy/preprod/maven-toolchain-3.10.3.json ./deploy/preprod/",recipe)
+
     def test_mutable_or_unnamed_base_rejected(self):
         with self.assertRaises(ValueError):build_recipe("FROM alpine:latest AS build")
         digest="alpine@sha256:"+"a"*64

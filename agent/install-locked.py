@@ -12,8 +12,11 @@ import json
 import os
 from pathlib import Path, PurePosixPath
 import subprocess
+import ssl
+import time
 import sys
 import tomllib
+import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 import venv
@@ -34,6 +37,26 @@ class NoRedirect(urllib.request.HTTPRedirectHandler):
 
 def file_sha(path):
     with path.open("rb") as stream:return "sha256:"+hashlib.file_digest(stream,"sha256").hexdigest()
+
+def open_locked_wheel_range(opener,request,filename):
+    # The actual official-host TLS handshake occasionally closes before any
+    # bytes arrive. Reattempt only that same locked source and byte range;
+    # certificate failures, HTTP errors (including rate limits), unknown
+    # causes, and exhausted attempts fail closed without switching identity.
+    for attempt in range(1,5):
+        try:return opener.open(request,timeout=90)
+        except urllib.error.HTTPError:raise
+        except (urllib.error.URLError,ssl.SSLEOFError,TimeoutError,ConnectionResetError,http.client.RemoteDisconnected) as error:
+            reason=getattr(error,"reason",error)
+            retryable=(not isinstance(reason,ssl.SSLCertVerificationError) and
+                       (isinstance(reason,(ssl.SSLEOFError,TimeoutError,ConnectionResetError,http.client.RemoteDisconnected)) or
+                        getattr(reason,"errno",None) in (54,104,10054)))
+            retry=retryable and attempt<4
+            DOWNLOAD_EVENTS.append({"wheel":filename,"connectionAttempt":attempt,"category":type(reason).__name__,"retrySameOfficialRange":retry})
+            print("Locked official wheel transport",filename,type(reason).__name__,"attempt",attempt,"retry",retry,flush=True)
+            if not retry:raise
+            time.sleep(2**(attempt-1))
+
 
 def verified_wheel(item, cache):
     parsed=urlsplit(item["url"])
@@ -59,7 +82,7 @@ def verified_wheel(item, cache):
         full=done==0 and end+1==item["size"]
         if not full:headers["Range"]=f"bytes={done}-{end}"
         req=urllib.request.Request(item["url"],headers=headers)
-        with opener.open(req,timeout=90) as response:
+        with open_locked_wheel_range(opener,req,filename) as response:
             if full and response.status!=200:raise ValueError("Expected complete official wheel response")
             if not full and (response.status!=206 or response.headers.get("Content-Range")!=f"bytes {done}-{end}/{item['size']}"):
                 raise ValueError("Official server did not honor the exact wheel range")

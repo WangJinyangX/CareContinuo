@@ -6,3 +6,10 @@
 !src/
 !src/main/
 !src/main/**
+# Only the two reviewed Maven build inputs, not other deployment/config files.
+!deploy/
+deploy/**
+!deploy/preprod/
+deploy/preprod/**
+!deploy/preprod/maven_tool.py
+!deploy/preprod/maven-toolchain-3.10.3.json

@@ -1,5 +1,9 @@
 """Regression for the restricted, exact wheel build installer."""
 import copy
+import hashlib
+import io
+import ssl
+import urllib.error
 import importlib.util
 import json
 from pathlib import Path
@@ -57,3 +61,54 @@ def test_actual_wheel_metadata_missing_dependency_is_rejected(tmp_path):
     f=tmp_path/"fake.whl"
     with zipfile.ZipFile(f,"w") as z:z.writestr("fastapi.dist-info/METADATA","Name: fastapi\nVersion: "+row["version"]+"\n\n")
     with pytest.raises(ValueError):M.verify_metadata(f,row,packages,default_environment())
+
+
+def test_exact_official_wheel_connection_eof_retries_same_resume_range(monkeypatch,tmp_path):
+    content=b"exact-wheel";url="https://files.pythonhosted.org/packages/fake-1.0-py3-none-any.whl"
+    item={"url":url,"hash":"sha256:"+hashlib.sha256(content).hexdigest(),"size":len(content)}
+    partial=tmp_path/"fake-1.0-py3-none-any.whl.partial";partial.write_bytes(content[:3])
+    calls=[];sleeps=[];M.DOWNLOAD_EVENTS.clear()
+    class Response(io.BytesIO):
+        status=206
+        headers={"Content-Range":f"bytes 3-{len(content)-1}/{len(content)}"}
+    class Opener:
+        def open(self,request,timeout):
+            calls.append((request.full_url,request.get_header("Range"),timeout))
+            if len(calls)==1:raise urllib.error.URLError(ssl.SSLEOFError(8,"synthetic transport closure"))
+            return Response(content[3:])
+    monkeypatch.setattr(M.urllib.request,"build_opener",lambda *args:Opener());monkeypatch.setattr(M.time,"sleep",sleeps.append)
+    path=M.verified_wheel(item,tmp_path)
+    assert path.read_bytes()==content and M.file_sha(path)==item["hash"]
+    assert calls==[(url,f"bytes=3-{len(content)-1}",90)]*2 and sleeps==[1]
+    assert M.DOWNLOAD_EVENTS[0]=={"wheel":path.name,"connectionAttempt":1,"category":"SSLEOFError","retrySameOfficialRange":True}
+    assert not partial.exists()
+
+
+@pytest.mark.parametrize("failure,expected",[("eof",4),("certificate",1),("rate",1),("unknown",1)])
+def test_official_wheel_connection_retry_is_bounded_and_never_bypasses_errors(monkeypatch,tmp_path,failure,expected):
+    url="https://files.pythonhosted.org/packages/fake-1.0-py3-none-any.whl"
+    item={"url":url,"hash":"sha256:"+"0"*64,"size":3};calls=[];sleeps=[];M.DOWNLOAD_EVENTS.clear()
+    class Opener:
+        def open(self,request,timeout):
+            calls.append(request.full_url)
+            if failure=="rate":raise urllib.error.HTTPError(url,429,"rate limit",{},None)
+            if failure=="certificate":raise urllib.error.URLError(ssl.SSLCertVerificationError(1,"synthetic certificate failure"))
+            if failure=="unknown":raise urllib.error.URLError("synthetic unknown policy error")
+            raise urllib.error.URLError(ssl.SSLEOFError(8,"synthetic transport closure"))
+    monkeypatch.setattr(M.urllib.request,"build_opener",lambda *args:Opener());monkeypatch.setattr(M.time,"sleep",sleeps.append)
+    with pytest.raises(urllib.error.URLError):M.verified_wheel(item,tmp_path)
+    assert calls==[url]*expected
+    assert sleeps==([1,2,4] if failure=="eof" else [])
+    assert not (tmp_path/"fake-1.0-py3-none-any.whl").exists()
+
+
+def test_official_wheel_wrong_source_digest_not_accepted_after_transport(monkeypatch,tmp_path):
+    url="https://files.pythonhosted.org/packages/fake-1.0-py3-none-any.whl";item={"url":url,"hash":"sha256:"+"0"*64,"size":3};calls=[]
+    class Response(io.BytesIO):
+        status=200
+        headers={}
+    class Opener:
+        def open(self,request,timeout):calls.append(request.full_url);return Response(b"bad")
+    monkeypatch.setattr(M.urllib.request,"build_opener",lambda *args:Opener())
+    with pytest.raises(ValueError,match="checksum"):M.verified_wheel(item,tmp_path)
+    assert calls==[url] and not (tmp_path/"fake-1.0-py3-none-any.whl").exists()
