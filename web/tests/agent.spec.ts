@@ -289,3 +289,66 @@ test('late Agent conflict pauses a due reminder until its reviewer records a res
     expect.objectContaining({ kind: 'AGENT_CONFLICT', objectId: jobId, status: 'DONE', resolution: reason }),
   ]))
 })
+
+test('duplicate quote occurrences retain document identity and do not approve a candidate', async ({ page }) => {
+  const owner = await signedIn('followup')
+  const quote = '安排 2099-12-05 门诊复诊'
+  const e = await episode(owner, '[repeat] 旧记录：' + quote + '。新说明：' + quote + '。')
+  expect((await post(owner, `/episodes/${e.id}/documents`, {
+    title: '合成出院小结', text: '同名资料独有前文：' + quote + '。',
+  })).status()).toBe(201)
+  const jobId = await job(owner, e.id)
+  await expect.poll(async () => (await state(owner, jobId)).status).toBe('READY')
+  const refs = (await state(owner, jobId)).outcome.candidates[0].references as {segmentId: number; quote: string}[]
+  expect(refs.map(r => r.quote)).toEqual([quote, quote])
+  const [context, second] = await Promise.all(refs.map(async ref =>
+    (await get(owner, `/episodes/${e.id}/segments/${ref.segmentId}/context`)).json()))
+  const documents = await (await get(owner, `/episodes/${e.id}/documents`)).json()
+  expect(documents).toHaveLength(2)
+  expect(documents.every((doc: {title: string}) => doc.title === '合成出院小结')).toBe(true)
+  expect(new Set(documents.map((doc: {versionId: number}) => doc.versionId)).size).toBe(2)
+  expect([context.target.versionId, second.target.versionId]).toEqual(documents.map((doc: {versionId: number}) => doc.versionId))
+  const outsider = await signedIn('followup-b')
+  for (const item of [context, second]) {
+    expect((await get(outsider, `/episodes/${e.id}/segments/${item.target.id}/context`)).status()).toBe(404)
+    expect((await get(outsider, `/episodes/${e.id}/versions/${item.target.versionId}/download`)).status()).toBe(404)
+  }
+  await loginInBrowser(page, 'followup')
+  await page.getByLabel('诊疗记录').selectOption(String(e.id))
+  await page.getByRole('button', { name: '定位原文 · ' + quote }).first().click()
+  const view = page.getByRole('dialog', { name: '原文定位' })
+  await expect(view).toContainText('资料版本编号 ' + context.target.versionId)
+  await expect(view.getByRole('link', {name:'下载该版本原件'})).toHaveAttribute('href',
+    `/api/v1/episodes/${e.id}/versions/${context.target.versionId}/download`)
+  await expect(view.getByRole('status')).toContainText('第 1 / 2 处')
+  await expect(view.getByRole('button', {name: '上一处'})).toBeDisabled()
+  await expect(view.locator('mark')).toHaveText(quote)
+  await view.getByRole('button', { name: '下一处' }).click()
+  await expect(view.getByRole('status')).toContainText('第 2 / 2 处')
+  expect(await view.locator('mark').evaluate(mark => mark.previousSibling?.textContent)).toContain('新说明：')
+  await expect(view.getByRole('button', {name: '下一处'})).toBeDisabled()
+  await view.getByRole('button', { name: '上一处' }).click()
+  await expect(view.getByRole('status')).toContainText('第 1 / 2 处')
+  await expect(view).not.toContainText('同名资料独有前文')
+  await view.getByRole('button', { name: '关闭' }).click()
+  await page.getByRole('button', { name: '定位原文 · ' + quote }).nth(1).click()
+  await expect(view).toContainText('资料版本编号 ' + second.target.versionId)
+  await expect(view).toContainText('同名资料独有前文')
+  await expect(view).not.toContainText('新说明：')
+  await expect(view.getByRole('status')).toContainText('命中 1 处')
+  await expect(view.getByRole('link', { name:'下载该版本原件' })).toHaveAttribute('href',
+    `/api/v1/episodes/${e.id}/versions/${second.target.versionId}/download`)
+  await view.getByRole('button', { name:'关闭' }).click()
+  expect((await state(owner, jobId)).decisions).toBeNull()
+  expect(runSql(`select count(*) from followup_task where episode_id = ${e.id}`)).toBe('0')
+  expect(runSql(`select count(*) from outbox_event where episode_id = ${e.id}`)).toBe('0')
+  expect((await post(owner, `/episodes/${e.id}/documents`, { documentId: documents[0].id,
+    title:'合成出院小结', text:'[repeat] 更正后唯一现场：' + quote + '。' })).status()).toBe(201)
+  const refreshed = await job(owner, e.id)
+  await expect.poll(async () => (await state(owner, refreshed)).status).toBe('READY')
+  const updated = (await state(owner, refreshed)).outcome.candidates[0].references as {segmentId:number}[]
+  const versions = await Promise.all(updated.map(async ref =>
+    (await (await get(owner, `/episodes/${e.id}/segments/${ref.segmentId}/context`)).json()).target.versionId))
+  expect(versions[0]).not.toBe(context.target.versionId)
+  expect(versions[1]).toBe(second.target.versionId)
+})

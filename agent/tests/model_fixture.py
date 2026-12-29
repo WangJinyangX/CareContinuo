@@ -12,6 +12,8 @@ class TestModel:
         evidence = Reference(segmentId=first.id, quote=first.excerpt.removeprefix("[quoted] "))
         attempt = Attempt(requestedModel="fixture", returnedModel="fixture", requestId=f"fixture-{job.jobId}", elapsedMs=12,
                           usage=Usage(inputTokens=80, outputTokens=20, cachedInputTokens=0, reasoningTokens=4))
+        if "[repeat]" in first.excerpt:
+            evidence = Reference(segmentId=first.id, quote="安排 2099-12-05 门诊复诊")
         if "[timeout]" in first.excerpt:
             raise ModelFailure(504, "MODEL_TIMEOUT", attempt.model_copy(update={"usage": None}))
         if "[delayed]" in first.excerpt:
@@ -29,7 +31,8 @@ class TestModel:
         due = date(2099, 12, 6) if "[wrong-date]" in first.excerpt else date(2099, 12, 5)
         return Result(model="fixture", attempt=attempt, conflicts=[], candidates=[Candidate(
             kind="REVISIT", title="合成门诊复诊", instructions="请按原文所列安排复诊。",
-            dueDate=due, references=[evidence],
+            dueDate=due, references=([evidence, Reference(segmentId=job.fragments[1].id, quote=evidence.quote)]
+                                     if "[repeat]" in first.excerpt and len(job.fragments) == 2 else [evidence]),
         )])
 
 
