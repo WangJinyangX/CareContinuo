@@ -17,6 +17,7 @@ from build_inputs import (RECIPES, archive_identity, bind_archive, build_recipe,
                           go_packages, maven_inventory, npm_subset, tar_inventory, verify_image_reports, verify_saved_layers, osv_query, syft_tool_coordinates, SYFT_RAW_FILES)
 from npm_evidence import reconcile, permits
 from base_resolution import disposition, stable_go_floor
+from node_tool import parse_dpkg_owners
 
 
 module_spec=importlib.util.spec_from_file_location("install_npm_locked",Path(__file__).resolve().parents[2]/"web"/"install-npm-locked.py")
@@ -93,6 +94,14 @@ class StageEvidenceTests(unittest.TestCase):
         self.assertEqual(set(config["target"]),set(RECIPES))
         for row in rows.values():
             self.assertEqual(len(row["stages"]),1)
+
+    def test_dpkg_diversion_is_not_an_installed_package_owner(self):
+        rows=["diversion by libc6 from: /lib64/ld-linux-x86-64.so.2","diversion by libc6 to: /lib64/ld-linux-x86-64.so.2.usr-is-merged","libc6:amd64: /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"]
+        result=parse_dpkg_owners(rows)
+        self.assertEqual(result["owners"],["libc6:amd64"])
+        self.assertEqual(len(result["diversions"]),2)
+        self.assertEqual(parse_dpkg_owners(rows[:2])["owners"],[])
+        with self.assertRaises(ValueError):parse_dpkg_owners(["unverified owner: /lib/unknown"])
 
     def test_same_bake_optional_maintenance_syft_tool(self):
         root=Path.cwd();config={"target":{service:{"context":str((root/recipe).parent),"dockerfile":Path(recipe).name,"tags":["carecontinuo-test-"+service]} for service,recipe in RECIPES.items()}}

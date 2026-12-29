@@ -88,6 +88,26 @@ def install(archive,target):
         (target/"bin/node").chmod(0o755)
     return excluded_npm
 
+def parse_dpkg_owners(rows):
+    """Keep diversion metadata distinct from real dpkg package ownership.
+
+    dpkg-query -S includes lines such as `diversion by libc6 from: ...` on
+    merged-/usr systems. These are not package names. Preserve them and only
+    accept the strict documented package-list + installed path records.
+    """
+    owners=set();diversions=[];paths=[]
+    package=r"[a-z0-9][a-z0-9+.-]*(?::[a-z0-9-]+)?"
+    for row in rows:
+        line=row.strip()
+        if not line:continue
+        if re.fullmatch(r"(?:local diversion|diversion by "+package+r") (?:from|to): /.+",line):
+            diversions.append(line);continue
+        match=re.fullmatch(r"("+package+r"(?:, "+package+r")*): (/.+)",line)
+        if not match:raise ValueError("Unexpected dpkg ownership record")
+        names=match[1].split(", ");owners.update(names);paths.append({"packages":names,"path":match[2]})
+    return {"owners":sorted(owners),"diversions":sorted(set(diversions)),"paths":paths}
+
+
 def prove(target):
     if (platform.system(),platform.machine())!=("Linux","x86_64"):
         raise ValueError("Actual hosted Linux x64 tool required")
@@ -110,17 +130,29 @@ def prove(target):
         if value.startswith("linux-vdso.so."):dynamic.append({"kernelProvided":value});continue
         path=Path(value.split(" => ")[-1]);actual=path.resolve()
         if not path.is_absolute() or not actual.is_file():raise ValueError("Unknown dynamic library mapping")
-        owners=[]
-        for candidate in (str(path),str(actual)):
-            result=subprocess.run(["dpkg-query","-S",candidate],text=True,capture_output=True)
-            if result.returncode==0:
-                owners.extend(line.rsplit(": ",1)[0] for line in result.stdout.splitlines() if ": " in line)
-        packages=[]
-        for owner in sorted(set(owners)):
-            installed=subprocess.check_output(["dpkg-query","-W","-f=${binary:Package} ${Version}",owner],text=True).strip()
-            packages.append(installed)
-        if not packages:raise ValueError("Actual dynamic library package lacks runner distribution ownership")
-        dynamic.append({"mapping":value,"actualPath":str(actual),"sha256":digest(actual),"installedPackages":packages})
+        candidates={str(path),str(actual)}
+        # dpkg database may retain the old /lib path on Ubuntu merged-/usr.
+        for candidate in list(candidates):
+            if candidate.startswith("/usr/lib/") or candidate.startswith("/usr/lib64/"):
+                candidates.add(candidate.removeprefix("/usr"))
+            elif candidate.startswith("/lib/") or candidate.startswith("/lib64/"):
+                candidates.add("/usr"+candidate)
+        env={**os.environ,"LC_ALL":"C"};raw_ownership=[];all_lines=[]
+        for candidate in sorted(candidates):
+            result=subprocess.run(["dpkg-query","-S","--",candidate],text=True,capture_output=True,env=env)
+            if result.returncode not in (0,1):raise ValueError("Unexpected dpkg owner query failure")
+            if result.stdout:
+                raw_ownership.append({"candidate":candidate,"returnCode":result.returncode,"records":result.stdout.splitlines()})
+                all_lines.extend(result.stdout.splitlines())
+        parsed=parse_dpkg_owners(all_lines);packages=[]
+        for owner in parsed["owners"]:
+            installed=subprocess.check_output(["dpkg-query","-W","-f=${binary:Package} ${Version} ${db:Status-Status}","--",owner],text=True,env=env).strip()
+            if not installed.endswith(" installed"):raise ValueError("Mapped library owner is not installed")
+            packages.append(installed.removesuffix(" installed"))
+        if not packages or not any(Path(row["path"]).resolve()==actual for row in parsed["paths"]):
+            raise ValueError("Actual dynamic library package lacks same-file runner distribution ownership")
+        dynamic.append({"mapping":value,"actualPath":str(actual),"sha256":digest(actual),"installedPackages":packages,
+                        "diversions":parsed["diversions"],"rawOwnership":raw_ownership})
     return {"files":FILES,"runtime":runtime,"dynamicLibraries":dynamic}
 
 def main():
