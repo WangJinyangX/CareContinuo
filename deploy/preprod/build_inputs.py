@@ -136,7 +136,18 @@ def archive_identity(path,root_descriptor=None):
             def visit(desc,ancestors):
                 value=desc["digest"]
                 if not SHA256_DIGEST.fullmatch(value) or value in ancestors:raise ValueError("Invalid OCI descriptor")
-                raw=read("blobs/sha256/"+value.split(":")[1])
+                blob="blobs/sha256/"+value.split(":")[1]
+                if blob not in names:
+                    platform=desc.get("platform",{})
+                    explicit_other=bool(platform.get("os") and platform.get("architecture")) and (
+                        platform["os"]!="linux" or platform["architecture"]!="amd64")
+                    attestation=desc.get("annotations",{}).get("vnd.docker.reference.type")=="attestation-manifest"
+                    if not (explicit_other or attestation):
+                        raise ValueError("Missing selected or unclassified OCI descriptor")
+                    result.setdefault("unavailableUnselectedDescriptors",[]).append({
+                        "digest":value,"platform":platform,"attestation":attestation})
+                    return
+                raw=read(blob)
                 if raw_sha(raw)!=value or ("size" in desc and len(raw)!=desc["size"]):
                     raise ValueError("OCI archive descriptor content differs")
                 item=json.loads(raw)

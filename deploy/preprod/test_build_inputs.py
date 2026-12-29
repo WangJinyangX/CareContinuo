@@ -152,6 +152,29 @@ class StageEvidenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):bind_build_output(copy.deepcopy(obj),meta)
 
 
+    def test_full_export_keeps_other_architecture_descriptors_without_blobs(self):
+        sha=lambda b:"sha256:"+hashlib.sha256(b).hexdigest()
+        cfg=json.dumps({"os":"linux","architecture":"amd64","rootfs":{"diff_ids":["x"]}}).encode()
+        cd=sha(cfg);mf=json.dumps({"config":{"digest":cd},"layers":[]}).encode();md=sha(mf)
+        other="sha256:"+"f"*64
+        raw=json.dumps({"manifests":[{"digest":md,"platform":{"os":"linux","architecture":"amd64"}},
+                                     {"digest":other,"platform":{"os":"linux","architecture":"arm64"}}]}).encode()
+        root=sha(raw)
+        base={"manifest.json":json.dumps([{"Config":"blobs/sha256/"+cd.split(":")[1]}]).encode(),
+              "index.json":raw,"blobs/sha256/"+cd.split(":")[1]:cfg,
+              "blobs/sha256/"+md.split(":")[1]:mf}
+        def write(path,files):
+            with tarfile.open(path,"w") as ar:
+                for name,content in files.items():
+                    item=tarfile.TarInfo(name);item.size=len(content);ar.addfile(item,io.BytesIO(content))
+        with TemporaryDirectory() as temp:
+            p=Path(temp)/"all.tar";write(p,base)
+            found=archive_identity(p,root)
+            self.assertEqual(found["configDigest"],cd)
+            self.assertEqual(found["unavailableUnselectedDescriptors"][0]["digest"],other)
+            wrong=dict(base);wrong.pop("blobs/sha256/"+md.split(":")[1]);write(p,wrong)
+            with self.assertRaises(ValueError):archive_identity(p,root)
+
     def test_scan_and_sbom_require_same_config_layers_and_actual_packages(self):
         obj={"configDigest":"sha256:"+"a"*64,"layers":["one","two"]}
         report={"Metadata":{"OS":{"Family":"alpine"},"ImageID":obj["configDigest"],"DiffIDs":obj["layers"]},
