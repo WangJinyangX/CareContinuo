@@ -19,8 +19,8 @@ RAW_LIMIT=512*1024*1024
 TOP={"node-ci-tool.json","node-ci-SHASUMS256.txt","node-ci-core-feed.json","node-ci-release-index.json","targets.json","build-inputs.json","build-metadata.json","api-resolved-inputs.sha256","api-maven-tool.json","maven-ci-tool.json",
      "agent-resolved-inputs.json","postgres-resolved-inputs.json","web-resolved-inputs.json","web-npm-platform.json","web-ci-resolved-inputs.json","web-ci-npm-platform.json","agent-installer-inputs.json","python-ci-installer-inputs.json","python-ci-installer-inventory.json","gosu-build-info.txt"}
 SAFE_STAGE=re.compile(r"stage-reports/(?:scanner\.json|index\.json|base-dispositions\.json|source-(?:summary|vulnerabilities)\.json|"
-                      r"(?:maven-build|maven-ci|maven-launcher|npm-build|npm-ci|npm-lock|python-runtime|python-ci|python-lock|python-toolchain|go-build|syft-tool|node-host-os|node-embedded-npm)-osv\.json|"
-                      r"maven-ci-artifacts\.sha256|python-ci-installed\.json|(?:npm-build|npm-ci)-coverage\.json|resolved-advisories-summary\.json|syft-tool-coverage\.json|"
+                      r"(?:maven-build|maven-ci|maven-launcher|npm-build|npm-ci|npm-lock|python-runtime|python-ci|python-lock|python-toolchain|python-native-wheel|go-build|syft-tool|node-host-os|node-embedded-npm)-osv\.json|"
+                      r"maven-ci-artifacts\.sha256|python-ci-installed\.json|(?:npm-build|npm-ci|python-native-wheel)-coverage\.json|resolved-advisories-summary\.json|syft-tool-coverage\.json|"
                       r"image-[0-9]{2}/(?:identity|vulnerabilities|sbom)\.json|"
                       r"registry-(?:idp|trivy|syft)/registry-(?:root|platform)\.json)")
 SAFE_BASE=re.compile(r"registry-bases/[a-f0-9]{64}/registry-(?:root|platform)\.json")
@@ -112,6 +112,18 @@ def projection(source):
             "advisories":[{"package":safe(q.get("package",{}).get("name")),"version":safe(q.get("version")),
                           "ids":[safe(v.get("id")) for v in r.get("vulns",[])]}
                          for q,r in zip(doc.get("queries",[]),doc.get("responses",[])) if r.get("vulns")]})
+    native_file=reports/"python-native-wheel-coverage.json"
+    if native_file.exists():
+        native=json.loads(native_file.read_bytes())
+        scopes=native["scopes"];unbound=native["incompleteBundledNativeMembers"]
+        coords=native["queriedPublisherCargoCoordinates"]
+        if (not isinstance(scopes,dict) or not {"runtime"}<=scopes.keys()<= {"runtime","ci"}
+                or type(unbound) is not int or unbound<0 or not isinstance(coords,list)
+                or any(type(scope["nativeELFs"]) is not int or scope["nativeELFs"]<=0 for scope in scopes.values())):
+            raise ValueError("Invalid native-wheel public count projection")
+        result["nativeWheelEvidence"]={"publisherCargoCoordinates":len(coords),
+             "incompleteBundledNativeMembers":unbound,
+             "actualELFsByScope":{name:scope["nativeELFs"] for name,scope in scopes.items()}}
     base_file=reports/"base-dispositions.json"
     if base_file.exists():
         base=json.loads(base_file.read_bytes())

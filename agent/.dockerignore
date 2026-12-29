@@ -6,4 +6,5 @@
 **/__pycache__/
 **/*.pyc
 !install-locked.py
+!native_wheel_evidence.py
 !remove-bundled-pip.py

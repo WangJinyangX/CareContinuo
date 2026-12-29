@@ -6,7 +6,7 @@ WORKDIR /app
 # no compiler/package resolution or old uv executable is part of this build.
 COPY remove-bundled-pip.py /tmp/remove-bundled-pip.py
 RUN python -B /tmp/remove-bundled-pip.py && rm /tmp/remove-bundled-pip.py
-COPY pyproject.toml uv.lock install-locked.py ./
+COPY pyproject.toml uv.lock install-locked.py native_wheel_evidence.py ./
 RUN python -B install-locked.py --group runtime --venv /app/.venv \
     --work /app/build-tools --inventory /app/python-installed.json
 

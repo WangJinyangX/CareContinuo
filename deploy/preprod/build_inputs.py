@@ -23,6 +23,9 @@ import tomllib
 from tempfile import TemporaryDirectory
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'web'))
 from npm_evidence import reconcile as npm_reconcile, graph_plan as npm_graph_plan
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'agent'))
+from native_wheel_evidence import (verify_selected as verify_native_selected, verify_archives as verify_native_archives,
+                                   verify_host as verify_native_host, unbound_bundled_members)
 from base_resolution import disposition as base_disposition, stable_go_floor
 import urllib.request
 from node_tool import prove as prove_host_node, archive_identity as host_node_archive_identity, MANIFEST_SHA as NODE_MANIFEST_SHA, verify_support as verify_node_support
@@ -560,8 +563,9 @@ def build(directory, compose, project):
             continue
         stage_name, src, dst = PAYLOADS[service]
         stage = row["stages"][stage_name]["image"]
-        row["copiedPayload"] = compare_payload(export_inventory(stage["ref"],src),
-                                                export_inventory(row["final"]["ref"],dst))
+        before_payload=export_inventory(stage["ref"],src)
+        after_payload=export_inventory(row["final"]["ref"],dst)
+        row["copiedPayload"]=compare_payload(before_payload,after_payload)
         stage_name, path = REPORTS[service]
         name = service + "-resolved-inputs" + Path(path).suffix
         extract_report(row["stages"][stage_name]["image"]["ref"],path,directory/name)
@@ -610,6 +614,9 @@ def build(directory, compose, project):
             extra=directory/"agent-installer-inputs.json"
             extract_report(row["stages"][stage_name]["image"]["ref"],"/app/build-tools/installer-inputs.json",extra)
             row["pythonInstallerInputs"]={"name":extra.name,"sha256":digest(extra)}
+            installer=json.loads(extra.read_bytes())
+            row["pythonNativePhysical"]=verify_native_archives(installer["nativeWheelEvidence"],
+                installer["actualSelectedWheels"],"musl",before_payload,after_payload)
         if service=="postgres":
             extra=directory/"gosu-build-info.txt"
             extract_report(row["stages"][stage_name]["image"]["ref"],"/tmp/gosu-build-info",extra)
@@ -926,7 +933,18 @@ def checked_python_installer(file,inventory,group):
     tools={(python_name(row["name"]),row["version"]) for row in data["toolchain"]}
     if tools!={("installer","1.1.0"),("packaging","26.3")} or len(data["toolchain"])!=len(tools):
         raise ValueError("Unexpected actual wheel installer tool chain")
-    return sorted(actual),sorted(registry),sorted(tools)
+    abi="musl" if group=="runtime" else "glibc"
+    _,native,coords=verify_native_selected(data["nativeWheelEvidence"],data["actualSelectedWheels"],abi)
+    coverage={"inputSHA256":digest(file),"abi":abi,"wheels":[
+        {"name":x["name"],"version":x["version"],"wheelSha256":x["wheelSha256"],
+         "nativeMembers":x["nativeMembers"],"publisherDocuments":[
+          {k:d[k] for k in ("member","bytes","sha256","cargoDeclarations")}
+          for d in x["publisherDocuments"]]}
+         for x in data["nativeWheelEvidence"]["wheels"] if x["nativeMembers"]],
+        "nativeELFs":len(native),"publisherCargoCoordinates":coords,
+        "unboundBundledNativeMembers":unbound_bundled_members(data["nativeWheelEvidence"]),
+        "role":"Actual installed ELF and publisher-record-bound Cargo declarations; not independent linker proof. Extra bundled ELF origins remain incomplete until independently bound to their actual versions and advisory scope."}
+    return sorted(actual),sorted(registry),sorted(tools),coverage
 
 
 def host_maven_inventory(repo,file):
@@ -1074,8 +1092,16 @@ def resolved_dependencies(directory, reports, preprod):
                     lock,"musl",reports,"npm-build")
     queries["npm-build"]=dependency_queries("npm",npm["actualPackages"])
     queries["npm-lock"]=dependency_queries("npm",npm["declaredLockPackages"])
-    runtime,python_lock,tools=checked_python_installer(directory/"agent-installer-inputs.json",
+    native_file=directory/"agent-installer-inputs.json"
+    agent_record=build_record["services"]["agent"]
+    if agent_record["pythonInstallerInputs"]!={"name":native_file.name,"sha256":digest(native_file)} or agent_record["resolvedInputs"]!={"name":"agent-resolved-inputs.json","sha256":digest(directory/"agent-resolved-inputs.json")}:
+        raise ValueError("Actual stage wheel installer identity differs")
+    runtime,python_lock,tools,native_runtime=checked_python_installer(native_file,
             directory/"agent-resolved-inputs.json","runtime")
+    physical=agent_record["pythonNativePhysical"]
+    if physical["matchedNativeELFs"]!=native_runtime["nativeELFs"] or physical["publisherCargoCoordinates"]!=len(native_runtime["publisherCargoCoordinates"]) or physical["matchedNativeEvidenceFiles"]<=physical["matchedNativeELFs"]:
+        raise ValueError("Missing actual native final payload binding")
+    native_scopes={"runtime":native_runtime}
     queries["python-runtime"]=dependency_queries("PyPI",runtime)
     queries["python-lock"]=dependency_queries("PyPI",python_lock)
     queries["python-toolchain"]=dependency_queries("PyPI",tools)
@@ -1135,11 +1161,23 @@ def resolved_dependencies(directory, reports, preprod):
             names=output(str(py),"-c",
                          "import importlib.metadata as m,json;print(json.dumps([{'name':x.metadata['Name'],'version':x.version} for x in m.distributions()]))")
             (reports/"python-ci-installed.json").write_text(names+"\n",encoding="utf-8")
-            ci,ci_lock,ci_tools=checked_python_installer(directory/"python-ci-installer-inputs.json",
-                directory/"python-ci-installer-inventory.json","dev")
+            ci_file=directory/"python-ci-installer-inputs.json"
+            ci_inventory=directory/"python-ci-installer-inventory.json"
+            if build_record["ciPythonInputs"]!={p.name:digest(p) for p in (ci_file,ci_inventory)}:
+                raise ValueError("Actual host wheel installer identity differs")
+            ci,ci_lock,ci_tools,native_ci=checked_python_installer(ci_file,ci_inventory,"dev")
+            host_installer=json.loads(ci_file.read_bytes())
+            native_ci["currentHostPhysical"]=verify_native_host(host_installer["nativeWheelEvidence"],
+                host_installer["actualSelectedWheels"],"glibc",Path("agent/.venv"))
+            native_scopes["ci"]=native_ci
             if ci_lock!=python_lock or ci_tools!=tools or set(ci)!=set(python_packages(json.loads(names))):
                 raise ValueError("Actual CI Python dependency tree or toolchain changed")
             queries["python-ci"]=dependency_queries("PyPI",ci)
+    native_union={tuple(pair) for scope in native_scopes.values() for pair in scope["publisherCargoCoordinates"]}
+    queries["python-native-wheel"]=dependency_queries("crates.io",native_union)
+    incomplete_native=sum(len(scope["unboundBundledNativeMembers"]) for scope in native_scopes.values())
+    dump(reports/"python-native-wheel-coverage.json",{"scopes":native_scopes,
+        "queriedPublisherCargoCoordinates":sorted(native_union),"incompleteBundledNativeMembers":incomplete_native})
     expected={"maven-build":{"org.springframework:spring-webmvc","org.springframework.boot:spring-boot-starter-webmvc"},
               "npm-build":{"vue","vite"},"python-runtime":{"fastapi","openai","pydantic"},
               "go-build":{"github.com/moby/sys/user","golang.org/x/sys"},"syft-tool":{"github.com/anchore/syft","golang.org/x/net","stdlib"}}
@@ -1155,7 +1193,7 @@ def resolved_dependencies(directory, reports, preprod):
         findings=npm_subset(query,npm_report,npm_raw,reports/(scope+"-osv.json")) if scope in ("npm-build","npm-ci") else osv_query(query,reports/(scope+"-osv.json"))
         result[scope]={"coordinates":len(query),"findings":findings}
         dump(reports/"resolved-advisories-summary.json",result)
-    return sum(item["findings"] for item in result.values())
+    return sum(item["findings"] for item in result.values()),incomplete_native
 
 def scan_source(directory,reports,scanner,cache):
     # The retained source report is vulnerability-only: never upload secret
@@ -1260,11 +1298,11 @@ def scan(directory, compose, preprod):
             comparisons[key]=result;return result
         base_dispositions=base_disposition(record,all_results,reports,official_compare)
         dump(reports/"base-dispositions.json",base_dispositions)
-        dependency_findings=resolved_dependencies(directory,reports,preprod)
+        dependency_findings,incomplete_native=resolved_dependencies(directory,reports,preprod)
         source_findings=scan_source(directory,reports,scanner,cache)
         dump(reports/"source-summary.json",{"revision":record["revision"],"findings":source_findings,
                                            "sha256":digest(reports/"source-vulnerabilities.json")})
-        if (source_findings or dependency_findings or base_dispositions["unresolvedOriginalFindings"] or base_dispositions["incompleteBaseCount"] or
+        if (source_findings or dependency_findings or incomplete_native or base_dispositions["unresolvedOriginalFindings"] or base_dispositions["incompleteBaseCount"] or
             any(r["status"]!="measured" or (not all(c.startswith("base:") for c in r["consumers"]) and sum(r["findings"].values())) for r in all_results.values())):
             raise SystemExit("Known findings or incomplete stage reports require triage")
     finally:

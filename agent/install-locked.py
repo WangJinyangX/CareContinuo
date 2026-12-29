@@ -296,6 +296,12 @@ def main():
     inventory.write_text(json.dumps(actual,indent=2)+"\n",encoding="utf8")
     report={"group":args.group,"lockSha256":file_sha(lock_path),"projectSha256":file_sha(project_path),"environment":environment,
             "toolchain":tool_rows,"actualSelectedWheels":selected,"actualInventorySha256":file_sha(inventory),"downloadEvents":DOWNLOAD_EVENTS}
+    if environment["sys_platform"]=="linux":
+        from native_wheel_evidence import collect as collect_native
+        site=json.loads(subprocess.check_output([str(py),"-I","-B","-c",
+            "import sysconfig,json; print(json.dumps(sysconfig.get_paths()))"],env=env,cwd=work))
+        if site["platlib"]!=site["purelib"]:raise ValueError("Unsupported distinct installed wheel site roots")
+        report["nativeWheelEvidence"]=collect_native(wheels,selected,target,Path(site["platlib"]))
     (work/"installer-inputs.json").write_text(json.dumps(report,indent=2)+"\n",encoding="utf8")
     print("Actual installed locked packages",len(actual),"official tools",len(tool_rows),flush=True)
 

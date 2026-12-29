@@ -900,3 +900,24 @@ class ActualMavenLauncherTests(unittest.TestCase):
             append_maven_ci_report(dest,src)
             src.write_text("changed",encoding="utf8")
             with self.assertRaises(ValueError):append_maven_ci_report(dest,src)
+
+class NativeWheelSealingTests(unittest.TestCase):
+    def test_native_wheel_originals_allowed_and_public_only_counts(self):
+        from seal_evidence import inventory,projection
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);reports=root/"stage-reports";reports.mkdir()
+            coverage={"scopes":{"runtime":{"nativeELFs":4,"privateSyntheticDetail":"not public"},"ci":{"nativeELFs":2}},
+                "queriedPublisherCargoCoordinates":[["a","1"]],"incompleteBundledNativeMembers":2}
+            raw=reports/"python-native-wheel-coverage.json"
+            raw.write_text(json.dumps(coverage),encoding="utf8")
+            osv=reports/"python-native-wheel-osv.json"
+            osv.write_text(json.dumps({"complete":True,"queries":[],"responses":[]}),encoding="utf8")
+            self.assertEqual({x["path"] for x in inventory(root)},
+                {"stage-reports/python-native-wheel-coverage.json","stage-reports/python-native-wheel-osv.json"})
+            result=projection(root)
+            self.assertEqual(result["nativeWheelEvidence"],{"publisherCargoCoordinates":1,
+                 "incompleteBundledNativeMembers":2,"actualELFsByScope":{"runtime":4,"ci":2}})
+            self.assertNotIn("privateSyntheticDetail",json.dumps(result))
+            coverage["incompleteBundledNativeMembers"]="private synthetic value"
+            raw.write_text(json.dumps(coverage),encoding="utf8")
+            with self.assertRaises(ValueError):projection(root)
