@@ -21,6 +21,7 @@ import urllib.error
 import urllib.request
 from urllib.parse import urlsplit
 from zipfile import ZipFile
+from xml.etree import ElementTree
 
 SPEC = Path(__file__).with_name("maven-toolchain-3.10.3.json")
 PROPERTIES = Path(".mvn/wrapper/maven-wrapper.properties")
@@ -33,6 +34,14 @@ COMMANDS = {
                 "-Dmaven.wagon.http.retryHandler.count=3", "package"],
 }
 MAVEN_POM=Path("pom.xml")
+SUREFIRE_DIRECTORY=Path("target/surefire-reports")
+# Six tracked suites, 17 tests in the actual previous verify job 52606997592.
+# Additional actual passing suites are supported; an old source result cannot
+# replace current Surefire reports or silently lose one of these tests.
+SUREFIRE_BASELINE={"app.carecontinuo.scheduling.AppointmentWindowTest":2,"app.carecontinuo.scheduling.RevisitWindowTest":3,
+                   "app.carecontinuo.notification.NotificationQueriesTest":2,"app.carecontinuo.agent.AgentCandidateFeedbackTest":3,
+                   "app.carecontinuo.care.DocumentTextTest":4,"app.carecontinuo.followup.FollowupPolicyTest":3}
+SUREFIRE_FIELDS=("tests","failures","errors","skipped")
 PLUGIN_REALM=re.compile(r"plugin>([A-Za-z0-9_.+-]+):([A-Za-z0-9_.+-]+):([A-Za-z0-9_.+-]+)")
 INCLUDED=re.compile(r"[A-Za-z0-9_.+-]+(?::[A-Za-z0-9_.+-]+){3,4}")
 # Exact effective owner and independently reviewed repair contracts for the
@@ -288,11 +297,75 @@ def maven_jars_for_realms(realms):
     return sorted(files)
 
 
+def surefire_report_set_digest(rows):
+    return hashlib.sha256(json.dumps(rows,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode()).hexdigest()
+
+
+def validate_surefire_summary(value):
+    if not isinstance(value,dict) or not isinstance(value.get("reports"),list) or not value["reports"]:
+        raise ValueError("Missing actual current Surefire XML reports")
+    rows=value["reports"];counts={};totals=dict.fromkeys(SUREFIRE_FIELDS,0)
+    for row in rows:
+        if not isinstance(row,dict):raise ValueError("Invalid current Surefire report row")
+        name=row.get("suite","")
+        if (not re.fullmatch(r"[A-Za-z0-9_.$+-]+",name) or row.get("file")!="TEST-"+name+".xml" or name in counts or
+                not re.fullmatch(r"[0-9a-f]{64}",str(row.get("sha256"))) or type(row.get("bytes")) is not int or row["bytes"]<=0 or
+                any(not isinstance(row.get(field),int) or isinstance(row.get(field),bool) or row[field]<0 for field in SUREFIRE_FIELDS)):
+            raise ValueError("Invalid actual Surefire report identity or counts")
+        counts[name]=row["tests"]
+        for field in SUREFIRE_FIELDS:totals[field]+=row[field]
+    if (not SUREFIRE_BASELINE.keys()<=counts.keys() or any(counts[name]<floor for name,floor in SUREFIRE_BASELINE.items()) or
+            totals["failures"] or totals["errors"] or totals["skipped"] or value.get("totals")!=totals or
+            value.get("reportSetSHA256")!=surefire_report_set_digest(rows)):
+        raise ValueError("Current Surefire coverage, result counts or report-set identity differs")
+    return value
+
+
+def actual_surefire_summary(directory):
+    if directory.is_symlink() or not directory.is_dir():raise ValueError("Missing actual current Surefire report directory")
+    rows=[];totals=dict.fromkeys(SUREFIRE_FIELDS,0)
+    for path in sorted(directory.glob("TEST-*.xml")):
+        if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(directory.resolve()) or path.stat().st_size>64*1024*1024:
+            raise ValueError("Unexpected actual Surefire report file")
+        # Read only the public tracked test-suite root counters. Preserve the
+        # exact original byte fingerprint, never test XML system properties,
+        # private environment or arbitrary test stdout in the evidence.
+        try:
+            with path.open("rb") as source:
+                parser=ElementTree.iterparse(source,events=("start","end"));_,element=next(parser)
+                if element.tag!="testsuite":raise ValueError("Unexpected current Surefire XML root")
+                name=element.get("name","")
+                if not all(re.fullmatch(r"[0-9]+",element.get(field,"")) for field in SUREFIRE_FIELDS):
+                    raise ValueError("Missing exact current Surefire root counters")
+                counts={field:int(element.get(field)) for field in SUREFIRE_FIELDS}
+                physical_counts=dict.fromkeys(SUREFIRE_FIELDS,0)
+                # Stream through the complete original XML to reject partial
+                # reports and cross-check the actual testcase element counts.
+                # Never collect properties, output text or arbitrary values.
+                for event,elem in parser:
+                    if event=="end":
+                        if elem.tag=="testcase":
+                            if any(elem.find(tag) is not None for tag in ("flakyFailure","flakyError","rerunFailure","rerunError")):
+                                raise ValueError("Current Surefire report contains a retried failing testcase")
+                            physical_counts["tests"]+=1
+                            for tag,field in (("failure","failures"),("error","errors"),("skipped","skipped")):
+                                if elem.find(tag) is not None:physical_counts[field]+=1
+                        elem.clear()
+                if physical_counts!=counts:raise ValueError("Actual Surefire testcase counts disagree with root counters")
+        except (StopIteration,ElementTree.ParseError) as error:
+            raise ValueError("Incomplete actual Surefire XML") from error
+        rows.append({"suite":name,"file":path.name,"sha256":sha(path),"bytes":path.stat().st_size,**counts})
+        for field in SUREFIRE_FIELDS:totals[field]+=counts[field]
+    return validate_surefire_summary({"reports":rows,"totals":totals,"reportSetSHA256":surefire_report_set_digest(rows)})
+
+
 def verify_realm_receipt(record,mode,artifact_lines):
     if record.get("pomSHA256")!=sha(MAVEN_POM):raise ValueError("Actual Maven realm belongs to another project POM")
     realms=record.get("actualPluginRealms",{});physical=record.get("actualPluginRealmJars",{})
     raw=record.get("actualDebugIdentity",{})
     verify_realm_contract(realms,mode)
+    if mode=="verify":validate_surefire_summary(record.get("surefireEvidence"))
+    elif "surefireEvidence" in record:raise ValueError("Non-verify mode cannot present old Surefire results")
     if (not re.fullmatch(r"[0-9a-f]{64}",str(raw.get("sha256"))) or not isinstance(raw.get("bytes"),int) or raw["bytes"]<=0 or
             set(maven_jars_for_realms(realms))!=set(physical)):
         raise ValueError("Incomplete actual Maven lifecycle/realm identity")
@@ -361,6 +434,8 @@ def execute(work, mode):
             return raw
         record["versionBefore"] = actual_version()
         record["pomSHA256"]=sha(MAVEN_POM)
+        if mode=="verify" and (SUREFIRE_DIRECTORY.is_symlink() or (SUREFIRE_DIRECTORY.exists() and list(SUREFIRE_DIRECTORY.glob("TEST-*.xml")))):
+            raise ValueError("Actual new verify cannot reuse pre-existing Surefire XML reports")
         with TemporaryFile(mode="w+b",dir=work) as debug:
             result=subprocess.run(record["command"],env=environment,check=False,stdout=debug,stderr=subprocess.STDOUT)
             debug.flush();size=debug.tell();debug.seek(0)
@@ -387,6 +462,9 @@ def execute(work, mode):
                 raise ValueError("Missing actual Maven plugin realm library")
             physical[relative]=sha(artifact)
         record["actualPluginRealmJars"]=physical
+        if mode=="verify":
+            record["surefireEvidence"]=actual_surefire_summary(SUREFIRE_DIRECTORY)
+            print("Actual Surefire",record["surefireEvidence"]["totals"],"suites",len(record["surefireEvidence"]["reports"]),flush=True)
         if sha(MAVEN_POM)!=record["pomSHA256"]:raise ValueError("Maven project POM changed during actual execution")
         print("Actual Maven",mode,"passed; measured plugin realms",len(record["actualPluginRealms"]),"physical JARs",len(physical),flush=True)
         record["versionAfter"]=actual_version()

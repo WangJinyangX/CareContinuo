@@ -841,6 +841,37 @@ class ActualMavenLauncherTests(unittest.TestCase):
             with self.assertRaises(ValueError):verify_realm_receipt(dict(receipt,actualPluginRealms=obsolete,actualPluginRealmJars=old_physical),"resolve",old_records)
 
 
+    def test_current_actual_surefire_xml_identity_counts_and_private_fields(self):
+        from maven_tool import actual_surefire_summary, validate_surefire_summary, SUREFIRE_BASELINE, surefire_report_set_digest
+        from seal_evidence import projection
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);reports=root/"surefire-reports";reports.mkdir()
+            def write(name,number,body=None,**counts):
+                path=reports/("TEST-"+name+".xml")
+                body=body if body is not None else "".join(f'<testcase name="test{i}"/>' for i in range(number))
+                data=(f'<testsuite name="{name}" tests="{number}" failures="{counts.get("failures",0)}" errors="0" skipped="{counts.get("skipped",0)}">'
+                      '<properties><property name="private" value="SECRET_FIXTURE_NEVER_SHARE"/></properties>'+body+'</testsuite>')
+                path.write_text(data,encoding="utf8");return path
+            files={name:write(name,n) for name,n in SUREFIRE_BASELINE.items()}
+            value=actual_surefire_summary(reports)
+            self.assertEqual(value["totals"],{"tests":17,"failures":0,"errors":0,"skipped":0})
+            self.assertEqual(len(value["reports"]),6)
+            for row in value["reports"]:self.assertEqual(row["sha256"],hashlib.sha256(files[row["suite"]].read_bytes()).hexdigest())
+            self.assertNotIn("SECRET_FIXTURE",json.dumps(value))
+            receipt=root/"maven-ci-tool.json";receipt.write_text(json.dumps({"version":"3.10.3","mode":"verify","status":"complete","commandExit":0,"surefireEvidence":value}),encoding="utf8")
+            public=projection(root)["currentMavenTests"];self.assertEqual(public["totals"]["tests"],17);self.assertEqual(public["suites"],6)
+            self.assertNotIn("SECRET_FIXTURE",json.dumps(public));self.assertNotIn("app.carecontinuo",json.dumps(public))
+            bad=copy.deepcopy(value);bad["reports"].pop();bad["reportSetSHA256"]=surefire_report_set_digest(bad["reports"])
+            with self.assertRaises(ValueError):validate_surefire_summary(bad)
+            chosen=next(iter(files));n=SUREFIRE_BASELINE[chosen]
+            for body,kw in (("<testcase/>",{}),("<testcase><skipped/></testcase>"+"<testcase/>"*(n-1),{"skipped":1}),("<testcase><flakyFailure/></testcase>"+"<testcase/>"*(n-1),{})):
+                write(chosen,n,body=body,**kw)
+                with self.assertRaises(ValueError):actual_surefire_summary(reports)
+            write(chosen,n);files[chosen].write_text('<testsuite',encoding="utf8")
+            with self.assertRaises(ValueError):actual_surefire_summary(reports)
+            write(chosen,n);files[chosen].unlink()
+            with self.assertRaises(ValueError):actual_surefire_summary(reports)
+
     def test_partial_maven_tool_evidence_cannot_claim_build_pass(self):
         from seal_evidence import append_maven_ci_report, projection, inventory
         with TemporaryDirectory() as tmp:

@@ -76,6 +76,14 @@ def projection(source):
         data=json.loads(maven.read_bytes())
         result["mavenLauncher"]={"version":safe(data.get("version")),"mode":safe(data.get("mode")),
             "status":safe(data.get("status")),"exit":data.get("commandExit") if type(data.get("commandExit")) is int else None}
+        if data.get("mode")=="verify" and "surefireEvidence" in data:
+            from maven_tool import validate_surefire_summary
+            try:
+                test=validate_surefire_summary(data["surefireEvidence"])
+                result["currentMavenTests"]={"status":"measured" if data.get("status")=="complete" and data.get("commandExit")==0 else "partial",
+                    "suites":len(test["reports"]),"totals":{key:test["totals"][key] for key in ("tests","failures","errors","skipped")},
+                    "reportSetSHA256":test["reportSetSHA256"]}
+            except (ValueError,TypeError,KeyError):result["currentMavenTests"]={"status":"incomplete"}
         if not build.exists():result["scope"]="Only partial pre-build host/tool evidence; no actual build-stage or advisory-pass claim."
     if build.exists():
         d=json.loads(build.read_bytes())

@@ -29,7 +29,8 @@ from node_tool import prove as prove_host_node, archive_identity as host_node_ar
 from maven_tool import (SPEC as MAVEN_SPEC, archive_identity as maven_archive_identity,
                         wrapper_home as maven_wrapper_home, launcher_jars as physical_maven_jars,
                         launcher_and_notices as actual_maven_legal, checked_version as verified_maven_version,
-                        coordinate_set as maven_tool_coordinates, verify_realm_receipt as verify_maven_realms)
+                        coordinate_set as maven_tool_coordinates, verify_realm_receipt as verify_maven_realms,
+                        actual_surefire_summary, SUREFIRE_DIRECTORY)
 
 RECIPES = {"api": "deploy/docker/api.Dockerfile", "agent": "agent/Dockerfile",
            "postgres": "deploy/docker/postgres/Dockerfile", "web": "web/Dockerfile"}
@@ -513,6 +514,8 @@ def build(directory, compose, project):
         home=maven_wrapper_home((maven_work/"wrapper-home").resolve(),spec)
         mode="resolve" if project.endswith("preprod-ci") else "verify"
         spec,expected_jars,coords=actual_maven_launcher(maven,home,(maven_work/"repository").resolve(),mode)
+        if mode=="verify" and actual_surefire_summary(SUREFIRE_DIRECTORY)!=maven.get("surefireEvidence"):
+            raise ValueError("Hosted actual Surefire reports differ from current Maven execution receipt")
         verified_maven_version(evidence["ciToolVersions"]["maven"],home,spec)
         physical=physical_maven_jars(home,spec)
         archive=maven_archive_identity(maven_work/("apache-maven-"+spec["version"]+"-bin.zip"),spec)
