@@ -1,0 +1,18 @@
+{
+  "scope": "Official Node core advisories; not a replacement for individual external dependency/OS scans",
+  "version": "24.24.0",
+  "latestSecurityRelease": "v24.24.0",
+  "coreFeedSha256": "f828e1488a638b970e88cc3e9993d34a8fb1fc02bd5e160b8ced2df99016d217",
+  "semverVersion": "7.8.6",
+  "semverArtifactIntegrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+  "semverArtifactSha256": "c6584c324e8b1e5d0403c6c16ee2b25dd61567c13f0449a58820350c21cd71bf",
+  "semverLicenseSha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b",
+  "semverOsvRawSha256": "a0460b2895f6918d679db4ec8ceaa94dc85b501d9060c02839d05e919aac5e31",
+  "records": 204,
+  "invalidRecords": [],
+  "affected": [],
+  "complete": true,
+  "fullEvaluationSha256": "2bf3cdedac012ea4f5962fd207e7004b263c60c87ef4a8468a214e5494fcecd0",
+  "coreFeed": "https://raw.githubusercontent.com/nodejs/security-wg/main/vuln/core/index.json",
+  "releaseIndex": "https://nodejs.org/download/release/index.json"
+}

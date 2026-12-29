@@ -17,7 +17,7 @@ from build_inputs import (RECIPES, archive_identity, bind_archive, build_recipe,
                           go_packages, maven_inventory, npm_subset, tar_inventory, verify_image_reports, verify_saved_layers, osv_query, syft_tool_coordinates, SYFT_RAW_FILES)
 from npm_evidence import reconcile, permits
 from base_resolution import disposition, stable_go_floor
-from node_tool import parse_dpkg_owners
+from node_tool import parse_dpkg_owners, verify_support
 
 
 module_spec=importlib.util.spec_from_file_location("install_npm_locked",Path(__file__).resolve().parents[2]/"web"/"install-npm-locked.py")
@@ -94,6 +94,11 @@ class StageEvidenceTests(unittest.TestCase):
         self.assertEqual(set(config["target"]),set(RECIPES))
         for row in rows.values():
             self.assertEqual(len(row["stages"]),1)
+
+    def test_changed_official_node_core_feed_requires_new_assessment(self):
+        with TemporaryDirectory() as tmp:
+            d=Path(tmp);(d/"core-feed.json").write_text("{}",encoding="utf8");(d/"release-index.json").write_text("[]",encoding="utf8")
+            with self.assertRaises(ValueError):verify_support(d)
 
     def test_dpkg_diversion_is_not_an_installed_package_owner(self):
         rows=["diversion by libc6 from: /lib64/ld-linux-x86-64.so.2","diversion by libc6 to: /lib64/ld-linux-x86-64.so.2.usr-is-merged","libc6:amd64: /usr/lib/x86_64-linux-gnu/ld-linux-x86-64.so.2"]

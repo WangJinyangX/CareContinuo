@@ -25,7 +25,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'web'))
 from npm_evidence import reconcile as npm_reconcile, graph_plan as npm_graph_plan
 from base_resolution import disposition as base_disposition, stable_go_floor
 import urllib.request
-from node_tool import prove as prove_host_node, archive_identity as host_node_archive_identity, MANIFEST_SHA as NODE_MANIFEST_SHA
+from node_tool import prove as prove_host_node, archive_identity as host_node_archive_identity, MANIFEST_SHA as NODE_MANIFEST_SHA, verify_support as verify_node_support
 
 RECIPES = {"api": "deploy/docker/api.Dockerfile", "agent": "agent/Dockerfile",
            "postgres": "deploy/docker/postgres/Dockerfile", "web": "web/Dockerfile"}
@@ -432,11 +432,13 @@ def build(directory, compose, project):
         node_record=json.loads((node_tool/"node-tool.json").read_bytes())
         proof=prove_host_node(node_tool/"tool")
         if (proof!=node_record["actual"] or host_node_archive_identity(node_tool/node_record["fullArchive"]["filename"])!=node_record["fullArchive"] or
-            digest(node_tool/"SHASUMS256.txt")!=NODE_MANIFEST_SHA or node_record.get("originalNpmFilesNotInstalled")!=1927):
+            digest(node_tool/"SHASUMS256.txt")!=NODE_MANIFEST_SHA or node_record.get("originalNpmFilesNotInstalled")!=1927 or verify_node_support(node_tool)!=node_record.get("support")):
             raise ValueError("Hosted official Node executable, manifest, ABI or mapped dependencies differ")
         (directory/"node-ci-tool.json").write_bytes((node_tool/"node-tool.json").read_bytes())
         (directory/"node-ci-SHASUMS256.txt").write_bytes((node_tool/"SHASUMS256.txt").read_bytes())
-        evidence["ciNodeInputs"]={name:digest(directory/name) for name in ("node-ci-tool.json","node-ci-SHASUMS256.txt")}
+        (directory/"node-ci-core-feed.json").write_bytes((node_tool/"core-feed.json").read_bytes())
+        (directory/"node-ci-release-index.json").write_bytes((node_tool/"release-index.json").read_bytes())
+        evidence["ciNodeInputs"]={name:digest(directory/name) for name in ("node-ci-tool.json","node-ci-SHASUMS256.txt","node-ci-core-feed.json","node-ci-release-index.json")}
         for original,name in (("care-web-npm-actual.json","web-ci-resolved-inputs.json"),
                               ("care-web-npm-platform.json","web-ci-npm-platform.json")):
             (directory/name).write_bytes((temp/original).read_bytes())
@@ -856,6 +858,21 @@ def resolved_dependencies(directory, reports, preprod):
     # Only the single-purpose CI runner's dependency repository is in scope;
     # never enumerate a user's global Maven cache in a local acceptance run.
     if os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY")=="WangJinyangX/CareContinuo":
+        node_receipt=json.loads((directory/"node-ci-tool.json").read_bytes())
+        node_proof=json.loads((directory/"build-inputs.json").read_bytes())["ciNodeInputs"]
+        if {name:digest(directory/name) for name in node_proof}!=node_proof or node_receipt["support"]["coreFeedSha256"]!=digest(directory/"node-ci-core-feed.json") or node_receipt["support"]["officialReleaseIndexSha256"]!=digest(directory/"node-ci-release-index.json"):
+            raise ValueError("Actual selected host Node release/core-source evidence differs")
+        host=node_receipt["actual"];distro=host["distribution"]
+        actual_libraries={(p["source"],p["sourceVersion"]) for row in host["dynamicLibraries"] for p in row.get("installedPackages",[])}
+        if distro["id"]!="ubuntu" or not actual_libraries:raise ValueError("Missing actual Node host mapped library source identities")
+        queries["node-host-os"]=dependency_queries("Ubuntu:"+distro["version"]+":LTS",actual_libraries)
+        # Official Node core advisory evidence covers the exact publisher
+        # release. Separately measure embedded JS packages with known npm
+        # coordinate names declared by the actual executable at runtime.
+        runtime=host["runtime"]["versions"]
+        names={"acorn":"acorn","acorn_import_attributes":"acorn-import-attributes","amaro":"amaro","cjs_module_lexer":"cjs-module-lexer","undici":"undici"}
+        if not {"acorn","undici","cjs_module_lexer"}<=set(runtime):raise ValueError("Expected actual Node embedded JavaScript versions missing")
+        queries["node-embedded-npm"]=dependency_queries("npm",[(package,runtime[key]) for key,package in names.items() if key in runtime])
         ci_npm=checked_npm(directory/"web-ci-resolved-inputs.json",directory/"web-ci-npm-platform.json",
                            lock,"glibc",reports,"npm-ci")
         if ci_npm["declaredLockPackages"]!=npm["declaredLockPackages"]:
