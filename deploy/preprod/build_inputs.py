@@ -53,6 +53,34 @@ SYFT_APK_FIXTURE_PURLS={
     ("libssl1.1","1.1.1k-r0"):"pkg:apk/alpine/libssl1.1@1.1.1k-r0?arch=x86_64&distro=alpine-3.10.9",
     ("ssl_client","1.30.1-r5"):"pkg:apk/alpine/ssl_client@1.30.1-r5?arch=x86_64&distro=alpine-3.10.9&upstream=busybox",
 }
+# Exact public metadata fixture bytes from the same upstream module ZIP.
+# These are attribution evidence, NOT a vulnerability exception list.
+SYFT_CATALOG_FIXTURE_FILES={
+    'cmd/syft/internal/test/integration/testdata/image-pkg-coverage/pkgs/ruby/specifications/bundler.gemspec':(3823,'1f17a3d2e4d9792a78348176650429f5be492d23535cd97ae4ef76294f0fee8c'),
+    'cmd/syft/internal/test/integration/testdata/yarn-lock/node_modules/merge-objects/package.json':(547,'9caf9f5cb7bad86b6352153ef3202de0a7ec58f637a06d74f050f505d5cd7991'),
+    'syft/format/spdxjson/testdata/spdx/file-root-without-supplier.spdx.json':(1039,'ee097cdb4db8b958df816ea760aafec855c1635fe86636358fe48575bc1bff14'),
+    'syft/pkg/cataloger/bitnami/testdata/tag-value/opt/bitnami/redis/.spdx-apache.spdx':(760,'e26de2d24e67bb3ac1f089c7a22437d9908b75c545272edb2ae9cb99d291c889'),
+    'syft/pkg/cataloger/dotnet/testdata/packages.lock.json':(3416,'f3a3409ab0f261b0fdabce4b34b0dc2e6aa9d57a23d5cd4b8b6d66027fb563f9'),
+    'syft/pkg/cataloger/internal/dotnet/pe/testdata/net8-app-single-file.deps.json':(55366,'bc1c7a74f50e6c54791590bc8d7c540652fd194c7a2673eb9c861ecbab9579c1'),
+    'syft/pkg/cataloger/javascript/testdata/pkg-lock/node_modules/@actions/core/package.json':(975,'660aa786f1e82d8dc0f339302eb3476a9a5229bf5f79e020ba2ed84432a55a0e'),
+    'syft/pkg/cataloger/python/testdata/site-packages/license/with-license-file-declared.dist-info/METADATA':(2038,'6908dc64221d00d4294c98c9fae2cacd2de295baed764323c461c8d36ad305f3'),
+    'syft/pkg/cataloger/python/testdata/site-packages/license/without-license-file-declared.dist-info/METADATA':(2013,'a782b8cb6b25847b9f8b701293ec8b9f71b8e72301209a4867fbd3878147a33b'),
+    'syft/pkg/cataloger/python/testdata/site-packages/partial.dist-info/METADATA':(1832,'f2f7f141a38f2fc7164b9d535e8bbc2d036c9d639196300800bc15b5c5bf11e7'),
+    'syft/pkg/cataloger/python/testdata/site-packages/test/test.egg-info':(5887,'ee4995d2baa2c2106e2a9e3389361025c1146598ecd6a068a2de162f708e496e'),
+    'syft/pkg/cataloger/python/testdata/site-packages/uppercase/egg-name/EGG-INFO/PKG-INFO':(5887,'ee4995d2baa2c2106e2a9e3389361025c1146598ecd6a068a2de162f708e496e'),
+    'syft/pkg/cataloger/rust/testdata/path-deps/Cargo.lock':(431,'3a6cccd02545e571751128195120259712435fcb41ad366e8fecdefc9068d45f'),
+ }
+SYFT_REQUESTS_FIXTURE="syft/format/spdxjson/testdata/spdx/file-root-without-supplier.spdx.json"
+SYFT_REQUESTS_PURL="pkg:pypi/requests@2.31.0"
+
+
+def syft_build_subject(obj):
+    return bool(re.fullmatch(r"carecontinuo-[a-z0-9-]+-evidence-syft-build:local",obj.get("ref", "")))
+
+
+def syft_catalog_expected():
+    return {root+relative:identity for root in SYFT_APK_FIXTURE_ROOTS for relative,identity in SYFT_CATALOG_FIXTURE_FILES.items()}
+
 SYFT_RAW_FILES=("official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json","patched-go-mod.json","LICENSE",
                 "module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt",
                 "module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt",
@@ -221,8 +249,11 @@ def verify_saved_layers(path,obj):
     Apply OCI whiteouts to previous layers before current-layer additions.
     This only examines selected paths; it never extracts the image filesystem.
     """
-    markers=set();pip_markers=set();packed=[];apk_database=None;fixture_files={}
+    markers=set();pip_markers=set();packed=[];apk_database=None;fixture_files={};catalog_files={}
     fixture_expected={root+relative:sha for root in SYFT_APK_FIXTURE_ROOTS for relative,sha in SYFT_APK_FIXTURE_FILES.items()}
+    catalog_expected=syft_catalog_expected() if syft_build_subject(obj) else {}
+    catalog_ancestors={"/".join(PurePosixPath(name).parts[:i]) for name in catalog_expected
+                       for i in range(1,len(PurePosixPath(name).parts))}
     def is_pip(name):
         return bool(re.search(r"(?:^|/)site-packages/(?:pip(?:/|-[^/]+\.dist-info/))",name) or re.search(r"(?:^|/)bin/pip(?:\d+(?:\.\d+)?)?$",name) or re.search(r"(?:^|/)ensurepip/_bundled/pip-[^/]+\.whl$",name))
     def under(name,path):return not path or name==path or name.startswith(path+"/")
@@ -242,7 +273,7 @@ def verify_saved_layers(path,obj):
                 raw.seek(0);magic=raw.read(4);raw.seek(0)
                 if magic==b"\x28\xb5\x2f\xfd":raise ValueError("Unsupported zstd layer; exact decoding required")
                 data=gzip.GzipFile(fileobj=raw) if magic.startswith(b"\x1f\x8b") else raw
-                reader=DigestReader(data);deletions=[];added_os=set();added_pip=set();new_db=None;db_added=False;new_fixtures={}
+                reader=DigestReader(data);deletions=[];added_os=set();added_pip=set();new_db=None;db_added=False;new_fixtures={};new_catalog={}
                 with tarfile.open(fileobj=reader,mode="r|") as layer:
                     for item in layer:
                         parts=PurePosixPath(item.name).parts
@@ -262,6 +293,16 @@ def verify_saved_layers(path,obj):
                                 raise ValueError("Unexpected duplicate/nonregular upstream Syft fixture descriptor")
                             content=layer.extractfile(item).read()
                             new_fixtures[name]={"sha256":hashlib.sha256(content).hexdigest(),"bytes":len(content),"diffID":expected,"packedLayerDigest":compressed}
+                        if name in catalog_ancestors and not item.isdir():
+                            raise ValueError("Non-directory ancestor of upstream Syft catalog fixture")
+                        if name in catalog_expected:
+                            size,sha=catalog_expected[name]
+                            if name in new_catalog or not item.isfile() or item.size!=size:
+                                raise ValueError("Unexpected duplicate/nonregular/size of catalog fixture")
+                            content=layer.extractfile(item).read()
+                            actual=hashlib.sha256(content).hexdigest()
+                            if actual!=sha:raise ValueError("Upstream Syft catalog fixture bytes differ")
+                            new_catalog[name]={"sha256":actual,"bytes":len(content),"diffID":expected,"packedLayerDigest":compressed}
                         if is_pip(name):
                             if item.isfile() or item.issym() or item.islnk():added_pip.add(name)
                             elif not item.isdir():deletions.append(name)
@@ -274,6 +315,8 @@ def verify_saved_layers(path,obj):
                 if db_added:apk_database=new_db
                 fixture_files={name:proof for name,proof in fixture_files.items() if not any(under(name,d) for d in deletions)}
                 fixture_files.update(new_fixtures)
+                catalog_files={name:proof for name,proof in catalog_files.items() if not any(under(name,d) for d in deletions)}
+                catalog_files.update(new_catalog)
                 packed.append(compressed)
     result={"verifiedDiffIDs":obj["layers"],"packedLayerDigests":packed,"osMarkers":sorted(markers),"pipMarkers":sorted(pip_markers)}
     if apk_database is not None:
@@ -285,6 +328,9 @@ def verify_saved_layers(path,obj):
         if len(pairs)!=len({p[0] for p in pairs}):raise ValueError("Duplicate Alpine installed package identity")
         result["apkDatabase"]={"sha256":hashlib.sha256(apk_database).hexdigest(),"packages":sorted(pairs)}
     if fixture_files:result["syftHistoricalSbomFixtureFiles"]=fixture_files
+    if catalog_expected:
+        if catalog_files.keys()!=catalog_expected.keys():raise ValueError("Missing actual upstream Syft catalog fixture")
+        result["syftHistoricalCatalogFixtureFiles"]=catalog_files
     return result
 
 
@@ -647,6 +693,58 @@ def finding_counts(data):
             counts[finding["Severity"].upper()]+=1
     return counts
 
+def syft_catalog_evidence(report,obj):
+    """Bind exact raw finding identities to physical source descriptors only.
+
+    A finding without an attributable file path remains explicitly unresolved;
+    a shared layer and matching catalog text cannot establish reporter UID ownership.
+    Nothing here changes findings, risk disposition, or the release gate.
+    """
+    expected=syft_catalog_expected(); archive=obj.get("archiveCoverage",{})
+    actual=archive.get("syftHistoricalCatalogFixtureFiles",{})
+    layers=archive.get("verifiedDiffIDs",[]);packed=archive.get("packedLayerDigests",[])
+    if layers!=obj["layers"] or len(layers)!=len(packed) or actual.keys()!=expected.keys():
+        raise ValueError("Missing actual Syft catalog layer identity")
+    layer_pairs=set(zip(layers,packed,strict=True))
+    for path,(size,sha) in expected.items():
+        row=actual[path]
+        if row.get("sha256")!=sha or row.get("bytes")!=size or (row.get("diffID"),row.get("packedLayerDigest")) not in layer_pairs:
+            raise ValueError("Unbound actual Syft catalog fixture")
+    bound=[];unknown=[];unattributed=[]
+    requests_paths={root+SYFT_REQUESTS_FIXTURE for root in SYFT_APK_FIXTURE_ROOTS}
+    for row in report["Results"]:
+        packages=row.get("Packages",[])
+        for finding in row.get("Vulnerabilities") or []:
+            identifier=finding.get("PkgIdentifier",{});uid=identifier.get("UID"); purl=identifier.get("PURL")
+            explicit=finding.get("PkgPath");target=row.get("Target"); path=explicit or target
+            relevant=path in expected or any((path or "").startswith(root) for root in SYFT_APK_FIXTURE_ROOTS)
+            request_candidate=purl==SYFT_REQUESTS_PURL and not explicit and path not in expected
+            if not relevant and not request_candidate:continue
+            base={"findingId":finding.get("VulnerabilityID"),"uid":uid,"purl":purl,
+                  "package":finding.get("PkgName"),"version":finding.get("InstalledVersion"),
+                  "type":row.get("Type"),"target":target,"reportedPath":explicit,"layer":finding.get("Layer",{})}
+            matches=[p for p in packages if uid and p.get("Identifier",{}).get("UID")==uid]
+            if len(matches)!=1 or not purl or not base["findingId"]:
+                unattributed.append({**base,"reason":"missing or ambiguous raw package UID/PURL"});continue
+            pkg=matches[0]
+            if (pkg.get("Identifier",{}).get("PURL")!=purl or pkg.get("Name")!=base["package"] or
+                    pkg.get("Version")!=base["version"] or pkg.get("Layer",{})!=base["layer"]):
+                unattributed.append({**base,"reason":"raw package coordinate/layer mismatch"});continue
+            pair=(base["layer"].get("DiffID"),base["layer"].get("Digest"))
+            if request_candidate:
+                matching_paths=sorted(p for p in requests_paths if (actual[p]["diffID"],actual[p]["packedLayerDigest"])==pair)
+                unknown.append({**base,"possibleDescriptorPaths":matching_paths,"packageReportedPath":pkg.get("FilePath"),
+                                "reason":"report lacks attributable source path; UID ownership unknown"});continue
+            if path not in actual or (actual[path]["diffID"],actual[path]["packedLayerDigest"])!=pair or (
+                    explicit and pkg.get("FilePath")!=explicit) or (not explicit and pkg.get("FilePath") not in (None,"",path)):
+                unattributed.append({**base,"reason":"source path/actual layer attribution differs"});continue
+            bound.append({**base,"physicalPath":path,"pathEvidence":"package-and-finding" if explicit else "report-target",
+                          **actual[path],"disposition":"not decided; independent applicability review required"})
+    return {"scope":"Original findings retained; physical descriptor identity only, no applicability clearance",
+            "physicallyBound":bound,"requestDescriptorsWithoutPath":unknown,"unattributed":unattributed,
+            "completeAttribution":not (unknown or unattributed)}
+
+
 def verify_image_reports(report,sbom,obj):
     """The fields follow Trivy's JSON and CycloneDX report schema."""
     metadata=report.get("Metadata",{})
@@ -714,6 +812,7 @@ def verify_image_reports(report,sbom,obj):
             coverage.update({"osPackages":len(actual),"reportedOSPackageDescriptors":len(reported),
                              "foreignHistoricalSbomDescriptors":foreign,
                              "findingScope":"All original report findings retained; root installed coverage separated only"})
+    if syft_build_subject(obj):coverage["historicalCatalogEvidence"]=syft_catalog_evidence(report,obj)
     return coverage
 
 def scan_image(folder, obj, scanner, cache):

@@ -460,12 +460,15 @@ class StageEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):verify_image_reports(wrong,sbom,obj)
 
     def test_verified_syft_foreign_sbom_descriptors_do_not_become_root_packages_or_erase_findings(self):
-        from build_inputs import SYFT_APK_FIXTURE_FILES, SYFT_APK_FIXTURE_ROOTS, SYFT_APK_FIXTURE_PURLS, finding_counts
+        from build_inputs import SYFT_APK_FIXTURE_FILES, SYFT_APK_FIXTURE_ROOTS, SYFT_APK_FIXTURE_PURLS, finding_counts, syft_catalog_expected
         config="sha256:"+"a"*64;layer="sha256:"+"b"*64;packed="sha256:"+"c"*64
         files={root+rel:{"sha256":sha,"bytes":100,"diffID":layer,"packedLayerDigest":packed}
                for root in SYFT_APK_FIXTURE_ROOTS for rel,sha in SYFT_APK_FIXTURE_FILES.items()}
         subject={"configDigest":config,"layers":[layer],"ref":"carecontinuo-ci-evidence-syft-build:local",
-                 "archiveCoverage":{"apkDatabase":{"packages":[["busybox","1.37.0-r35"]]},"syftHistoricalSbomFixtureFiles":files}}
+                 "archiveCoverage":{"apkDatabase":{"packages":[["busybox","1.37.0-r35"]]},"syftHistoricalSbomFixtureFiles":files,
+                                    "verifiedDiffIDs":[layer],"packedLayerDigests":[packed],
+                                    "syftHistoricalCatalogFixtureFiles":{p:{"bytes":size,"sha256":sha,"diffID":layer,"packedLayerDigest":packed}
+                                                                         for p,(size,sha) in syft_catalog_expected().items()}}}
         packages=[{"Name":"busybox","Version":"1.37.0-r35"}]
         components=[{"name":"busybox","version":"1.37.0-r35"}]
         findings=[]
@@ -606,6 +609,69 @@ class StageEvidenceTests(unittest.TestCase):
             self.assertEqual(bound["apkDatabase"],{"sha256":hashlib.sha256(updated).hexdigest(),"packages":[["new","2-r1"]]})
             self.assertEqual(bound["pipMarkers"],[])
             self.assertIn(db,bound["osMarkers"])
+
+    def test_catalog_fixture_actual_layer_regular_bytes_and_whiteout(self):
+        # Synthetic archives, not official fixture bytes or real candidates.
+        def layer(entries):
+            out=io.BytesIO()
+            with tarfile.open(fileobj=out,mode="w:") as tar:
+                for name,content in entries:
+                    m=tarfile.TarInfo(name)
+                    if content is None:m.type=tarfile.SYMTYPE;m.linkname="other";tar.addfile(m)
+                    else:m.size=len(content);tar.addfile(m,io.BytesIO(content))
+            return out.getvalue()
+        def archive(tmp,raw):
+            cfg=json.dumps({"rootfs":{"diff_ids":["sha256:"+hashlib.sha256(x).hexdigest() for x in raw]}}).encode()
+            packed=[gzip.compress(x,mtime=0) for x in raw];names=["blobs/sha256/"+hashlib.sha256(x).hexdigest() for x in packed]
+            path=Path(tmp)/"image.tar"
+            with tarfile.open(path,"w:") as tar:
+                content={"manifest.json":json.dumps([{"Config":"config.json","Layers":names}]).encode(),"config.json":cfg,**dict(zip(names,packed))}
+                for name,data in content.items():
+                    m=tarfile.TarInfo(name);m.size=len(data);tar.addfile(m,io.BytesIO(data))
+            return path,{"configDigest":"sha256:"+hashlib.sha256(cfg).hexdigest(),"layers":json.loads(cfg)["rootfs"]["diff_ids"],
+                         "ref":"carecontinuo-ci-evidence-syft-build:local"}
+        name="work/source/synthetic/metadata.json"; data=b"exact source metadata";sha=hashlib.sha256(data).hexdigest()
+        with TemporaryDirectory() as tmp,patch("build_inputs.syft_catalog_expected",return_value={name:(len(data),sha)}):
+            path,obj=archive(tmp,[layer([(name,data)])]);got=verify_saved_layers(path,obj)
+            self.assertEqual(got["syftHistoricalCatalogFixtureFiles"][name],{"bytes":len(data),"sha256":sha,
+                "diffID":obj["layers"][0],"packedLayerDigest":got["packedLayerDigests"][0]})
+            for raw in ([layer([(name,b"x"*len(data))])],[layer([(name,None)])],
+                        [layer([(name,data),(name,data)])],[layer([(name,data)]),layer([("work/source/synthetic/.wh.metadata.json",b"")])],
+                        [layer([(name,data)]),layer([("work/source/synthetic",None)])]):
+                with self.subTest(raw=hashlib.sha256(raw[0]).hexdigest()):
+                    path,obj=archive(tmp,raw)
+                    with self.assertRaises(ValueError):verify_saved_layers(path,obj)
+
+    def test_catalog_finding_layer_and_uid_never_clears_unknown(self):
+        from build_inputs import syft_catalog_expected, syft_catalog_evidence, SYFT_REQUESTS_FIXTURE, SYFT_REQUESTS_PURL
+        diff="sha256:"+"a"*64;packed="sha256:"+"b"*64;expected=syft_catalog_expected()
+        obj={"layers":[diff],"archiveCoverage":{"verifiedDiffIDs":[diff],"packedLayerDigests":[packed],
+              "syftHistoricalCatalogFixtureFiles":{p:{"bytes":size,"sha256":sha,"diffID":diff,"packedLayerDigest":packed}
+                                                   for p,(size,sha) in expected.items()}}}
+        path=next(p for p in expected if not p.endswith(SYFT_REQUESTS_FIXTURE))
+        layer={"DiffID":diff,"Digest":packed}
+        def row(name,version,purl,uid,explicit,target):
+            ident={"UID":uid,"PURL":purl};pkg={"Name":name,"Version":version,"Identifier":ident,"Layer":layer}
+            finding={"PkgName":name,"InstalledVersion":version,"PkgIdentifier":ident,"Layer":layer,"Severity":"HIGH","VulnerabilityID":"synthetic"}
+            if explicit:pkg["FilePath"]=explicit;finding["PkgPath"]=explicit
+            return {"Target":target,"Class":"lang-pkgs","Type":"synthetic","Packages":[pkg],"Vulnerabilities":[finding]}
+        report={"Results":[row("demo","1","pkg:npm/demo@1","one",path,"Node.js"),
+                           row("demo","1","pkg:npm/demo@1","two",None,path),
+                           row("requests","2.31.0",SYFT_REQUESTS_PURL,"three",None,"Python")]}
+        got=syft_catalog_evidence(report,obj)
+        self.assertEqual([v["pathEvidence"] for v in got["physicallyBound"]],["package-and-finding","report-target"])
+        self.assertFalse(got["completeAttribution"]);self.assertEqual(len(got["requestDescriptorsWithoutPath"][0]["possibleDescriptorPaths"]),2)
+        self.assertEqual(finding_counts(report)["HIGH"],3)
+        for change in ("uid","path","layer","coordinate"):
+            r=copy.deepcopy(report);p=r["Results"][0]["Packages"][0];v=r["Results"][0]["Vulnerabilities"][0]
+            if change=="uid":p["Identifier"]={**p["Identifier"],"UID":"wrong"}
+            if change=="path":p["FilePath"]="unbound"
+            if change=="layer":v["Layer"]={"Digest":"unknown","DiffID":diff}
+            if change=="coordinate":p["Version"]="wrong"
+            self.assertEqual(len(syft_catalog_evidence(r,obj)["unattributed"]),1)
+            self.assertEqual(finding_counts(r)["HIGH"],3)
+        bad=copy.deepcopy(obj);bad["archiveCoverage"]["syftHistoricalCatalogFixtureFiles"].pop(path)
+        with self.assertRaises(ValueError):syft_catalog_evidence(report,bad)
 
     def test_os_absence_requires_actual_exact_layer_proof(self):
         obj={"configDigest":"sha256:"+"a"*64,"layers":["one","two"]}
