@@ -26,12 +26,33 @@ from npm_evidence import reconcile as npm_reconcile, graph_plan as npm_graph_pla
 from base_resolution import disposition as base_disposition, stable_go_floor
 import urllib.request
 from node_tool import prove as prove_host_node, archive_identity as host_node_archive_identity, MANIFEST_SHA as NODE_MANIFEST_SHA, verify_support as verify_node_support
+from maven_tool import (SPEC as MAVEN_SPEC, archive_identity as maven_archive_identity,
+                        wrapper_home as maven_wrapper_home, launcher_jars as physical_maven_jars,
+                        launcher_and_notices as actual_maven_legal, checked_version as verified_maven_version,
+                        coordinate_set as maven_tool_coordinates, verify_realm_receipt as verify_maven_realms)
 
 RECIPES = {"api": "deploy/docker/api.Dockerfile", "agent": "agent/Dockerfile",
            "postgres": "deploy/docker/postgres/Dockerfile", "web": "web/Dockerfile"}
+# Upstream Syft 1.58.0 official module ZIP c3381446761f7b150bc2ed969f6d6cecd996b3eb82a6be77e6f3b37ac2a94c05.
+# Trivy 0.72 also inventories the upstream SBOM parser's frozen historical
+# descriptors as Alpine packages. Bind the descriptor *bytes* in both selected
+# stage source copies. This separates root-OS coverage only, never findings.
+SYFT_APK_FIXTURE_ROOTS=("work/mod/github.com/anchore/syft@v1.58.0/", "work/source/github.com/anchore/syft@v1.58.0/")
+SYFT_APK_FIXTURE_FILES={
+    "syft/format/spdxjson/testdata/spdx/alpine-3.10.syft.spdx.json":"e8629b5f446f094146f51816f286203302b62c1d387cde4125f9275d0f8ea81e",
+    "syft/format/spdxjson/testdata/spdx/alpine-3.10.vendor.spdx.json":"fcc7a7762194809709e2ee6ecba9af2d4420ca525a82690098f73ce6ce19478f",
+    "syft/format/spdxtagvalue/testdata/tag-value.spdx":"067f7e34f8d541bd344dd58b806e24b7fe910c912922f54ff5e4cd1ae740585d",
+}
+SYFT_APK_FIXTURE_PURLS={
+    ("busybox","1.30.1-r5"):"pkg:apk/alpine/busybox@1.30.1-r5?arch=x86_64&distro=alpine-3.10.9",
+    ("busybox","1.31.1-r19"):"pkg:apk/alpine/busybox@1.31.1-r19?arch=x86_64&distro=alpine-3.12.5&upstream=busybox",
+    ("libssl1.1","1.1.1k-r0"):"pkg:apk/alpine/libssl1.1@1.1.1k-r0?arch=x86_64&distro=alpine-3.10.9",
+    ("ssl_client","1.30.1-r5"):"pkg:apk/alpine/ssl_client@1.30.1-r5?arch=x86_64&distro=alpine-3.10.9&upstream=busybox",
+}
 SYFT_RAW_FILES=("official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json","patched-go-mod.json","LICENSE",
                 "module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt",
-                "module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt")
+                "module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt",
+                "actual-module-materials.txt","actual-module-materials-after-audit.txt","audit-module-materials.txt")
 PAYLOADS = {"api": ("build", "/app/target/carecontinuo-api.jar", "/app/carecontinuo.jar"),
             "agent": ("build", "/app/.venv", "/app/.venv"),
             "postgres": ("gosu", "/gosu", "/usr/local/bin/gosu"),
@@ -196,7 +217,8 @@ def verify_saved_layers(path,obj):
     Apply OCI whiteouts to previous layers before current-layer additions.
     This only examines selected paths; it never extracts the image filesystem.
     """
-    markers=set();pip_markers=set();packed=[];apk_database=None
+    markers=set();pip_markers=set();packed=[];apk_database=None;fixture_files={}
+    fixture_expected={root+relative:sha for root in SYFT_APK_FIXTURE_ROOTS for relative,sha in SYFT_APK_FIXTURE_FILES.items()}
     def is_pip(name):
         return bool(re.search(r"(?:^|/)site-packages/(?:pip(?:/|-[^/]+\.dist-info/))",name) or re.search(r"(?:^|/)bin/pip(?:\d+(?:\.\d+)?)?$",name) or re.search(r"(?:^|/)ensurepip/_bundled/pip-[^/]+\.whl$",name))
     def under(name,path):return not path or name==path or name.startswith(path+"/")
@@ -216,7 +238,7 @@ def verify_saved_layers(path,obj):
                 raw.seek(0);magic=raw.read(4);raw.seek(0)
                 if magic==b"\x28\xb5\x2f\xfd":raise ValueError("Unsupported zstd layer; exact decoding required")
                 data=gzip.GzipFile(fileobj=raw) if magic.startswith(b"\x1f\x8b") else raw
-                reader=DigestReader(data);deletions=[];added_os=set();added_pip=set();new_db=None;db_added=False
+                reader=DigestReader(data);deletions=[];added_os=set();added_pip=set();new_db=None;db_added=False;new_fixtures={}
                 with tarfile.open(fileobj=reader,mode="r|") as layer:
                     for item in layer:
                         parts=PurePosixPath(item.name).parts
@@ -231,6 +253,11 @@ def verify_saved_layers(path,obj):
                         if name=="lib/apk/db/installed":
                             if db_added or not item.isfile() or item.size>16*1024*1024:raise ValueError("Invalid or duplicate actual Alpine package database")
                             db_added=True;new_db=layer.extractfile(item).read()
+                        if name in fixture_expected:
+                            if name in new_fixtures or not item.isfile() or item.size>1024*1024:
+                                raise ValueError("Unexpected duplicate/nonregular upstream Syft fixture descriptor")
+                            content=layer.extractfile(item).read()
+                            new_fixtures[name]={"sha256":hashlib.sha256(content).hexdigest(),"bytes":len(content),"diffID":expected,"packedLayerDigest":compressed}
                         if is_pip(name):
                             if item.isfile() or item.issym() or item.islnk():added_pip.add(name)
                             elif not item.isdir():deletions.append(name)
@@ -241,6 +268,8 @@ def verify_saved_layers(path,obj):
                 pip_markers={x for x in pip_markers if not any(under(x,d) for d in deletions)}|added_pip
                 if any(under("lib/apk/db/installed",d) for d in deletions):apk_database=None
                 if db_added:apk_database=new_db
+                fixture_files={name:proof for name,proof in fixture_files.items() if not any(under(name,d) for d in deletions)}
+                fixture_files.update(new_fixtures)
                 packed.append(compressed)
     result={"verifiedDiffIDs":obj["layers"],"packedLayerDigests":packed,"osMarkers":sorted(markers),"pipMarkers":sorted(pip_markers)}
     if apk_database is not None:
@@ -251,6 +280,7 @@ def verify_saved_layers(path,obj):
             pairs.append([p[0],v[0]])
         if len(pairs)!=len({p[0] for p in pairs}):raise ValueError("Duplicate Alpine installed package identity")
         result["apkDatabase"]={"sha256":hashlib.sha256(apk_database).hexdigest(),"packages":sorted(pairs)}
+    if fixture_files:result["syftHistoricalSbomFixtureFiles"]=fixture_files
     return result
 
 
@@ -409,6 +439,13 @@ def extract_report(image_id, location, file):
     finally:
         run("docker", "rm", "-v", cid, stdout=subprocess.DEVNULL)
 
+def actual_maven_launcher(record, home, repository, mode):
+    spec=json.loads(MAVEN_SPEC.read_bytes())
+    coords=maven_tool_coordinates(record,spec,home=home,repository=repository,mode=mode)
+    actual={row["path"]:row["sha256"] for row in spec["jars"]}
+    return spec,actual,coords
+
+
 def build(directory, compose, project):
     directory.mkdir(parents=True, exist_ok=False)
     revision = output("git", "rev-parse", "HEAD")
@@ -418,6 +455,14 @@ def build(directory, compose, project):
                 "docker": output("docker","version","--format","{{.Server.Version}}"),
                 "buildx": output("docker","buildx","version"), "services": {k:v for k,v in rows.items() if k in RECIPES}, "tools": {"syft":rows["syft"]}, "bases": {}}
     if os.environ.get("GITHUB_ACTIONS")=="true":
+        wrapper_root=(Path(os.environ["RUNNER_TEMP"])/"care-maven-tool/wrapper-home").resolve()
+        active_wrapper_home=os.environ.get("MAVEN_USER_HOME")
+        active_repository=os.environ.get("CARE_MAVEN_REPOSITORY")
+        expected_repository=(Path(os.environ["RUNNER_TEMP"])/"care-maven-tool/repository").resolve()
+        if (not active_repository or Path(active_repository).resolve()!=expected_repository or
+                not active_wrapper_home or Path(active_wrapper_home).resolve()!=wrapper_root or
+                any(os.environ.get(name) for name in ("MVNW_REPOURL","MVNW_USERNAME","MVNW_PASSWORD"))):
+            raise ValueError("Hosted actual Maven wrapper is not the selected official private cache")
         tools={"java":["java","-version"],"node":["node","--version"],
                "python":["python3","--version"],"maven":["./mvnw","--version"]}
         evidence["ciToolVersions"]={name:run(*command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True).stdout.strip()
@@ -463,6 +508,18 @@ def build(directory, compose, project):
                               ("care-web-npm-platform.json","web-ci-npm-platform.json")):
             (directory/name).write_bytes((temp/original).read_bytes())
         evidence["ciNpmInputs"]={name:digest(directory/name) for name in ("web-ci-resolved-inputs.json","web-ci-npm-platform.json")}
+        maven_work=temp/"care-maven-tool";maven_record=maven_work/"maven-tool.json"
+        maven=json.loads(maven_record.read_bytes());spec=json.loads(MAVEN_SPEC.read_bytes())
+        home=maven_wrapper_home((maven_work/"wrapper-home").resolve(),spec)
+        mode="resolve" if project.endswith("preprod-ci") else "verify"
+        spec,expected_jars,coords=actual_maven_launcher(maven,home,(maven_work/"repository").resolve(),mode)
+        verified_maven_version(evidence["ciToolVersions"]["maven"],home,spec)
+        physical=physical_maven_jars(home,spec)
+        archive=maven_archive_identity(maven_work/("apache-maven-"+spec["version"]+"-bin.zip"),spec)
+        legal=actual_maven_legal(home,spec)
+        if physical!=expected_jars or archive!=maven["archive"] or legal!=maven["launcherAndNotices"]:raise ValueError("Hosted actual Maven launcher, legal files or original archive changed")
+        copy=directory/"maven-ci-tool.json";copy.write_bytes(maven_record.read_bytes())
+        evidence["ciMavenLauncher"]={"name":copy.name,"sha256":digest(copy),"archive":archive,"physicalJars":physical,"launcherAndNotices":legal}
         if not project.endswith("preprod-ci"):
             temp=Path(os.environ["RUNNER_TEMP"])
             for src,name in ((temp/"care-agent-wheel-tools/installer-inputs.json","python-ci-installer-inputs.json"),
@@ -506,6 +563,42 @@ def build(directory, compose, project):
         name = service + "-resolved-inputs" + Path(path).suffix
         extract_report(row["stages"][stage_name]["image"]["ref"],path,directory/name)
         row["resolvedInputs"] = {"name":name, "sha256":digest(directory/name)}
+        if service=="api":
+            raw=directory/"api-maven-tool.json"; spec=json.loads(MAVEN_SPEC.read_bytes())
+            home=maven_wrapper_home(Path("/app/build-inputs/maven-tool/wrapper-home"),spec)
+            extract_report(stage["ref"],"/app/build-inputs/maven-tool/maven-tool.json",raw)
+            maven=json.loads(raw.read_bytes())
+            spec,expected_jars,coords=actual_maven_launcher(maven,home,Path("/app/build-inputs/maven-tool/repository"),"package")
+            physical={}
+            for folder in ("boot","lib"):
+                actual=export_inventory(stage["ref"],str(home/folder))
+                for rel,item in actual.items():
+                    if item[0] not in ("file","directory"):raise ValueError("Unexpected linked Maven launcher stage input")
+                    if item[0]=="file" and rel.endswith(".jar"):
+                        physical[folder+"/"+rel]=item[2]
+            if physical!=expected_jars:raise ValueError("Actual same-stage Maven launcher JAR bytes differ")
+            with TemporaryDirectory(dir=directory) as tmp:
+                archive_name="apache-maven-"+spec["version"]+"-bin.zip"
+                archive=Path(tmp)/archive_name
+                extract_report(stage["ref"],"/app/build-inputs/maven-tool/"+archive_name,archive)
+                actual_archive=maven_archive_identity(archive,spec)
+            if actual_archive!=maven["archive"]:raise ValueError("Actual stage Maven publisher archive differs")
+            legal={}
+            with TemporaryDirectory(dir=directory) as tmp:
+                for i,name in enumerate(spec["launcherAndNotices"]):
+                    path=Path(tmp)/str(i);extract_report(stage["ref"],str(home/name),path)
+                    legal[name]={"bytes":path.stat().st_size,"sha256":digest(path)}
+            if legal!=spec["launcherAndNotices"] or legal!=maven["launcherAndNotices"]:raise ValueError("Actual stage Maven launcher/legal files differ")
+            repository="/app/build-inputs/maven-tool/repository"
+            inputs=(directory/row["resolvedInputs"]["name"]).read_text(encoding="utf8").splitlines()
+            recorded=maven_artifact_map(inputs,repository)
+            actual=export_inventory(stage["ref"],repository)
+            if any(item[0] not in ("file","directory") for item in actual.values()):
+                raise ValueError("Unexpected linked file in the actual isolated Maven build repository")
+            physical_repository={relative:item[2] for relative,item in actual.items() if item[0]=="file" and relative.endswith((".jar",".pom"))}
+            if recorded!=physical_repository:raise ValueError("Maven artifact inventory does not match actual same-stage physical repository")
+            row["mavenResolvedPhysical"]={"repository":repository,"count":len(recorded),"sha256":maven_artifact_map_digest(recorded),"configDigest":stage["configDigest"]}
+            row["mavenLauncher"]={"name":raw.name,"sha256":digest(raw),"archive":actual_archive,"physicalJars":physical,"launcherAndNotices":legal}
         if service=="web":
             platform=directory/"web-npm-platform.json"
             extract_report(row["stages"][stage_name]["image"]["ref"],"/app/npm-platform.json",platform)
@@ -572,12 +665,42 @@ def verify_image_reports(report,sbom,obj):
         return version
     if any((p.get("Name"),installed_version(p)) not in available for p in packages["os-pkgs"]):
         raise ValueError("Operating-system scan and SBOM component sets disagree")
+    coverage={"osPackages":len(packages["os-pkgs"]),"languagePackages":len(packages["lang-pkgs"]),
+              "sbomComponents":len(components),"metadataConfigDigest":metadata["ImageID"]}
     if metadata.get("OS",{}).get("Family")=="alpine":
-        actual=obj.get("archiveCoverage",{}).get("apkDatabase",{}).get("packages",[])
-        if not actual or {tuple(p) for p in actual}!={(p["Name"],installed_version(p)) for p in packages["os-pkgs"]}:
-            raise ValueError("Alpine scan package set differs from actual selected-layer APK database")
-    return {"osPackages":len(packages["os-pkgs"]),"languagePackages":len(packages["lang-pkgs"]),
-            "sbomComponents":len(components),"metadataConfigDigest":metadata["ImageID"]}
+        actual={tuple(p) for p in obj.get("archiveCoverage",{}).get("apkDatabase",{}).get("packages",[])}
+        reported={(p["Name"],installed_version(p)) for p in packages["os-pkgs"]}
+        if not actual or not actual<=reported:
+            raise ValueError("Alpine scan omitted actual selected-layer APK database packages")
+        extra=reported-actual
+        if extra:
+            fixture_expected={root+relative:sha for root in SYFT_APK_FIXTURE_ROOTS for relative,sha in SYFT_APK_FIXTURE_FILES.items()}
+            fixture_actual=obj.get("archiveCoverage",{}).get("syftHistoricalSbomFixtureFiles",{})
+            # Only the exact known upstream Syft build-tag and four historical
+            # descriptors may differ from the root APK database. Any absent,
+            # altered, foreign or unbound input is still incomplete coverage.
+            if (not re.fullmatch(r"carecontinuo-[a-z0-9-]+-evidence-syft-build:local",obj.get("ref", "")) or
+                    extra!=set(SYFT_APK_FIXTURE_PURLS) or fixture_actual.keys()!=fixture_expected.keys() or
+                    any(fixture_actual[name].get("sha256")!=sha or not fixture_actual[name].get("bytes") or
+                        fixture_actual[name].get("diffID") not in obj["layers"] for name,sha in fixture_expected.items())):
+                raise ValueError("Unexpected Alpine packages beyond actual root APK database")
+            foreign=[]
+            for package in packages["os-pkgs"]:
+                coordinate=(package["Name"],installed_version(package))
+                if coordinate not in extra:continue
+                purl=SYFT_APK_FIXTURE_PURLS[coordinate];layer=package.get("Layer",{})
+                diffid=layer.get("DiffID");packed=layer.get("Digest")
+                if (package.get("Identifier",{}).get("PURL")!=purl or not any(
+                      row["diffID"]==diffid and row["packedLayerDigest"]==packed for row in fixture_actual.values()) or not any(
+                      c.get("purl")==purl and {("aquasecurity:trivy:LayerDiffID",diffid),("aquasecurity:trivy:LayerDigest",packed)}<=
+                      {(p.get("name"),p.get("value")) for p in c.get("properties",[])} for c in components)):
+                    raise ValueError("Unbound historical Syft fixture package descriptor")
+                foreign.append({"purl":purl,"diffID":diffid,"packedLayerDigest":packed})
+            if len(foreign)!=len(extra):raise ValueError("Duplicate historical Syft package descriptors")
+            coverage.update({"osPackages":len(actual),"reportedOSPackageDescriptors":len(reported),
+                             "foreignHistoricalSbomDescriptors":foreign,
+                             "findingScope":"All original report findings retained; root installed coverage separated only"})
+    return coverage
 
 def scan_image(folder, obj, scanner, cache):
     folder.mkdir()
@@ -608,9 +731,29 @@ def scan_image(folder, obj, scanner, cache):
         dump(folder/"identity.json",result)
     return result
 
-def maven_inventory(lines):
-    coords=set()
-    pattern=re.compile(r"^[0-9a-f]{64}  /root/\.m2/repository/(.+)/([^/]+)/([^/]+)/[^/]+\.(jar|pom)$")
+def maven_artifact_map(lines,repository):
+    base=str(repository).rstrip("/");artifacts={}
+    if not base.startswith("/") or ".." in PurePosixPath(base).parts:raise ValueError("Unexpected actual Maven repository")
+    for line in lines:
+        sha,sep,relative=line.partition("  "+base+"/")
+        parts=PurePosixPath(relative).parts
+        if (not sep or not re.fullmatch(r"[0-9a-f]{64}",sha) or not parts or relative.startswith("/") or
+                any(p in (".","..") for p in parts) or str(PurePosixPath(relative))!=relative or
+                not relative.endswith((".jar",".pom")) or relative in artifacts):
+            raise ValueError("Missing, malformed or duplicate actual Maven artifact fingerprint")
+        artifacts[relative]=sha
+    if not artifacts:raise ValueError("Empty physical Maven artifact inventory")
+    return artifacts
+
+
+def maven_artifact_map_digest(artifacts):
+    return hashlib.sha256(json.dumps(artifacts,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode()).hexdigest()
+
+
+def maven_inventory(lines,repository="/root/.m2/repository"):
+    coords=set();base=str(repository).rstrip("/")
+    if not base.startswith("/") or ".." in PurePosixPath(base).parts:raise ValueError("Unexpected actual Maven repository")
+    pattern=re.compile(r"^[0-9a-f]{64}  "+re.escape(base)+r"/(.+)/([^/]+)/([^/]+)/[^/]+\.(jar|pom)$")
     for line in lines:
         match=pattern.fullmatch(line)
         if not match:raise ValueError("Malformed Maven build artifact inventory")
@@ -784,14 +927,14 @@ def checked_python_installer(file,inventory,group):
 
 
 def host_maven_inventory(repo,file):
+    if repo.is_symlink() or not repo.is_dir():raise ValueError("Missing actual private Maven repository")
     rows=[]
     for extension in ("jar","pom"):
         for path in repo.rglob("*."+extension):
-            if path.is_symlink() or not path.is_file():raise ValueError("Unexpected resolved Maven artifact")
-            rel=path.relative_to(repo).as_posix()
-            rows.append(digest(path)+"  /root/.m2/repository/"+rel)
+            if path.is_symlink() or not path.is_file() or not path.resolve().is_relative_to(repo.resolve()):raise ValueError("Unexpected resolved Maven artifact")
+            rows.append(digest(path)+"  "+path.as_posix())
     file.write_text("\n".join(sorted(rows))+"\n",encoding="utf8")
-    return maven_inventory(rows)
+    return maven_inventory(rows,repo.as_posix())
 
 def parse_json_records(text):
     decoder=json.JSONDecoder();result=[]
@@ -856,6 +999,24 @@ def syft_tool_coordinates(directory,reports):
         match=re.fullmatch(r"\./(.+)/@v/(v[^/]+)\.zip",line)
         if not match:raise ValueError("Unknown actual downloaded Syft cache path")
         physical.add((decode_go(match[1]),match[2].removeprefix("v")))
+    def material_inventory(name):
+        rows={}
+        for line in (raw/name).read_text(encoding="utf8").splitlines():
+            match=re.fullmatch(r"([0-9a-f]{64})  \./(.+)/@v/(v[^/]+)\.(zip|mod|info)",line)
+            if not match or any(p in ("", ".", "..") for p in match[2].split("/")):
+                raise ValueError("Unexpected Syft physical module-file identity")
+            key=(decode_go(match[2]),match[3].removeprefix("v"),match[4])
+            if key in rows:raise ValueError("Duplicate Syft physical module file")
+            rows[key]=match[1]
+        if not rows:raise ValueError("Empty Syft physical module-file inventory")
+        return rows
+    actual_before=material_inventory("actual-module-materials.txt")
+    actual_after=material_inventory("actual-module-materials-after-audit.txt")
+    audit_material=material_inventory("audit-module-materials.txt")
+    if (actual_before!=actual_after or actual_before.items()-audit_material.items() or
+            {key[:2] for key in actual_before if key[2]=="zip"}!=physical or
+            any((module,version,kind) not in audit_material for module,version in downloads for kind in ("zip","mod","info"))):
+        raise ValueError("Actual Syft compiler cache changed or exhaustive publisher audit lacks physical inputs")
     origins={("github.com/anchore/syft","1.58.0")}
     if not linked<=physical or not physical<=selected|origins:
         # Never hide an earlier downloaded old/nonselected component. It stays
@@ -864,15 +1025,36 @@ def syft_tool_coordinates(directory,reports):
     combined=selected|physical|origins|{("stdlib","1.27.5")}
     if (raw/"binary.sha256").read_text(encoding="utf8").strip().split()[0]!=record["binarySha256"]:raise ValueError("Syft exact binary evidence changed")
     summary={"source":sorted(origins),"binarySha256":record["binarySha256"],"selected":sorted(selected),"compiled":sorted(compiled),"tests":sorted(tests),"linked":sorted(linked),
-             "actualDownloadBeforeAudit":sorted(physical),"additionalVerifiedDownloadForAudit":sorted(downloads-physical),"allAdvisoryCoordinates":sorted(combined),"rawSha256":record["resolvedInputs"]}
+             "actualDownloadBeforeAudit":sorted(physical),"additionalVerifiedDownloadForAudit":sorted(downloads-physical),
+             "actualModuleFiles":len(actual_before),"isolatedAuditModuleFiles":len(audit_material),
+             "actualCacheUnchangedByIndependentAudit":True,
+             "allAdvisoryCoordinates":sorted(combined),"rawSha256":record["resolvedInputs"]}
     dump(reports/"syft-tool-coverage.json",summary)
     return sorted(combined)
 
 
 def resolved_dependencies(directory, reports, preprod):
     queries={}
-    queries["maven-build"]=dependency_queries("Maven",maven_inventory(
-        (directory/"api-resolved-inputs.sha256").read_text(encoding="utf-8").splitlines()))
+    build_record=json.loads((directory/"build-inputs.json").read_bytes())
+    api_build=build_record["services"]["api"]
+    repo_path="/app/build-inputs/maven-tool/repository"
+    raw_maven=(directory/"api-resolved-inputs.sha256").read_text(encoding="utf8").splitlines()
+    physical=maven_artifact_map(raw_maven,repo_path)
+    if api_build.get("mavenResolvedPhysical")!={"repository":repo_path,"count":len(physical),"sha256":maven_artifact_map_digest(physical),
+            "configDigest":api_build["stages"]["build"]["image"]["configDigest"]}:
+        raise ValueError("Current Maven advisory inventory is not the same-stage physical repository")
+    queries["maven-build"]=dependency_queries("Maven",maven_inventory(raw_maven,repo_path))
+    maven_stage=build_record["services"]["api"]["mavenLauncher"]
+    maven_file=directory/"api-maven-tool.json"
+    spec=json.loads(MAVEN_SPEC.read_bytes())
+    home=maven_wrapper_home(Path("/app/build-inputs/maven-tool/wrapper-home"),spec)
+    maven=json.loads(maven_file.read_bytes())
+    spec,expected_jars,maven_coords=actual_maven_launcher(maven,home,Path("/app/build-inputs/maven-tool/repository"),"package")
+    if (maven_stage["name"]!=maven_file.name or digest(maven_file)!=maven_stage["sha256"] or
+            maven_stage["physicalJars"]!=expected_jars or maven_stage["archive"]!=maven["archive"] or maven_stage["launcherAndNotices"]!=maven["launcherAndNotices"]):
+        raise ValueError("Actual same-stage Maven startup proof changed")
+    verify_maven_realms(maven,"package",(directory/"api-resolved-inputs.sha256").read_text(encoding="utf8").splitlines())
+    queries["maven-launcher"]=dependency_queries("Maven",maven_coords)
     lock=Path("web/package-lock.json")
     npm=checked_npm(directory/"web-resolved-inputs.json",directory/"web-npm-platform.json",
                     lock,"musl",reports,"npm-build")
@@ -915,8 +1097,24 @@ def resolved_dependencies(directory, reports, preprod):
         if ci_npm["declaredLockPackages"]!=npm["declaredLockPackages"]:
             raise ValueError("Hosted and build-stage npm locks differ")
         queries["npm-ci"]=dependency_queries("npm",ci_npm["actualPackages"])
+        ci_repository=(Path(os.environ["RUNNER_TEMP"])/"care-maven-tool/repository").resolve()
+        if Path(os.environ.get("CARE_MAVEN_REPOSITORY", "")).resolve()!=ci_repository:
+            raise ValueError("Missing actual isolated Maven repository mapping")
         queries["maven-ci"]=dependency_queries("Maven",host_maven_inventory(
-            Path.home()/".m2"/"repository",reports/"maven-ci-artifacts.sha256"))
+            ci_repository,reports/"maven-ci-artifacts.sha256"))
+        ci_maven=build_record["ciMavenLauncher"]
+        ci_file=directory/"maven-ci-tool.json"
+        ci_spec=json.loads(MAVEN_SPEC.read_bytes())
+        ci_home=maven_wrapper_home((Path(os.environ["RUNNER_TEMP"])/"care-maven-tool/wrapper-home").resolve(),ci_spec)
+        ci_receipt=json.loads(ci_file.read_bytes())
+        ci_spec,ci_expected,ci_coords=actual_maven_launcher(ci_receipt,ci_home,ci_repository,"resolve" if preprod else "verify")
+        if (ci_maven["name"]!=ci_file.name or digest(ci_file)!=ci_maven["sha256"] or ci_maven["physicalJars"]!=ci_expected
+                or ci_maven["archive"]!=ci_receipt["archive"] or ci_maven["archive"]!=maven_stage["archive"]
+                or ci_maven["launcherAndNotices"]!=ci_receipt["launcherAndNotices"] or ci_maven["launcherAndNotices"]!=maven_stage["launcherAndNotices"] or ci_coords!=maven_coords):
+            raise ValueError("Actual hosted and same-Bake Maven startup identities differ")
+        verify_maven_realms(ci_receipt,"resolve" if preprod else "verify",(reports/"maven-ci-artifacts.sha256").read_text(encoding="utf8").splitlines())
+        # Query the exactly identical verified launcher artifact once; its host
+        # and builder physical evidence remain separate. Realm scans stay separate.
         if not preprod:
             py=Path("agent/.venv/bin/python")
             if not py.is_file():raise ValueError("Missing test environment")
@@ -958,7 +1156,10 @@ def scan_source(directory,reports,scanner,cache):
               "--mount",f"type=bind,source={source.resolve()},target=/source,readonly",
               "--mount",f"type=bind,source={reports.resolve()},target=/reports"]
         if os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY")=="WangJinyangX/CareContinuo":
-            args+=["--mount",f"type=bind,source={Path.home()/'.m2/repository'},target=/root/.m2/repository,readonly"]
+            repo=(Path(os.environ["RUNNER_TEMP"])/"care-maven-tool/repository").resolve()
+            if not repo.is_dir() or Path(os.environ.get("CARE_MAVEN_REPOSITORY"," ")).resolve()!=repo:
+                raise ValueError("Missing actual private Maven repository for source scan")
+            args+=["--mount",f"type=bind,source={repo},target=/root/.m2/repository,readonly"]
         run(*args,scanner["ref"],"fs","/source","--scanners","vuln","--offline-scan","--skip-db-update","--skip-java-db-update",
             "--list-all-pkgs","--format","json","--output","/reports/source-vulnerabilities.json")
     raw=json.loads((reports/"source-vulnerabilities.json").read_bytes())

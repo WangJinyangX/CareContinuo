@@ -49,10 +49,29 @@ go build -p 2 -mod=readonly -tags "$tags" -trimpath -buildvcs=false \
     -ldflags '-s -w -extldflags -static -X main.version=1.58.0-carecontinuo.1 -X main.gitCommit=0849d9ac0695f61ecbfa508ae7371db90d35ddea -X main.gitDescription=maintenance-build' \
     -o /opt/syft/bin/syft ./cmd/syft/
 go mod verify
-(cd "$GOMODCACHE/cache/download" && find . -type f -name '*.zip' | LC_ALL=C sort) > "$out/actual-module-zips.txt"
-go mod download -json all > "$out/module-downloads.json"
-go mod verify
+# The actual compiler/test dependency cache is measured before independent
+# metadata/advisory verification. Exhaustive publisher verification must
+# not populate the actual compiler cache with unused source distributions.
 go list -mod=readonly -m -json all > "$out/selected-modules.json"
+materials() {
+    (cd "$1/cache/download" && find . -type f -path '*/@v/*'         \( -name '*.mod' -o -name '*.info' -o -name '*.zip' \) | LC_ALL=C sort |
+        while IFS= read -r entry; do sha256sum "$entry"; done)
+}
+(cd "$GOMODCACHE/cache/download" && find . -type f -name '*.zip' | LC_ALL=C sort) > "$out/actual-module-zips.txt"
+materials "$GOMODCACHE" > "$out/actual-module-materials.txt"
+[ "$GOMODCACHE" = /work/mod ]
+audit_cache=$(mktemp -d /work/audit-v2.XXXXXXXX)
+cleanup_audit() { case "$audit_cache" in /work/audit-v2.*) rm -rf -- "$audit_cache";; *) echo 'unexpected audit path' >&2; exit 1;; esac; }
+trap cleanup_audit EXIT HUP INT TERM
+mkdir -p "$audit_cache/cache"
+cp -al "$GOMODCACHE/cache/download" "$audit_cache/cache/download"
+GOMODCACHE="$audit_cache" go mod download -json all > "$out/module-downloads.json"
+GOMODCACHE="$audit_cache" go mod verify
+materials "$audit_cache" > "$out/audit-module-materials.txt"
+materials "$GOMODCACHE" > "$out/actual-module-materials-after-audit.txt"
+cmp "$out/actual-module-materials.txt" "$out/actual-module-materials-after-audit.txt"
+cleanup_audit
+trap - EXIT HUP INT TERM
 cp go.mod go.sum "$out/"
 go version -m /opt/syft/bin/syft > "$out/build-info.txt"
 sha256sum /opt/syft/bin/syft > "$out/binary.sha256"

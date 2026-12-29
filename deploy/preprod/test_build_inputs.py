@@ -172,11 +172,21 @@ class StageEvidenceTests(unittest.TestCase):
             put("compiled-packages.txt","net/http\nmain\tgithub.com/anchore/syft\t\nx/net\tgolang.org/x/net\tv0.64.0\n")
             put("test-packages.txt","example [test fixture]\tgolang.org/x/net\tv0.64.0\n")
             put("actual-module-zips.txt","./golang.org/x/net/@v/v0.64.0.zip\n./github.com/anchore/syft/@v/v1.58.0.zip\n")
+            material="".join("a"*64+"  ./"+path+"\n" for path in (
+                "golang.org/x/net/@v/v0.64.0.zip","golang.org/x/net/@v/v0.64.0.mod","golang.org/x/net/@v/v0.64.0.info","github.com/anchore/syft/@v/v1.58.0.zip"))
+            for name in ("actual-module-materials.txt","actual-module-materials-after-audit.txt","audit-module-materials.txt"):
+                put(name,material)
             put("build-info.txt","binary: go1.27.5\n\tdep\tgolang.org/x/net\tv0.64.0\th1:fixture\n")
             binary="a"*64;put("binary.sha256",binary+"  /opt/syft/bin/syft\n")
             def freeze():
                 sums={name:hashlib.sha256((raw/name).read_bytes()).hexdigest() for name in SYFT_RAW_FILES};(d/"build-inputs.json").write_text(json.dumps({"tools":{"syft":{"resolvedInputs":sums,"binarySha256":binary}}}),encoding="utf8")
             freeze();self.assertEqual(set(syft_tool_coordinates(d,reports)),{("github.com/anchore/syft","1.58.0"),("golang.org/x/net","0.64.0"),("stdlib","1.27.5")})
+            put("actual-module-materials-after-audit.txt",material.replace("a"*64,"b"*64,1));freeze()
+            with self.assertRaises(ValueError):syft_tool_coordinates(d,reports)
+            put("actual-module-materials-after-audit.txt",material)
+            put("audit-module-materials.txt",material.replace(".info\n",".missing\n"));freeze()
+            with self.assertRaises(ValueError):syft_tool_coordinates(d,reports)
+            put("audit-module-materials.txt",material)
             # Replacing an actual tool with another binary changes the gate
             # even if a mutually consistent forged raw receipt is attempted.
             put("binary.sha256","b"*64+"  /opt/syft/bin/syft\n");freeze()
@@ -236,6 +246,17 @@ class StageEvidenceTests(unittest.TestCase):
         self.assertEqual(maven_inventory([prefix+"lib-2.0.1.jar",prefix+"lib-2.0.1.pom"]),
                          [("org.example:lib","2.0.1")])
         with self.assertRaises(ValueError):maven_inventory(["not a package"])
+
+    def test_actual_private_maven_repository_fingerprint_is_exact_not_global_cache(self):
+        from build_inputs import maven_artifact_map, maven_artifact_map_digest
+        root="/app/build-inputs/maven-tool/repository";a="org/example/lib/2.0.1/lib-2.0.1.jar";b="org/example/lib/2.0.1/lib-2.0.1.pom"
+        expect={a:"a"*64,b:"b"*64};lines=[sha+"  "+root+"/"+rel for rel,sha in expect.items()]
+        self.assertEqual(maven_artifact_map(lines,root),expect)
+        self.assertEqual(maven_inventory(lines,root),[("org.example:lib","2.0.1")])
+        self.assertEqual(maven_artifact_map_digest(expect),maven_artifact_map_digest(dict(reversed(list(expect.items())))))
+        self.assertNotEqual(maven_artifact_map_digest(expect),maven_artifact_map_digest({b:"b"*64}))
+        for bad in (lines+lines, [lines[0].replace(root,"/root/.m2/repository")], [lines[0].replace("/org/","/../org/")], []):
+            with self.assertRaises(ValueError):maven_artifact_map(bad,root)
 
     def test_go_main_excluded_and_resolved_version_retained(self):
         items=[{"Path":"local","Main":True},{"Path":"golang.org/x/sys","Version":"v1.2.3"}]
@@ -412,6 +433,40 @@ class StageEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):verify_image_reports(report,wrong,obj)
         wrong=copy.deepcopy(report);wrong["Metadata"]["ImageID"]="bad"
         with self.assertRaises(ValueError):verify_image_reports(wrong,sbom,obj)
+
+    def test_verified_syft_foreign_sbom_descriptors_do_not_become_root_packages_or_erase_findings(self):
+        from build_inputs import SYFT_APK_FIXTURE_FILES, SYFT_APK_FIXTURE_ROOTS, SYFT_APK_FIXTURE_PURLS, finding_counts
+        config="sha256:"+"a"*64;layer="sha256:"+"b"*64;packed="sha256:"+"c"*64
+        files={root+rel:{"sha256":sha,"bytes":100,"diffID":layer,"packedLayerDigest":packed}
+               for root in SYFT_APK_FIXTURE_ROOTS for rel,sha in SYFT_APK_FIXTURE_FILES.items()}
+        subject={"configDigest":config,"layers":[layer],"ref":"carecontinuo-ci-evidence-syft-build:local",
+                 "archiveCoverage":{"apkDatabase":{"packages":[["busybox","1.37.0-r35"]]},"syftHistoricalSbomFixtureFiles":files}}
+        packages=[{"Name":"busybox","Version":"1.37.0-r35"}]
+        components=[{"name":"busybox","version":"1.37.0-r35"}]
+        findings=[]
+        for (name,version),purl in SYFT_APK_FIXTURE_PURLS.items():
+            packages.append({"Name":name,"Version":version,"Identifier":{"PURL":purl},"Layer":{"DiffID":layer,"Digest":packed}})
+            components.append({"name":name,"version":version,"purl":purl,"properties":[
+                {"name":"aquasecurity:trivy:LayerDiffID","value":layer},{"name":"aquasecurity:trivy:LayerDigest","value":packed}]})
+            findings.append({"PkgName":name,"InstalledVersion":version,"Severity":"HIGH"})
+        report={"Metadata":{"ImageID":config,"DiffIDs":[layer],"OS":{"Family":"alpine","Name":"3.24.4"}},
+                "Results":[{"Target":"actual root OS and historical descriptors","Class":"os-pkgs","Packages":packages,"Vulnerabilities":findings}]}
+        sbom={"metadata":{"component":{"properties":[{"name":"aquasecurity:trivy:ImageID","value":config},{"name":"aquasecurity:trivy:DiffID","value":layer}]}},"components":components}
+        coverage=verify_image_reports(report,sbom,subject)
+        self.assertEqual(coverage["osPackages"],1);self.assertEqual(coverage["reportedOSPackageDescriptors"],5)
+        self.assertEqual(len(coverage["foreignHistoricalSbomDescriptors"]),4)
+        self.assertEqual(finding_counts(report)["HIGH"],4)
+        for reason in ("file-missing","file-changed","wrong-foreign-distro","wrong-layer","extra-unknown","missing-root","wrong-stage"):
+            with self.subTest(reason=reason):
+                o=copy.deepcopy(subject);r=copy.deepcopy(report);b=copy.deepcopy(sbom)
+                if reason=="file-missing":o["archiveCoverage"]["syftHistoricalSbomFixtureFiles"].pop(next(iter(files)))
+                if reason=="file-changed":o["archiveCoverage"]["syftHistoricalSbomFixtureFiles"][next(iter(files))]["sha256"]="different"
+                if reason=="wrong-foreign-distro":r["Results"][0]["Packages"][1]["Identifier"]["PURL"]+="wrong"
+                if reason=="wrong-layer":r["Results"][0]["Packages"][1]["Layer"]["DiffID"]="unknown"
+                if reason=="extra-unknown":r["Results"][0]["Packages"].append({"Name":"unknown","Version":"1"});b["components"].append({"name":"unknown","version":"1"})
+                if reason=="missing-root":r["Results"][0]["Packages"].pop(0)
+                if reason=="wrong-stage":o["ref"]="carecontinuo-ci-evidence-api-build:local"
+                with self.assertRaises(ValueError):verify_image_reports(r,b,o)
 
     @staticmethod
     def fixture_compare(ecosystem,name,version,fixed,obj):
@@ -663,3 +718,109 @@ Architectures: amd64 i386
             append_host_apt_reports(absent,partial)  # unchanged originals can be reused
             (partial/"ubuntu.sources").write_text("different",encoding="utf8")
             with self.assertRaises(ValueError):append_host_apt_reports(absent,partial)
+
+
+class ActualMavenLauncherTests(unittest.TestCase):
+    def test_wrapper_fixed_archive_and_exact_cache_algorithm(self):
+        from maven_tool import SPEC, PROPERTIES, wrapper_properties, url_hash, wrapper_home
+        spec=json.loads(SPEC.read_bytes())
+        self.assertEqual(spec["version"],"3.10.3")
+        self.assertEqual(len(spec["jars"]),51)
+        self.assertEqual(wrapper_properties(PROPERTIES,spec)["distributionSha256Sum"],spec["sha256"])
+        self.assertEqual(url_hash(spec["source"]),"13a69af3")
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp)
+            self.assertEqual(wrapper_home(root,spec),root/"wrapper/dists/apache-maven-3.10.3/13a69af3")
+            bad=root/"props";bad.write_text(PROPERTIES.read_text(encoding="utf8")+"distributionSha256Sum=bad\n",encoding="utf8")
+            with self.assertRaises(ValueError):wrapper_properties(bad,spec)
+
+    def test_archive_dual_digest_and_all_physical_launcher_jars(self):
+        from zipfile import ZipFile
+        from maven_tool import unpack, launcher_jars, archive_identity, launcher_and_notices
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);archive=root/"distribution.zip";rows=[];legal={}
+            with ZipFile(archive,"w") as z:
+                for name in ("LICENSE","NOTICE","bin/mvn","bin/m2.conf"):
+                    data=("synthetic:"+name).encode();z.writestr("apache-maven-3.10.3/"+name,data)
+                    legal[name]={"bytes":len(data),"sha256":hashlib.sha256(data).hexdigest()}
+                for i in range(51):
+                    rel=("boot/" if i==0 else "lib/")+f"pkg-{i}.jar"
+                    data=f"synthetic-{i}".encode();z.writestr("apache-maven-3.10.3/"+rel,data)
+                    rows.append({"path":rel,"sha256":hashlib.sha256(data).hexdigest()})
+            data=archive.read_bytes();spec={"version":"3.10.3","bytes":len(data),"sha256":hashlib.sha256(data).hexdigest(),"sha512":hashlib.sha512(data).hexdigest(),"source":"https://example.invalid/archive.zip","jars":rows,"launcherAndNotices":legal}
+            home=root/"exact-maven";self.assertEqual(len(unpack(archive,home,spec)),51)
+            self.assertEqual(launcher_jars(home,spec),{row["path"]:row["sha256"] for row in rows})
+            self.assertEqual(launcher_and_notices(home,spec),legal)
+            (home/"NOTICE").write_bytes(b"wrong legal input")
+            with self.assertRaises(ValueError):launcher_and_notices(home,spec)
+            with self.assertRaises(ValueError):archive_identity(archive,dict(spec,sha512="0"*128))
+            (home/"lib"/"unknown.jar").write_bytes(b"unmeasured")
+            with self.assertRaises(ValueError):launcher_jars(home,spec)
+            (home/"lib"/"unknown.jar").unlink();(home/rows[0]["path"]).write_bytes(b"changed")
+            with self.assertRaises(ValueError):launcher_jars(home,spec)
+            with ZipFile(archive,"w") as z:z.writestr("../unowned",b"no")
+            bad=archive.read_bytes();wrong=dict(spec,bytes=len(bad),sha256=hashlib.sha256(bad).hexdigest(),sha512=hashlib.sha512(bad).hexdigest())
+            with self.assertRaises(ValueError):unpack(archive,root/"bad",wrong)
+            self.assertFalse((root/"unowned").exists())
+
+    def test_actual_qualified_record_requires_exact_home_mode_sources_and_libraries(self):
+        from maven_tool import SPEC, PROPERTIES, WRAPPER, COMMANDS, sha, coordinate_set
+        spec=json.loads(SPEC.read_bytes());jars={row["path"]:row["sha256"] for row in spec["jars"]}
+        with TemporaryDirectory() as tmp:
+            home=Path(tmp)/"home";repo=Path(tmp)/"repo"
+            log=f"Apache Maven 3.10.3 ({'1'*40})\nMaven home: {home}\n"
+            data={"status":"complete","version":spec["version"],"home":str(home),"repository":str(repo),
+                  "archive":{k:spec[k] for k in ("bytes","sha256","sha512")},"wrapperUrl":spec["source"],"downloadUrl":spec["canonicalSource"],
+                  "propertiesSHA256":sha(PROPERTIES),"wrapperSHA256":sha(WRAPPER),"specSHA256":sha(SPEC),
+                  "mode":"verify","command":["./mvnw","-Dmaven.repo.local="+str(repo),*COMMANDS["verify"]],"commandExit":0,
+                  "actualJarsBefore":jars,"actualJarsAfter":dict(jars),"launcherAndNotices":spec["launcherAndNotices"],"versionBefore":log,"versionAfter":log}
+            self.assertTrue(coordinate_set(data,spec,home=home,repository=repo,mode="verify"))
+            invalid=(dict(data,commandExit=1),dict(data,mode="package"),dict(data,home=str(home/"other")),
+                     dict(data,versionAfter=log.replace("3.10.3","3.9.11")),dict(data,actualJarsAfter={}),
+                     dict(data,propertiesSHA256="0"*64),dict(data,archive={}),dict(data,launcherAndNotices={}))
+            for record in invalid:
+                with self.subTest(record=list(record)),self.assertRaises(ValueError):
+                    coordinate_set(record,spec,home=home,repository=repo,mode="verify")
+
+    def test_real_plugin_realm_projection_binds_exact_physical_jars_and_ignores_other_debug(self):
+        from maven_tool import classrealm_projection, maven_jars_for_realms, verify_realm_receipt, MAVEN_POM, sha
+        text=("[DEBUG] Arbitrary environment value not a realm\n"
+              "[DEBUG] Populating class realm plugin>org.apache.maven.plugins:maven-dependency-plugin:3.11.0\n"
+              "[DEBUG]   Included: commons-io:commons-io:jar:2.22.0\n"
+              "[DEBUG]   Included: org.example:client:jar:tests:1.0\n"
+              "[DEBUG] Populating class realm project>unrelated:private:1.0\n"
+              "[DEBUG]   Included: org.example:not-plugin:jar:2.0\n")
+        realms=classrealm_projection(text.splitlines(),"resolve")
+        self.assertEqual(len(realms),1)
+        expected={"org/apache/maven/plugins/maven-dependency-plugin/3.11.0/maven-dependency-plugin-3.11.0.jar",
+                  "commons-io/commons-io/2.22.0/commons-io-2.22.0.jar","org/example/client/1.0/client-1.0-tests.jar"}
+        self.assertEqual(set(maven_jars_for_realms(realms)),expected)
+        material={k:hashlib.sha256(k.encode()).hexdigest() for k in expected}
+        records=[h+"  /root/.m2/repository/"+p for p,h in material.items()]
+        receipt={"repository":"/root/.m2/repository","pomSHA256":sha(MAVEN_POM),"actualDebugIdentity":{"bytes":len(text),"sha256":hashlib.sha256(text.encode()).hexdigest()},
+                 "actualPluginRealms":realms,"actualPluginRealmJars":material}
+        self.assertEqual(verify_realm_receipt(receipt,"resolve",records)["physicalRealmJars"],3)
+        for failure in (dict(receipt,pomSHA256="0"*64),dict(receipt,actualPluginRealmJars={}),dict(receipt,actualPluginRealms={}),dict(receipt,actualDebugIdentity={})):
+            with self.assertRaises(ValueError):verify_realm_receipt(failure,"resolve",records)
+        with self.assertRaises(ValueError):verify_realm_receipt(receipt,"resolve",records[:-1])
+        with self.assertRaises(ValueError):verify_realm_receipt(receipt,"resolve",records+[records[0]])
+        with self.assertRaises(ValueError):classrealm_projection(text.splitlines(),"verify")
+        with self.assertRaises(ValueError):classrealm_projection(text.replace("commons-io:commons-io:jar:2.22.0","malformed").splitlines(),"resolve")
+        with self.assertRaises(ValueError):maven_jars_for_realms({next(iter(realms)):["org..example:bad:jar:1"]})
+
+    def test_partial_maven_tool_evidence_cannot_claim_build_pass(self):
+        from seal_evidence import append_maven_ci_report, projection, inventory
+        with TemporaryDirectory() as tmp:
+            p=Path(tmp);src=p/"maven-tool.json";dest=p/"unbuilt"
+            data={"version":"3.10.3","mode":"verify","status":"incomplete","commandExit":1,"secretFixture":"do not publish"}
+            src.write_text(json.dumps(data),encoding="utf8")
+            append_maven_ci_report(dest,src)
+            rows=inventory(dest);self.assertEqual([x["path"] for x in rows],["maven-ci-tool.json"])
+            self.assertEqual(rows[0]["sha256"],hashlib.sha256(src.read_bytes()).hexdigest())
+            result=projection(dest)
+            self.assertFalse(result["buildEvidencePresent"])
+            self.assertEqual(result["mavenLauncher"]["status"],"incomplete")
+            self.assertNotIn("secretFixture",json.dumps(result))
+            append_maven_ci_report(dest,src)
+            src.write_text("changed",encoding="utf8")
+            with self.assertRaises(ValueError):append_maven_ci_report(dest,src)

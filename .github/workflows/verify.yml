@@ -41,13 +41,16 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
           python-version: '3.13'
       - name: Provision the same official Node runtime without installing bundled npm
         run: python3 -B deploy/preprod/node_tool.py "$RUNNER_TEMP/care-node-tool"
-      - run: ./mvnw -B verify
+      - name: Verify Java with the exact official dual-verified Maven wrapper
+        run: |
+          python3 -B deploy/preprod/maven_tool.py --work "$RUNNER_TEMP/care-maven-tool" --mode verify
+          echo "MAVEN_USER_HOME=$RUNNER_TEMP/care-maven-tool/wrapper-home" >> "$GITHUB_ENV"
+          echo "CARE_MAVEN_REPOSITORY=$RUNNER_TEMP/care-maven-tool/repository" >> "$GITHUB_ENV"
       - name: Install the exact locked Python test environment and verify
         run: |
           python -B install-locked.py --group dev --venv .venv \
@@ -129,7 +132,7 @@ jobs:
           compression-level: 0
       - name: Seal exact build evidence before artifact upload
         if: always()
-        run: python3 deploy/preprod/seal_evidence.py seal "$RUNNER_TEMP/care-stage-verify" "$RUNNER_TEMP/care-stage-verify-sealed" --certificate deploy/preprod/evidence-recipient-v0.3.0.pem --api-reports "$RUNNER_TEMP/candidates" --host-apt-reports "$RUNNER_TEMP/care-host-apt-repair"
+        run: python3 deploy/preprod/seal_evidence.py seal "$RUNNER_TEMP/care-stage-verify" "$RUNNER_TEMP/care-stage-verify-sealed" --certificate deploy/preprod/evidence-recipient-v0.3.0.pem --api-reports "$RUNNER_TEMP/candidates" --host-apt-reports "$RUNNER_TEMP/care-host-apt-repair" --maven-ci-report "$RUNNER_TEMP/care-maven-tool/maven-tool.json"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
@@ -170,8 +173,11 @@ jobs:
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-      - run: ./mvnw -B dependency:resolve
+      - name: Resolve Java dependencies with the same exact Maven wrapper
+        run: |
+          python3 -B deploy/preprod/maven_tool.py --work "$RUNNER_TEMP/care-maven-tool" --mode resolve
+          echo "MAVEN_USER_HOME=$RUNNER_TEMP/care-maven-tool/wrapper-home" >> "$GITHUB_ENV"
+          echo "CARE_MAVEN_REPOSITORY=$RUNNER_TEMP/care-maven-tool/repository" >> "$GITHUB_ENV"
       - run: python3 deploy/preprod/prepare.py .local/preprod-ci
       - name: Build and bind the preproduction stage graph
         run: python3 deploy/preprod/build_inputs.py build "$RUNNER_TEMP/care-stage-preproduction" --project "$CARE_PREPROD_PROJECT" --preprod --env-file .local/preprod-ci/compose.env
@@ -228,7 +234,7 @@ jobs:
         run: python3 deploy/preprod/build_inputs.py scan "$RUNNER_TEMP/care-stage-preproduction" --project "$CARE_PREPROD_PROJECT" --preprod --env-file .local/preprod-ci/compose.env
       - name: Seal actual preproduction evidence before artifact upload
         if: always()
-        run: python3 deploy/preprod/seal_evidence.py seal "$RUNNER_TEMP/care-stage-preproduction" "$RUNNER_TEMP/care-stage-preproduction-sealed" --certificate deploy/preprod/evidence-recipient-v0.3.0.pem --api-reports .local/preprod-ci/security --host-apt-reports "$RUNNER_TEMP/care-host-apt-repair"
+        run: python3 deploy/preprod/seal_evidence.py seal "$RUNNER_TEMP/care-stage-preproduction" "$RUNNER_TEMP/care-stage-preproduction-sealed" --certificate deploy/preprod/evidence-recipient-v0.3.0.pem --api-reports .local/preprod-ci/security --host-apt-reports "$RUNNER_TEMP/care-host-apt-repair" --maven-ci-report "$RUNNER_TEMP/care-maven-tool/maven-tool.json"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:

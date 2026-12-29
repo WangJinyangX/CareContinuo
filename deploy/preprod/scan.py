@@ -15,6 +15,10 @@ from build_inputs import archive_identity, digest, dump, save_image, image
 def scan(command, name, directory, cache):
     report = directory / (name + ".json")
     repository = Path.home() / ".m2" / "repository"
+    if os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY")=="WangJinyangX/CareContinuo":
+        repository=(Path(os.environ["RUNNER_TEMP"])/"care-maven-tool/repository").resolve()
+        if Path(os.environ.get("CARE_MAVEN_REPOSITORY", "")).resolve()!=repository:
+            raise ValueError("Actual controlled Maven repository scan mapping differs")
     mounts = ["--mount", f"type=bind,source={directory},target=/reports"]
     if command[0] == "fs":
         if not repository.is_dir():

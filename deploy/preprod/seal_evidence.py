@@ -16,10 +16,10 @@ from xml.etree import ElementTree
 from host_apt_sources import EVIDENCE_FILES
 
 RAW_LIMIT=512*1024*1024
-TOP={"node-ci-tool.json","node-ci-SHASUMS256.txt","node-ci-core-feed.json","node-ci-release-index.json","targets.json","build-inputs.json","build-metadata.json","api-resolved-inputs.sha256",
+TOP={"node-ci-tool.json","node-ci-SHASUMS256.txt","node-ci-core-feed.json","node-ci-release-index.json","targets.json","build-inputs.json","build-metadata.json","api-resolved-inputs.sha256","api-maven-tool.json","maven-ci-tool.json",
      "agent-resolved-inputs.json","postgres-resolved-inputs.json","web-resolved-inputs.json","web-npm-platform.json","web-ci-resolved-inputs.json","web-ci-npm-platform.json","agent-installer-inputs.json","python-ci-installer-inputs.json","python-ci-installer-inventory.json","gosu-build-info.txt"}
 SAFE_STAGE=re.compile(r"stage-reports/(?:scanner\.json|index\.json|base-dispositions\.json|source-(?:summary|vulnerabilities)\.json|"
-                      r"(?:maven-build|maven-ci|npm-build|npm-ci|npm-lock|python-runtime|python-ci|python-lock|python-toolchain|go-build|syft-tool|node-host-os|node-embedded-npm)-osv\.json|"
+                      r"(?:maven-build|maven-ci|maven-launcher|npm-build|npm-ci|npm-lock|python-runtime|python-ci|python-lock|python-toolchain|go-build|syft-tool|node-host-os|node-embedded-npm)-osv\.json|"
                       r"maven-ci-artifacts\.sha256|python-ci-installed\.json|(?:npm-build|npm-ci)-coverage\.json|resolved-advisories-summary\.json|syft-tool-coverage\.json|"
                       r"image-[0-9]{2}/(?:identity|vulnerabilities|sbom)\.json|"
                       r"registry-(?:idp|trivy|syft)/registry-(?:root|platform)\.json)")
@@ -38,7 +38,7 @@ def run(*args):
 
 def allowed(name):
     return (name in TOP or name in {"legacy-api/api.cdx.json","legacy-api/api-libraries.json","legacy-api/api-library-proof.json"}
-            or (name.startswith("host-apt/") and name.split("/",1)[1] in EVIDENCE_FILES) or (name.startswith("syft-tool/") and name.split("/",1)[1] in {"official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json","patched-go-mod.json","LICENSE","module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt","module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt"}) or SAFE_BASE.fullmatch(name) is not None or SAFE_STAGE.fullmatch(name) is not None)
+            or (name.startswith("host-apt/") and name.split("/",1)[1] in EVIDENCE_FILES) or (name.startswith("syft-tool/") and name.split("/",1)[1] in {"official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json","patched-go-mod.json","LICENSE","module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt","module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt","actual-module-materials.txt","actual-module-materials-after-audit.txt","audit-module-materials.txt"}) or SAFE_BASE.fullmatch(name) is not None or SAFE_STAGE.fullmatch(name) is not None)
 
 def inventory(source):
     if source.is_symlink() or not source.is_dir():raise ValueError("Missing original evidence directory")
@@ -71,6 +71,12 @@ def projection(source):
             "step":safe(d.get("step")), "exit":d.get("exit") if type(d.get("exit")) is int else None}
         if not build.exists():
             result["scope"]="Only partial host-maintenance evidence; no actual build-stage or advisory-pass claim."
+    maven=source/"maven-ci-tool.json"
+    if maven.exists():
+        data=json.loads(maven.read_bytes())
+        result["mavenLauncher"]={"version":safe(data.get("version")),"mode":safe(data.get("mode")),
+            "status":safe(data.get("status")),"exit":data.get("commandExit") if type(data.get("commandExit")) is int else None}
+        if not build.exists():result["scope"]="Only partial pre-build host/tool evidence; no actual build-stage or advisory-pass claim."
     if build.exists():
         d=json.loads(build.read_bytes())
         result["revision"]=safe(d.get("revision"))
@@ -130,6 +136,19 @@ def append_host_apt_reports(source, original):
                 raise ValueError("Previously bound actual APT report changed")
         else:
             shutil.copyfile(item,target)
+
+
+def append_maven_ci_report(source,original):
+    if not original.exists():return
+    if (original.name!="maven-tool.json" or original.is_symlink() or not original.is_file() or
+            not 0 < original.stat().st_size <= RAW_LIMIT):raise ValueError("Unexpected original Maven CI evidence")
+    source.mkdir(parents=True,exist_ok=True)
+    if source.is_symlink():raise ValueError("Unexpected Maven report destination")
+    dest=source/"maven-ci-tool.json"
+    if dest.is_symlink():raise ValueError("Unexpected Maven report link")
+    if dest.exists():
+        if not dest.is_file() or digest(dest)!=digest(original):raise ValueError("Existing exact Maven receipt differs")
+    else:shutil.copyfile(original,dest)
 
 
 def append_api_reports(source,original):
@@ -207,11 +226,12 @@ def unseal(bundle,out,cert,key):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     sub=parser.add_subparsers(dest="mode",required=True)
-    s=sub.add_parser("seal");s.add_argument("source",type=Path);s.add_argument("out",type=Path);s.add_argument("--certificate",required=True,type=Path);s.add_argument("--api-reports",type=Path);s.add_argument("--host-apt-reports",type=Path)
+    s=sub.add_parser("seal");s.add_argument("source",type=Path);s.add_argument("out",type=Path);s.add_argument("--certificate",required=True,type=Path);s.add_argument("--api-reports",type=Path);s.add_argument("--host-apt-reports",type=Path);s.add_argument("--maven-ci-report",type=Path)
     u=sub.add_parser("unseal");u.add_argument("bundle",type=Path);u.add_argument("out",type=Path);u.add_argument("--certificate",required=True,type=Path);u.add_argument("--private-key",required=True,type=Path)
     args=parser.parse_args()
     if args.mode=="seal":
         if args.host_apt_reports:append_host_apt_reports(args.source,args.host_apt_reports)
+        if args.maven_ci_report:append_maven_ci_report(args.source,args.maven_ci_report)
         if args.api_reports:append_api_reports(args.source,args.api_reports)
         seal(args.source,args.out,args.certificate)
     else:unseal(args.bundle,args.out,args.certificate,args.private_key)
