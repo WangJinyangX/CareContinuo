@@ -5,3 +5,4 @@
 *.yml text eol=lf
 *.yaml text eol=lf
 deploy/preprod/*.sh text eol=lf
+deploy/preprod/evidence-recipient-*.pem text eol=lf

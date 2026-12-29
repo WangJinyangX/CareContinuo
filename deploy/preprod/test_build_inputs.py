@@ -121,6 +121,37 @@ class StageEvidenceTests(unittest.TestCase):
         bad=copy.deepcopy(obj);bad["layers"]=["wrong"]
         with self.assertRaises(ValueError):bind_archive(bad,identity,cd,md)
 
+    def test_real_exporter_shape_requires_index_to_platform_ancestry(self):
+        # Reproduce the observed Buildx 0.39 metadata shape: only an OCI index.
+        from unittest.mock import patch
+        from build_inputs import bind_build_output
+        sha=lambda data:"sha256:"+hashlib.sha256(data).hexdigest()
+        cfg=json.dumps({"os":"linux","architecture":"amd64","rootfs":{"diff_ids":["x"]}}).encode()
+        cd=sha(cfg)
+        mf=json.dumps({"config":{"digest":cd},"layers":[]}).encode();md=sha(mf)
+        index=json.dumps({"manifests":[{"digest":md,"size":len(mf)}]}).encode();root=sha(index)
+        wrapper=json.dumps({"manifests":[{"digest":root,"size":len(index)}]}).encode()
+        files={"manifest.json":json.dumps([{"Config":"blobs/sha256/"+cd.split(":")[1]}]).encode(),
+               "index.json":wrapper,"blobs/sha256/"+cd.split(":")[1]:cfg,
+               "blobs/sha256/"+md.split(":")[1]:mf,"blobs/sha256/"+root.split(":")[1]:index}
+        def save(path,ref,select_platform=True):
+            self.assertFalse(select_platform)
+            with tarfile.open(path,"w") as archive:
+                for name,data in files.items():
+                    entry=tarfile.TarInfo(name);entry.size=len(data);archive.addfile(entry,io.BytesIO(data))
+        obj={"ref":"local-stage","id":root,"platformId":md,"platform":"linux/amd64","layers":["x"]}
+        meta={"containerimage.digest":root,"containerimage.descriptor":{"digest":root,"mediaType":"application/vnd.oci.image.index.v1+json"}}
+        with patch("build_inputs.save_image",side_effect=save):
+            result=bind_build_output(copy.deepcopy(obj),meta)
+        self.assertEqual(result["configDigest"],cd)
+        self.assertIn(root,result["buildkitIndexProof"]["platformManifests"][0]["ancestry"])
+        # Merely matching the loaded image ID is not enough if the archive
+        # lacks the original BuildKit index ancestry.
+        files["index.json"]=json.dumps({"manifests":[{"digest":md,"size":len(mf)}],"annotations":{"test":"unrelated-wrapper"}}).encode()
+        with patch("build_inputs.save_image",side_effect=save):
+            with self.assertRaises(ValueError):bind_build_output(copy.deepcopy(obj),meta)
+
+
     def test_scan_and_sbom_require_same_config_layers_and_actual_packages(self):
         obj={"configDigest":"sha256:"+"a"*64,"layers":["one","two"]}
         report={"Metadata":{"OS":{"Family":"alpine"},"ImageID":obj["configDigest"],"DiffIDs":obj["layers"]},

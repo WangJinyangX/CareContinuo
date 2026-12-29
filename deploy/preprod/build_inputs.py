@@ -111,8 +111,8 @@ def image(ref):
 def raw_sha(data):
     return "sha256:"+hashlib.sha256(data).hexdigest()
 
-def archive_identity(path):
-    """Distinguish archive config, OCI platform manifest, and enclosing index."""
+def archive_identity(path,root_descriptor=None):
+    """Verify one Linux/amd64 config and its OCI descriptor ancestry."""
     with tarfile.open(path,"r:*") as archive:
         names=archive.getnames()
         if len(names)!=len(set(names)):raise ValueError("Duplicate image archive member")
@@ -120,42 +120,42 @@ def archive_identity(path):
             member=archive.getmember(name)
             if not member.isfile() or member.size>16*1024*1024:raise ValueError("Expected bounded JSON member")
             return archive.extractfile(member).read()
-        entries=json.loads(read("manifest.json"))
-        if len(entries)!=1:raise ValueError("Expected one selected image")
-        config_bytes=read(entries[0]["Config"])
-        config=json.loads(config_bytes)
-        config_digest=raw_sha(config_bytes)
-        platform=config["os"]+"/"+config["architecture"]
-        if platform!="linux/amd64" or not config["rootfs"]["diff_ids"]:
-            raise ValueError("Invalid archived image platform/layers")
-        result={"configDigest":config_digest,"platform":platform,"layers":config["rootfs"]["diff_ids"],
+        selected={}
+        for entry in json.loads(read("manifest.json")):
+            raw=read(entry["Config"])
+            cfg=json.loads(raw)
+            if cfg.get("os")=="linux" and cfg.get("architecture")=="amd64":
+                selected[raw_sha(raw)]=cfg
+        if len(selected)!=1:raise ValueError("Archive must identify exactly one Linux/amd64 config")
+        config_digest,config=next(iter(selected.items()))
+        if not config.get("rootfs",{}).get("diff_ids"):raise ValueError("Missing archived layers")
+        result={"configDigest":config_digest,"platform":"linux/amd64","layers":config["rootfs"]["diff_ids"],
                 "platformManifests":[]}
         if "index.json" in names:
             root=read("index.json");result["archiveIndexDigest"]=raw_sha(root)
-            seen=set()
-            def visit(desc):
+            def visit(desc,ancestors):
                 value=desc["digest"]
-                if not SHA256_DIGEST.fullmatch(value):raise ValueError("Invalid OCI descriptor digest")
-                if value in seen:return
-                seen.add(value); raw=read("blobs/sha256/"+value.split(":")[1])
-                if raw_sha(raw)!=value:raise ValueError("OCI archive descriptor content differs")
+                if not SHA256_DIGEST.fullmatch(value) or value in ancestors:raise ValueError("Invalid OCI descriptor")
+                raw=read("blobs/sha256/"+value.split(":")[1])
+                if raw_sha(raw)!=value or ("size" in desc and len(raw)!=desc["size"]):
+                    raise ValueError("OCI archive descriptor content differs")
                 item=json.loads(raw)
+                path=[*ancestors,value]
                 if "manifests" in item:
-                    for child in item["manifests"]:visit(child)
+                    for child in item["manifests"]:visit(child,path)
                 elif item.get("config",{}).get("digest")==config_digest:
-                    result["platformManifests"].append({"digest":value,
+                    result["platformManifests"].append({"digest":value,"ancestry":path,
                         "layers":[layer["digest"] for layer in item.get("layers",[])]})
-            for desc in json.loads(root)["manifests"]:visit(desc)
-            if not result["platformManifests"]:raise ValueError("No OCI platform manifest references the archived config")
+            for desc in json.loads(root)["manifests"]:visit(desc,[result["archiveIndexDigest"]])
+            if not result["platformManifests"]:raise ValueError("No OCI platform manifest references archived config")
+        if root_descriptor and not any(root_descriptor in row["ancestry"] for row in result["platformManifests"]):
+            raise ValueError("No verified ancestry from BuildKit index to selected platform config")
         return result
 
-def save_image(path,ref):
-    # The modern engine can select the one Linux/amd64 manifest. Older
-    # engines export the one inspected platform; archive_identity still
-    # insists on an exact single config and checks every OCI descriptor.
+def save_image(path,ref,select_platform=True):
     help_text=output("docker","image","save","--help")
     args=["docker","image","save"]
-    if "--platform" in help_text:args+=["--platform","linux/amd64"]
+    if select_platform and "--platform" in help_text:args+=["--platform","linux/amd64"]
     run(*args,"-o",str(path),ref)
 
 def bind_archive(obj,archived,expected_config,expected_manifest):
@@ -180,6 +180,33 @@ def bind_config(obj,expected_config,expected_manifest):
         archive=Path(scratch)/"image.tar"
         save_image(archive,obj["ref"])
         return bind_archive(obj,archive_identity(archive),expected_config,expected_manifest)
+
+def bind_build_output(obj,metadata):
+    config=metadata.get("containerimage.config.digest")
+    root=metadata.get("containerimage.digest")
+    descriptor=metadata.get("containerimage.descriptor",{})
+    if not SHA256_DIGEST.fullmatch(root or "") or (descriptor and descriptor.get("digest")!=root):
+        raise ValueError("Missing or contradictory BuildKit output descriptor")
+    if config:
+        return bind_config(obj,config,root)
+    # Buildx 0.39's OCI index exporter emits the index descriptor, not the
+    # selected config digest. Resolve it from the actual loaded output,
+    # proving the index's raw ancestry rather than inventing a config ID.
+    if descriptor.get("mediaType") not in ("application/vnd.oci.image.index.v1+json",
+                                          "application/vnd.docker.distribution.manifest.list.v2+json"):
+        raise ValueError("Missing config digest for a non-index BuildKit export")
+    if obj["id"]!=root:raise ValueError("Loaded image is not the BuildKit index")
+    with TemporaryDirectory() as scratch:
+        archive=Path(scratch)/"image.tar"
+        save_image(archive,obj["ref"],select_platform=False)
+        actual=archive_identity(archive,root_descriptor=root)
+        if not any(row["digest"]==obj.get("platformId") and root in row["ancestry"]
+                   for row in actual["platformManifests"]):
+            raise ValueError("Inspected platform is not under the verified BuildKit index")
+        bound=bind_archive(obj,actual,actual["configDigest"],root)
+        bound["buildkitIndexProof"]=actual
+        bound["identityProof"]="exact BuildKit index to raw platform manifest and config"
+        return bound
 
 def registry_identity(ref,directory):
     """Read the pinned public index and selected registry platform manifest."""
@@ -212,17 +239,16 @@ def extends(base, child):
     return (base["platform"] == child["platform"] and bool(base["layers"])
             and child["layers"][:len(base["layers"])] == base["layers"])
 
-def capture_images(rows,bases,metadata,lookup=image,binder=bind_config):
+def capture_images(rows,bases,metadata,lookup=image,binder=bind_build_output):
     for svc,row in rows.items():
         parents=dict(bases)
         for stage,item in row["stages"].items():
             built=metadata[item["target"]]
-            obj=binder(lookup(item["tag"]),built.get("containerimage.config.digest"),built.get("containerimage.digest"))
+            obj=binder(lookup(item["tag"]),built)
             if not extends(parents[item["parent"]],obj):raise ValueError("Stage base layer identity differs")
             item["image"]=parents[stage]=obj
         built=metadata[svc]
-        finals=[binder(lookup(ref),built.get("containerimage.config.digest"),built.get("containerimage.digest"))
-                for ref in row["finalTags"]]
+        finals=[binder(lookup(ref),built) for ref in row["finalTags"]]
         if len({(obj["configDigest"],tuple(obj["layers"])) for obj in finals})!=1:
             raise ValueError("Final aliases are inconsistent")
         row["final"]=finals[0]
