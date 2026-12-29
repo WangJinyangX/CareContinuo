@@ -98,13 +98,6 @@ jobs:
       - name: Scan the exact running images and their recorded build inputs
         if: always() && steps.start_stack.outcome == 'success'
         run: python3 deploy/preprod/build_inputs.py scan "$RUNNER_TEMP/care-stage-verify" --project "$COMPOSE_PROJECT_NAME"
-      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
-        if: always()
-        with:
-          name: verify-stage-input-evidence
-          path: ${{ runner.temp }}/care-stage-verify
-          if-no-files-found: error
-          retention-days: 7
       - name: Save the images that passed the browser suite
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: |
@@ -125,6 +118,16 @@ jobs:
             ${{ runner.temp }}/candidates/postgres.tar
           retention-days: 1
           compression-level: 0
+      - name: Seal exact build evidence before artifact upload
+        if: always()
+        run: python3 deploy/preprod/seal_evidence.py seal "$RUNNER_TEMP/care-stage-verify" "$RUNNER_TEMP/care-stage-verify-sealed" --certificate deploy/preprod/evidence-recipient-v0.3.0.pem --api-reports "$RUNNER_TEMP/candidates"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: verify-stage-input-evidence
+          path: ${{ runner.temp }}/care-stage-verify-sealed
+          if-no-files-found: error
+          retention-days: 7
       - if: failure()
         run: docker compose logs --no-color
       - if: always()
@@ -208,11 +211,14 @@ jobs:
       - name: Scan actual preproduction build stages and identity provider
         if: always() && steps.start_stack.outcome == 'success'
         run: python3 deploy/preprod/build_inputs.py scan "$RUNNER_TEMP/care-stage-preproduction" --project "$CARE_PREPROD_PROJECT" --preprod --env-file .local/preprod-ci/compose.env
+      - name: Seal actual preproduction evidence before artifact upload
+        if: always()
+        run: python3 deploy/preprod/seal_evidence.py seal "$RUNNER_TEMP/care-stage-preproduction" "$RUNNER_TEMP/care-stage-preproduction-sealed" --certificate deploy/preprod/evidence-recipient-v0.3.0.pem --api-reports .local/preprod-ci/security
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
           name: preproduction-stage-input-evidence
-          path: ${{ runner.temp }}/care-stage-preproduction
+          path: ${{ runner.temp }}/care-stage-preproduction-sealed
           if-no-files-found: error
           retention-days: 7
       - if: always()

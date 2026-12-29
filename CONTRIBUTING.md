@@ -46,7 +46,7 @@ Playwright 启动时要求两个目标均显式配置，并根据容器标签和
 
 Verify 的实际构建使用 [阶段取证脚本](deploy/preprod/build_inputs.py)：从同一份 Compose 构建图导出四个正式运行镜像和四个具名中间阶段，记录原始不可变基础镜像、构建配置摘要、有序层、复制产物以及实际解析的构建依赖。中间阶段不会成为正式应用镜像。
 
-合成测试和预生产分别核对其实际运行的镜像身份。全严重级别的已知公告报告、基础/中间/最终镜像的 SBOM、当前源码锁及实际依赖报告分别保留；预生产身份服务、使用的扫描和 SBOM 工具也有实际镜像取证。CI 的 `verify-stage-input-evidence`、`preproduction-stage-input-evidence` 仅含公开构建输入和漏洞/组件报告，不包含原始秘密匹配、用户数据或日常配置。单元复核命令为 `python3 -B -m unittest discover -s deploy/preprod -p test_build_inputs.py`。缺失报告或未解决的已知告警阻断验收，不能用最终成品报告替代构建阶段。正式交付的许可材料、匿名下载及独立恢复另见[发布验收](docs/发布验收.md)。
+合成测试和预生产分别核对其实际运行的镜像身份。全严重级别的已知公告报告、基础/中间/最终镜像的 SBOM、当前源码锁及实际依赖报告分别保留；预生产身份服务、使用的扫描和 SBOM 工具也有实际镜像取证。CI 的 `verify-stage-input-evidence`、`preproduction-stage-input-evidence` 仅提供最小脱敏摘要、逐件原始摘要及由本版公开证书密封的原件。私钥只由本机证据保管者持有，不能提交或上传。正式候选须从实际 CI 取回密文，核对完整摘要、逐文件解封；不要把七天临时 Actions 归档当长期验收资料。发布下一版时更新对应公开证书并验证配对，不复用其他版本的私钥。单元复核命令为 `python3 -B -m unittest discover -s deploy/preprod -p test_build_inputs.py`。缺失报告或未解决的已知告警阻断验收，不能用最终成品报告替代构建阶段。正式交付的许可材料、匿名下载及独立恢复另见[发布验收](docs/发布验收.md)。
 
 ## 提交约定
 

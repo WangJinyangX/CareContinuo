@@ -7,6 +7,7 @@ from pathlib import Path
 from tempfile import TemporaryDirectory
 
 from control import docker, verify
+from build_inputs import archive_identity, digest, dump, save_image
 
 
 def scan(command, name, directory, cache):
@@ -51,8 +52,12 @@ def scan_api(archive, directory, cache):
     print(f"Packaged Java components: {len(libraries)}", flush=True)
     findings = scan(["image", "--scanners", "vuln,secret", "--pkg-types", "os",
                      "--input", "/reports/" + archive.name], "api-platform", directory, cache)
-    return findings + scan(["sbom", "--scanners", "vuln", "--pkg-types", "library",
+    library_findings=scan(["sbom", "--scanners", "vuln", "--pkg-types", "library",
                             "/reports/" + report_path.name], "api-libraries", directory, cache)
+    dump(directory/"api-library-proof.json",{"archiveSha256":digest(archive),"archiveIdentity":archive_identity(archive),
+         "libraryComponents":len(libraries),"libraryFindings":library_findings,
+         "sbomSha256":digest(report_path),"advisoryReportSha256":digest(directory/"api-libraries.json")})
+    return findings+library_findings
 
 
 def scan_inputs(directory, images, output, keep_images, cache):
@@ -66,7 +71,7 @@ def scan_inputs(directory, images, output, keep_images, cache):
     findings = scan(["fs", "--scanners", "vuln,secret", "/reports/source"], "repository", directory, cache)
     for service, image in images.items():
         archive = directory / (service + ".tar")
-        docker("image", "save", "-o", str(archive), image)
+        save_image(archive,image)
         if service == "api":
             findings += scan_api(archive, directory, cache)
         else:

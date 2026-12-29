@@ -1,13 +1,15 @@
 import copy
 import io
+import hashlib
 import json
+from tempfile import TemporaryDirectory
 from pathlib import Path
 import tarfile
 import unittest
 
-from build_inputs import (RECIPES, build_recipe, capture_plan, capture_images,
+from build_inputs import (RECIPES, archive_identity, bind_archive, build_recipe, capture_plan, capture_images,
                           compare_payload, dependency_queries, finding_counts,
-                          go_packages, maven_inventory, npm_packages, tar_inventory)
+                          go_packages, maven_inventory, npm_packages, tar_inventory, verify_image_reports)
 
 
 class StageEvidenceTests(unittest.TestCase):
@@ -38,12 +40,14 @@ class StageEvidenceTests(unittest.TestCase):
         with self.assertRaises(ValueError):capture_plan(config,root,"carecontinuo-test")
 
     def test_metadata_and_ordered_base_layers_bound(self):
-        bases={"base":{"id":"a", "platform":"linux/amd64","layers":["one"]}}
+        digest=lambda c:"sha256:"+c*64
+        bases={"base":{"id":digest("a"),"platform":"linux/amd64","layers":["one"]}}
         rows={"api":{"stages":{"build":{"target":"stage","tag":"stage","parent":"base"}},
                      "finalTags":["final"],"finalParent":"base"}}
-        lookup={"stage":{"id":"s","platform":"linux/amd64","layers":["one","two"]},
-                "final":{"id":"f","platform":"linux/amd64","layers":["one","three"]}}
-        meta={"stage":{"containerimage.config.digest":"s"},"api":{"containerimage.config.digest":"f"}}
+        lookup={"stage":{"id":digest("b"),"platform":"linux/amd64","layers":["one","two"]},
+                "final":{"id":digest("c"),"platform":"linux/amd64","layers":["one","three"]}}
+        meta={"stage":{"containerimage.config.digest":digest("b"),"containerimage.digest":digest("d")},
+              "api":{"containerimage.config.digest":digest("c"),"containerimage.digest":digest("e")}}
         capture_images(copy.deepcopy(rows),bases,meta,lookup.__getitem__)
         bad=copy.deepcopy(lookup);bad["stage"]["layers"]=["two","one"]
         with self.assertRaises(ValueError):capture_images(copy.deepcopy(rows),bases,meta,bad.__getitem__)
@@ -88,10 +92,48 @@ class StageEvidenceTests(unittest.TestCase):
         self.assertEqual(len(dependency_queries("npm",[("vue","3.0"),("vue","3.0")])),1)
 
     def test_all_severities_not_filtered_and_missing_inventory_fails(self):
-        counts=finding_counts({"Results":[{"Target":"Alpine","Class":"os-pkgs",
+        counts=finding_counts({"Results":[{"Target":"Alpine","Class":"os-pkgs","Packages":[{"Name":"base","Version":"1"}],
                          "Vulnerabilities":[{"Severity":"LOW"},{"Severity":"UNKNOWN"},{"Severity":"CRITICAL"}]}]})
         self.assertEqual(sum(counts.values()),3)
         with self.assertRaises(ValueError):finding_counts({"Results":[]})
+        with self.assertRaises(ValueError):finding_counts({"Results":[{"Target":"OS","Class":"os-pkgs","Packages":[]}]})
+
+    def test_oci_index_id_is_not_the_raw_config(self):
+        sha=lambda b:"sha256:"+hashlib.sha256(b).hexdigest()
+        config=json.dumps({"os":"linux","architecture":"amd64","rootfs":{"diff_ids":["one"]}}).encode()
+        cd=sha(config)
+        manifest=json.dumps({"config":{"digest":cd},"layers":[{"digest":"sha256:"+"a"*64}]}).encode()
+        md=sha(manifest);index=json.dumps({"manifests":[{"digest":md}]}).encode()
+        files={"manifest.json":json.dumps([{"Config":"blobs/sha256/"+cd.split(":")[1]}]).encode(),
+               "index.json":index,"blobs/sha256/"+cd.split(":")[1]:config,
+               "blobs/sha256/"+md.split(":")[1]:manifest}
+        with TemporaryDirectory() as temp:
+            file=Path(temp)/"image.tar"
+            with tarfile.open(file,"w") as ar:
+                for name,data in files.items():
+                    item=tarfile.TarInfo(name);item.size=len(data);ar.addfile(item,io.BytesIO(data))
+            identity=archive_identity(file)
+        obj={"id":sha(index),"platformId":md,"platform":"linux/amd64","layers":["one"]}
+        self.assertNotEqual(obj["id"],cd)
+        self.assertEqual(bind_archive(copy.deepcopy(obj),identity,cd,md)["configDigest"],cd)
+        bad=copy.deepcopy(obj);bad["platformId"]="sha256:"+"0"*64
+        with self.assertRaises(ValueError):bind_archive(bad,identity,cd,md)
+        bad=copy.deepcopy(obj);bad["layers"]=["wrong"]
+        with self.assertRaises(ValueError):bind_archive(bad,identity,cd,md)
+
+    def test_scan_and_sbom_require_same_config_layers_and_actual_packages(self):
+        obj={"configDigest":"sha256:"+"a"*64,"layers":["one","two"]}
+        report={"Metadata":{"OS":{"Family":"alpine"},"ImageID":obj["configDigest"],"DiffIDs":obj["layers"]},
+                "Results":[{"Target":"Alpine","Class":"os-pkgs","Packages":[{"Name":"apk-tools","Version":"1-r0"}]}]}
+        props=[{"name":"aquasecurity:trivy:ImageID","value":obj["configDigest"]}]+[{"name":"aquasecurity:trivy:DiffID","value":v} for v in obj["layers"]]
+        sbom={"metadata":{"component":{"properties":props}},"components":[{"name":"apk-tools","version":"1-r0"}]}
+        self.assertEqual(verify_image_reports(report,sbom,obj)["osPackages"],1)
+        wrong=copy.deepcopy(sbom);wrong["metadata"]["component"]["properties"].reverse()
+        with self.assertRaises(ValueError):verify_image_reports(report,wrong,obj)
+        wrong=copy.deepcopy(sbom);wrong["components"]=[{"name":"another","version":"1-r0"}]
+        with self.assertRaises(ValueError):verify_image_reports(report,wrong,obj)
+        wrong=copy.deepcopy(report);wrong["Metadata"]["ImageID"]="bad"
+        with self.assertRaises(ValueError):verify_image_reports(wrong,sbom,obj)
 
 
 if __name__=="__main__":unittest.main()

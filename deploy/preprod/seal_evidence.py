@@ -1,0 +1,179 @@
+"""Seal exact stage reports for the release recipient; expose only a small projection.
+
+The tracked certificate is public. Its private counterpart belongs to the
+version's local evidence custodian and is never supplied to GitHub Actions.
+"""
+import argparse
+import hashlib
+import json
+from pathlib import Path, PurePosixPath
+import re
+import shutil
+import subprocess
+import tarfile
+from tempfile import TemporaryDirectory
+from xml.etree import ElementTree
+
+RAW_LIMIT=512*1024*1024
+TOP={"targets.json","build-inputs.json","build-metadata.json","api-resolved-inputs.sha256",
+     "agent-resolved-inputs.json","postgres-resolved-inputs.json","web-resolved-inputs.json","gosu-build-info.txt"}
+SAFE_STAGE=re.compile(r"stage-reports/(?:scanner\.json|index\.json|source-(?:summary|vulnerabilities)\.json|"
+                      r"(?:maven-build|maven-ci|npm-build|python-runtime|python-ci|go-build)-osv\.json|"
+                      r"maven-ci-artifacts\.sha256|python-ci-installed\.json|resolved-advisories-summary\.json|"
+                      r"image-[0-9]{2}/(?:identity|vulnerabilities|sbom)\.json|"
+                      r"registry-(?:idp|trivy|syft)/registry-(?:root|platform)\.json)")
+SAFE_BASE=re.compile(r"registry-bases/[a-f0-9]{64}/registry-(?:root|platform)\.json")
+HEX=re.compile(r"[a-f0-9]{64}")
+SAFE_VALUE=re.compile(r"[A-Za-z0-9_@.\-+:/]{1,200}")
+
+def digest(path):
+    with path.open("rb") as f:return hashlib.file_digest(f,"sha256").hexdigest()
+
+def dump(path,obj):
+    path.write_text(json.dumps(obj,indent=2,ensure_ascii=False)+"\n",encoding="utf-8")
+
+def run(*args):
+    subprocess.run(list(args),check=True)
+
+def allowed(name):
+    return (name in TOP or name in {"legacy-api/api.cdx.json","legacy-api/api-libraries.json","legacy-api/api-library-proof.json"}
+            or SAFE_BASE.fullmatch(name) is not None or SAFE_STAGE.fullmatch(name) is not None)
+
+def inventory(source):
+    if source.is_symlink() or not source.is_dir():raise ValueError("Missing original evidence directory")
+    rows=[];size=0
+    for p in sorted(source.rglob("*")):
+        if p.is_symlink():raise ValueError("Unexpected evidence symlink")
+        if p.is_dir():continue
+        name=p.relative_to(source).as_posix()
+        if not allowed(name) or not p.is_file():raise ValueError("Unexpected raw artifact path")
+        n=p.stat().st_size;size+=n
+        if size>RAW_LIMIT:raise ValueError("Raw reports exceed bounded storage")
+        rows.append({"path":name,"bytes":n,"sha256":digest(p)})
+    if not rows:raise ValueError("No raw evidence")
+    return rows
+
+def safe(value):
+    return value if isinstance(value,str) and SAFE_VALUE.fullmatch(value) else None
+
+def projection(source):
+    result={"scope":"Only a minimal public finding projection; original reports are encrypted.",
+            "images":[],"resolvedDependencyReports":[]}
+    build=source/"build-inputs.json"
+    if build.exists():
+        d=json.loads(build.read_bytes())
+        result["revision"]=safe(d.get("revision"))
+        result["tree"]=safe(d.get("tree"))
+    reports=source/"stage-reports"
+    index=reports/"index.json"
+    if index.exists():
+        for k,item in json.loads(index.read_bytes()).items():
+            if not k.isdigit():raise ValueError("Invalid report index")
+            img=item["image"]
+            row={"consumers":[safe(x) for x in item.get("consumers",[])],
+                 "configDigest":safe(img.get("configDigest")),"status":safe(item.get("status")),
+                 "coverage":{name:item.get("coverage",{}).get(name) for name in ("osPackages","languagePackages","sbomComponents")},
+                 "counts":item.get("findings")}
+            file=reports/f"image-{int(k):02}"/"vulnerabilities.json"
+            if file.exists():
+                report=json.loads(file.read_bytes())
+                row["advisories"]=[{key:safe(v.get(key)) for key in ("VulnerabilityID","PkgName","InstalledVersion","FixedVersion","Severity")}
+                                   for r in report.get("Results",[]) for v in r.get("Vulnerabilities") or []]
+            result["images"].append(row)
+    for file in sorted(reports.glob("*-osv.json")):
+        doc=json.loads(file.read_bytes())
+        result["resolvedDependencyReports"].append({"report":file.name,"queryCount":len(doc.get("queries",[])),
+            "responseCount":len(doc.get("responses",[])),"complete":doc.get("complete")==True,
+            "advisories":[{"package":safe(q.get("package",{}).get("name")),"version":safe(q.get("version")),
+                          "ids":[safe(v.get("id")) for v in r.get("vulns",[])]}
+                         for q,r in zip(doc.get("queries",[]),doc.get("responses",[])) if r.get("vulns")]})
+    source_file=reports/"source-summary.json"
+    if source_file.exists():
+        d=json.loads(source_file.read_bytes())
+        result["sourceFindings"]=d.get("findings")
+    return result
+
+def append_api_reports(source,original):
+    names=("api.cdx.json","api-libraries.json","api-library-proof.json")
+    present=[name for name in names if (original/name).is_file()]
+    if not present:return
+    if set(present)!=set(names):raise ValueError("Incomplete actual API library reports")
+    proof=json.loads((original/"api-library-proof.json").read_bytes())
+    final=json.loads((source/"build-inputs.json").read_bytes())["services"]["api"]["final"]
+    if (proof["archiveIdentity"]["configDigest"]!=final["configDigest"] or proof["archiveIdentity"]["layers"]!=final["layers"]
+        or digest(original/"api.cdx.json")!=proof["sbomSha256"] or digest(original/"api-libraries.json")!=proof["advisoryReportSha256"]):
+        raise ValueError("Actual final API library evidence differs from build")
+    dest=source/"legacy-api";dest.mkdir()
+    for name in names:shutil.copyfile(original/name,dest/name)
+
+def seal(source,out,cert):
+    source=source.resolve();out=out.resolve()
+    if source==out or out.is_relative_to(source):raise ValueError("Sealed output must be a separate directory")
+    version=ElementTree.parse("pom.xml").getroot().find("{http://maven.apache.org/POM/4.0.0}version").text
+    if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",version):raise ValueError("Invalid release version")
+    if cert.name!="evidence-recipient-v"+version+".pem":raise ValueError("Rotate the dedicated recipient when the project version changes")
+    rows=inventory(source)
+    out.mkdir(parents=True,exist_ok=False)
+    with TemporaryDirectory(dir=source.parent) as scratch:
+        work=Path(scratch); manifest=work/"raw-manifest.json"
+        dump(manifest,{"schema":1,"files":rows,"scope":"exact unmodified raw stage evidence"})
+        archive=work/"raw-reports.tar.gz"
+        with tarfile.open(archive,"w:gz") as t:
+            t.add(manifest,arcname="raw-manifest.json",recursive=False)
+            for entry in rows:
+                p=source/entry["path"]
+                t.add(p,arcname="raw/"+entry["path"],recursive=False)
+                if digest(p)!=entry["sha256"]:raise ValueError("Evidence changed while sealing")
+        cipher=out/"raw-reports.cms"
+        run("openssl","cms","-encrypt","-binary","-aes-256-gcm","-in",str(archive),"-out",str(cipher),"-outform","DER",str(cert))
+        dump(out/"receipt.json",{"schema":1,"version":version,"certificateSha256":digest(cert),
+             "rawArchiveSha256":digest(archive),"rawManifestSha256":digest(manifest),
+             "cipherSha256":digest(cipher),"cipherBytes":cipher.stat().st_size,"rawFiles":len(rows)})
+    dump(out/"public-summary.json",projection(source))
+
+def unseal(bundle,out,cert,key):
+    if out.exists():raise ValueError("Use a new controlled output")
+    receipt=json.loads((bundle/"receipt.json").read_bytes())
+    cipher=bundle/"raw-reports.cms"
+    if digest(cert)!=receipt["certificateSha256"] or digest(cipher)!=receipt["cipherSha256"] or cipher.stat().st_size!=receipt["cipherBytes"]:
+        raise ValueError("Sealed evidence identity differs")
+    out.mkdir(parents=True)
+    with TemporaryDirectory(dir=out.parent) as temp:
+        archive=Path(temp)/"raw-reports.tar.gz"
+        run("openssl","cms","-decrypt","-binary","-inform","DER","-in",str(cipher),"-recip",str(cert),"-inkey",str(key),"-out",str(archive))
+        if digest(archive)!=receipt["rawArchiveSha256"]:raise ValueError("Decrypted archive identity differs")
+        with tarfile.open(archive,"r:gz") as t:
+            names=t.getnames()
+            if len(names)!=len(set(names)) or not all(m.isfile() for m in t.getmembers()):
+                raise ValueError("Invalid archive member shape")
+            raw=t.extractfile("raw-manifest.json").read()
+            if hashlib.sha256(raw).hexdigest()!=receipt["rawManifestSha256"]:raise ValueError("Manifest identity differs")
+            rows=json.loads(raw)["files"]
+            if len(rows)!=receipt["rawFiles"] or set(names)!={"raw-manifest.json"}|{"raw/"+e["path"] for e in rows}:
+                raise ValueError("Incomplete raw file set")
+            total=0
+            for row in rows:
+                name=row["path"]
+                if not allowed(name) or not HEX.fullmatch(row["sha256"]):raise ValueError("Unexpected raw item")
+                member=t.getmember("raw/"+name);total+=member.size
+                if total>RAW_LIMIT or member.size!=row["bytes"]:raise ValueError("Unexpected raw byte count")
+                dest=out/name;dest.parent.mkdir(parents=True,exist_ok=True)
+                h=hashlib.sha256()
+                with t.extractfile(member) as f,dest.open("xb") as target:
+                    for data in iter(lambda:f.read(1024*1024),b""):
+                        target.write(data);h.update(data)
+                if h.hexdigest()!=row["sha256"]:raise ValueError("Raw report SHA differs")
+            (out/"raw-manifest.json").write_bytes(raw)
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__)
+    sub=parser.add_subparsers(dest="mode",required=True)
+    s=sub.add_parser("seal");s.add_argument("source",type=Path);s.add_argument("out",type=Path);s.add_argument("--certificate",required=True,type=Path);s.add_argument("--api-reports",type=Path)
+    u=sub.add_parser("unseal");u.add_argument("bundle",type=Path);u.add_argument("out",type=Path);u.add_argument("--certificate",required=True,type=Path);u.add_argument("--private-key",required=True,type=Path)
+    args=parser.parse_args()
+    if args.mode=="seal":
+        if args.api_reports:append_api_reports(args.source,args.api_reports)
+        seal(args.source,args.out,args.certificate)
+    else:unseal(args.bundle,args.out,args.certificate,args.private_key)
+
+if __name__=="__main__":main()
