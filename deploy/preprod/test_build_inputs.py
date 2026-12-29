@@ -15,7 +15,7 @@ from build_inputs import (RECIPES, archive_identity, bind_archive, build_recipe,
                           compare_payload, dependency_queries, finding_counts,
                           go_packages, maven_inventory, npm_subset, tar_inventory, verify_image_reports, verify_saved_layers)
 from npm_evidence import reconcile, permits
-from base_resolution import disposition
+from base_resolution import disposition, stable_go_floor
 
 
 module_spec=importlib.util.spec_from_file_location("install_npm_locked",Path(__file__).resolve().parents[2]/"web"/"install-npm-locked.py")
@@ -303,12 +303,14 @@ class StageEvidenceTests(unittest.TestCase):
             with self.assertRaises(ValueError):archive_identity(p,root)
 
     def test_scan_and_sbom_require_same_config_layers_and_actual_packages(self):
-        obj={"configDigest":"sha256:"+"a"*64,"layers":["one","two"]}
+        obj={"configDigest":"sha256:"+"a"*64,"layers":["one","two"],"archiveCoverage":{"apkDatabase":{"packages":[["apk-tools","1-r0"]],"sha256":"a"*64}}}
         report={"Metadata":{"OS":{"Family":"alpine","Name":"3.24"},"ImageID":obj["configDigest"],"DiffIDs":obj["layers"]},
                 "Results":[{"Target":"Alpine","Class":"os-pkgs","Packages":[{"Name":"apk-tools","Version":"1-r0"}]}]}
         props=[{"name":"aquasecurity:trivy:ImageID","value":obj["configDigest"]}]+[{"name":"aquasecurity:trivy:DiffID","value":v} for v in obj["layers"]]
         sbom={"metadata":{"component":{"properties":props}},"components":[{"name":"apk-tools","version":"1-r0"}]}
         self.assertEqual(verify_image_reports(report,sbom,obj)["osPackages"],1)
+        incomplete=copy.deepcopy(obj);incomplete["archiveCoverage"]["apkDatabase"]["packages"].append(["omitted","2-r0"])
+        with self.assertRaises(ValueError):verify_image_reports(report,sbom,incomplete)
         reordered=copy.deepcopy(sbom);reordered["metadata"]["component"]["properties"].reverse()
         self.assertEqual(verify_image_reports(report,reordered,obj)["osPackages"],1)
         wrong=copy.deepcopy(sbom);wrong["metadata"]["component"]["properties"][-1]["value"]="wrong"
@@ -320,8 +322,13 @@ class StageEvidenceTests(unittest.TestCase):
         wrong=copy.deepcopy(report);wrong["Metadata"]["ImageID"]="bad"
         with self.assertRaises(ValueError):verify_image_reports(wrong,sbom,obj)
 
+    @staticmethod
+    def fixture_compare(ecosystem,name,version,fixed,obj):
+        return {"method":"synthetic-integer-test-only","atOrAboveFixed":int(version)>=int(fixed)}
+
     def base_disposition_fixture(self,tmp,version="2",fixed="2",status="measured",retain=True):
-        b={"configDigest":"base-config","layers":["a"]};n={"configDigest":"new-config","layers":["a","b"]}
+        b={"configDigest":"base-config","layers":["a"],"archiveCoverage":{"apkDatabase":{"packages":[["lib","1"]],"sha256":"old"}}}
+        n={"configDigest":"new-config","layers":["a","b"],"archiveCoverage":{"apkDatabase":{"packages":[["lib",version]] if retain else [["new-replacement","3"]],"sha256":"new"}}}
         record={"revision":"fixed","bases":{"base@sha256:original":b},"services":{
             "app":{"stages":{"build":{"parent":"base@sha256:original","image":n}},
                    "finalParent":"base@sha256:original","final":n}}}
@@ -330,7 +337,7 @@ class StageEvidenceTests(unittest.TestCase):
             folder=Path(tmp)/f"image-{i:02}";folder.mkdir()
             pkgs=[{"Name":"lib","Version":"1" if i==1 else version}] if i==1 or retain else [{"Name":"new-replacement","Version":"3"}]
             findings=[{"VulnerabilityID":"fixture","PkgName":"lib","InstalledVersion":"1","FixedVersion":fixed,"Severity":"MEDIUM"}] if i==1 else []
-            raw={"Metadata":{"ImageID":obj["configDigest"],"DiffIDs":obj["layers"]},
+            raw={"Metadata":{"ImageID":obj["configDigest"],"DiffIDs":obj["layers"],"OS":{"Family":"alpine","Name":"3.24"}},
                  "Results":[{"Target":"os","Class":"os-pkgs","Type":"alpine","Packages":pkgs,"Vulnerabilities":findings}]}
             p=folder/"vulnerabilities.json";p.write_text(json.dumps(raw),encoding="utf8")
             results[str(i)]={"image":obj,"consumers":labels,"status":"measured" if i==1 else status,
@@ -340,22 +347,45 @@ class StageEvidenceTests(unittest.TestCase):
     def test_base_report_retained_and_actual_successor_disposition(self):
         with TemporaryDirectory() as tmp:
             rec,reports=self.base_disposition_fixture(tmp)
-            d=disposition(rec,reports,Path(tmp))
+            d=disposition(rec,reports,Path(tmp),self.fixture_compare)
             self.assertEqual((d["rawOriginalFindingCount"],d["resolvedByActualDescendants"],d["unresolvedOriginalFindings"]),(1,1,0))
             self.assertEqual(reports["1"]["findings"],{"MEDIUM":1})
 
     def test_base_never_cleared_by_unmeasured_or_retained_component(self):
-        for args in ({"version":"1"},{"status":"incomplete"},{"fixed":""}):
+        for args in ({"version":"1"},{"status":"incomplete"},{"fixed":""},{"version":"2","fixed":"3"}):
             with TemporaryDirectory() as tmp:
                 rec,reports=self.base_disposition_fixture(tmp,**args)
-                self.assertEqual(disposition(rec,reports,Path(tmp))["unresolvedOriginalFindings"],1)
+                self.assertEqual(disposition(rec,reports,Path(tmp),self.fixture_compare)["unresolvedOriginalFindings"],1)
         with TemporaryDirectory() as tmp:
             rec,reports=self.base_disposition_fixture(tmp,fixed="",retain=False)
-            d=disposition(rec,reports,Path(tmp))
+            d=disposition(rec,reports,Path(tmp),self.fixture_compare)
             self.assertEqual(d["resolvedByActualDescendants"],1)
             reports["1"]["status"]="incomplete";reports["1"]["findings"]={}
-            d=disposition(rec,reports,Path(tmp));self.assertEqual(d["incompleteBaseCount"],1)
+            d=disposition(rec,reports,Path(tmp),self.fixture_compare);self.assertEqual(d["incompleteBaseCount"],1)
             self.assertEqual(d["rawOriginalFindingCount"],0)
+
+
+    def test_missing_original_analyzer_or_actual_package_db_cannot_dispose(self):
+        with TemporaryDirectory() as tmp:
+            rec,reports=self.base_disposition_fixture(tmp,fixed="",retain=False)
+            file=Path(tmp)/"image-02/vulnerabilities.json";raw=json.loads(file.read_bytes())
+            raw["Results"]=[{"Target":"unrelated","Class":"lang-pkgs","Type":"node-pkg","Packages":[{"Name":"unrelated","Version":"1"}]}]
+            file.write_text(json.dumps(raw),encoding="utf8");reports["2"]["reportSha256"]=hashlib.sha256(file.read_bytes()).hexdigest()
+            d=disposition(rec,reports,Path(tmp),self.fixture_compare)
+            self.assertEqual(d["unresolvedOriginalFindings"],1)
+            self.assertEqual(d["bases"][0]["findingDispositions"][0]["descendants"][0]["disposition"],"original-analyzer-or-target-not-measured")
+        with TemporaryDirectory() as tmp:
+            rec,reports=self.base_disposition_fixture(tmp,fixed="",retain=False)
+            reports["2"]["image"]["archiveCoverage"]={}
+            self.assertEqual(disposition(rec,reports,Path(tmp),self.fixture_compare)["unresolvedOriginalFindings"],1)
+
+    def test_go_release_floors_do_not_accept_older_patch(self):
+        self.assertFalse(stable_go_floor("stdlib","v1.27.4","1.26.12, 1.27.5"))
+        self.assertTrue(stable_go_floor("stdlib","v1.27.5","1.26.12, 1.27.5"))
+        self.assertTrue(stable_go_floor("stdlib","v1.27.5","1.24.13, 1.25.7, 1.26.0-rc.3"))
+        self.assertFalse(stable_go_floor("golang.org/x/net","v0.63.0","0.64.0"))
+        self.assertFalse(stable_go_floor("golang.org/x/net","v0.64.0-bogus","0.64.0"))
+        self.assertTrue(stable_go_floor("golang.org/x/net","v0.64.0","0.64.0"))
 
     def test_selected_layer_content_and_whiteout_os_markers(self):
         def layer(name):
@@ -381,6 +411,30 @@ class StageEvidenceTests(unittest.TestCase):
             self.assertEqual(result["verifiedDiffIDs"],obj["layers"])
             bad=copy.deepcopy(obj);bad["layers"]=[*reversed(obj["layers"])]
             with self.assertRaises(ValueError):verify_saved_layers(path,bad)
+
+    def test_apk_database_and_pip_markers_follow_actual_layer_replacements(self):
+        def layer(files):
+            out=io.BytesIO()
+            with tarfile.open(fileobj=out,mode="w:") as tar:
+                for name,content in files:
+                    m=tarfile.TarInfo(name);m.size=len(content);tar.addfile(m,io.BytesIO(content))
+            return out.getvalue()
+        pip="usr/local/lib/python3.13/site-packages/pip/_vendor/example.py"
+        db="lib/apk/db/installed";original=b"P:old\nV:1-r0\n\n";updated=b"P:new\nV:2-r1\n\n"
+        raw=[layer([(db,original),(pip,b"old"),("usr/local/lib/python3.13/ensurepip/_bundled/pip-1.whl",b"old")]),
+             layer([(db,updated),("lib/apk/db/.wh..wh..opq",b""),("usr/local/lib/python3.13/site-packages/.wh.pip",b""),("usr/local/lib/python3.13/ensurepip/_bundled/.wh.pip-1.whl",b"")])]
+        cfg=json.dumps({"os":"linux","architecture":"amd64","rootfs":{"diff_ids":["sha256:"+hashlib.sha256(x).hexdigest() for x in raw]}}).encode()
+        packed=[gzip.compress(x,mtime=0) for x in raw];names=["blobs/sha256/"+hashlib.sha256(x).hexdigest() for x in packed]
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)/"image.tar"
+            with tarfile.open(path,"w:") as tar:
+                content={"manifest.json":json.dumps([{"Config":"config.json","Layers":names}]).encode(),"config.json":cfg,**dict(zip(names,packed))}
+                for name,data in content.items():
+                    m=tarfile.TarInfo(name);m.size=len(data);tar.addfile(m,io.BytesIO(data))
+            bound=verify_saved_layers(path,{"configDigest":"sha256:"+hashlib.sha256(cfg).hexdigest(),"layers":json.loads(cfg)["rootfs"]["diff_ids"]})
+            self.assertEqual(bound["apkDatabase"],{"sha256":hashlib.sha256(updated).hexdigest(),"packages":[["new","2-r1"]]})
+            self.assertEqual(bound["pipMarkers"],[])
+            self.assertIn(db,bound["osMarkers"])
 
     def test_os_absence_requires_actual_exact_layer_proof(self):
         obj={"configDigest":"sha256:"+"a"*64,"layers":["one","two"]}

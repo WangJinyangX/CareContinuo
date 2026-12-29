@@ -5,7 +5,7 @@ descendant must have its actual raw, bound, zero report, with no affected old
 package version left. This never clears a finding on a real used stage/tool.
 """
 from pathlib import Path
-import hashlib,json
+import hashlib,json,re
 
 def sha(p):
     with p.open("rb") as stream:return hashlib.file_digest(stream,"sha256").hexdigest()
@@ -28,7 +28,27 @@ def raw_report(reports,index,row):
     if raw_count!=sum(row["findings"].values()):raise ValueError("Raw original finding count differs")
     return report
 
-def disposition(record,results,reports):
+def stable_go_floor(name,version,fixed):
+    # Go module semver stable releases: require complete numeric triplets.
+    # Reject incomparable pseudo/pre-release or unknown formats except when a
+    # stable version is at or beyond a specific numeric prerelease floor.
+    def parse(value):
+        match=re.fullmatch(r"v?(\d+)\.(\d+)\.(\d+)(?:-rc\.(\d+))?",value)
+        if not match:return None
+        return tuple(map(int,match.groups()[:3]))+(int(match[4]) if match[4] else 2**31,)
+    candidates=[parse(x.strip()) for x in fixed.split(",")]
+    actual=parse(version)
+    if not actual or not all(candidates):return False
+    if name=="stdlib":
+        # Go security releases are maintained in separate minor branches.
+        # Compare the actual branch, or a strictly later stable minor than all
+        # listed branches (plus the descendant's actual advisory zero gate).
+        same=[floor for floor in candidates if floor[:2]==actual[:2]]
+        return actual>=max(same) if same else actual[:2]>max(x[:2] for x in candidates) and actual[-1]==2**31
+    return actual>=max(candidates)
+
+
+def disposition(record,results,reports,compare_fixed):
     labels={}
     for index,row in results.items():
         for label in row["consumers"]:
@@ -67,21 +87,29 @@ def disposition(record,results,reports):
             if same and evidence["measured"]:
                 child=raw_report(reports,cindex,crow)
             else:child=None
-            actual.append((evidence,child))
+            actual.append((evidence,child,crow))
         for r in raw["Results"]:
             for v in r.get("Vulnerabilities") or []:
                 finding={"id":v["VulnerabilityID"],"package":v["PkgName"],"originalVersion":v["InstalledVersion"],
                          "fixedVersionFromOriginal":v.get("FixedVersion"),"severity":v["Severity"],"target":r.get("Target"),
                          "ecosystem":r.get("Type"),"class":r.get("Class"),"descendants":[]}
                 resolved=True
-                for evidence,child in actual:
+                for evidence,child,crow in actual:
                     e=dict(evidence);finding["descendants"].append(e)
                     if child is None or sum(e["rawCounts"].values()):
                         e["disposition"]="actual-stage-incomplete-or-nonzero";resolved=False;continue
-                    # Search the whole descendant inventory for the name in the
-                    # same ecosystem, not merely a favorable location/target.
-                    packages=[p for group in child["Results"] if group.get("Type")==r.get("Type") and group.get("Class")==r.get("Class")
-                              for p in group.get("Packages") or [] if p.get("Name")==v["PkgName"]]
+                    # Require the original analyzer's actual nonempty coverage.
+                    # Language targets must still be measured at the original
+                    # location (e.g. gosu), not a convenient unrelated package.
+                    groups=[g for g in child["Results"] if g.get("Type")==r.get("Type") and g.get("Class")==r.get("Class") and g.get("Packages")]
+                    covered=groups if r.get("Class")=="os-pkgs" else [g for g in groups if g.get("Target")==r.get("Target")]
+                    if r.get("Class")=="os-pkgs":
+                        same_os=raw.get("Metadata",{}).get("OS",{}).get("Family")==child.get("Metadata",{}).get("OS",{}).get("Family")==r.get("Type")
+                        if not same_os:covered=[]
+                    if not covered:
+                        e["disposition"]="original-analyzer-or-target-not-measured";resolved=False;continue
+                    e["coveredTargets"]=[g["Target"] for g in covered]
+                    packages=[p for group in groups for p in group["Packages"] if p.get("Name")==v["PkgName"]]
                     versions=sorted({package_version(p) for p in packages})
                     e["actualVersions"]=versions
                     if v["InstalledVersion"] in versions:
@@ -89,9 +117,24 @@ def disposition(record,results,reports):
                     elif versions and not v.get("FixedVersion"):
                         e["disposition"]="no-authoritative-fix-for-retained-component";resolved=False
                     elif versions:
-                        e["disposition"]="changed-version-and-same-database-zero"
+                        comparisons=[compare_fixed(r.get("Type"),v["PkgName"],version,v["FixedVersion"],crow["image"]) for version in versions]
+                        e["fixedVersionComparisons"]=comparisons
+                        if all(x.get("atOrAboveFixed") is True for x in comparisons):
+                            e["disposition"]="meets-authoritative-fixed-version-and-same-database-zero"
+                        else:e["disposition"]="retained-version-not-proven-fixed";resolved=False
                     else:
-                        e["disposition"]="component-absent-from-verified-successor-inventory"
+                        # Absence in an unrelated or partially populated scan
+                        # cannot clear an actual component. Independently bind
+                        # the APK database, or removal of bundled pip material.
+                        archive=crow["image"].get("archiveCoverage",{})
+                        original=row["image"].get("archiveCoverage",{})
+                        if r.get("Type")=="alpine" and archive.get("apkDatabase",{}).get("packages") and not any(p[0]==v["PkgName"] for p in archive["apkDatabase"]["packages"]):
+                            e["disposition"]="component-absent-from-actual-apk-database-and-measured-analyzer"
+                            e["absenceEvidence"]=archive["apkDatabase"]["sha256"]
+                        elif (r.get("Type")=="python-pkg" and v["PkgName"].lower() in {"msgpack","setuptools","urllib3"} and original.get("pipMarkers") and archive.get("pipMarkers")==[]):
+                            e["disposition"]="verified-pip-vendor-removal-and-actual-python-analyzer"
+                            e["absenceEvidence"]={"originalPipMarkers":len(original["pipMarkers"]),"remainingPipMarkers":0}
+                        else:e["disposition"]="component-absence-not-independently-proven";resolved=False
                 finding["resolved"]=resolved;entry["findingDispositions"].append(finding)
                 output["resolvedByActualDescendants" if resolved else "unresolvedOriginalFindings"]+=1
         entry["status"]="all-original-findings-disposed" if all(x["resolved"] for x in entry["findingDispositions"]) else "unresolved"

@@ -1,0 +1,136 @@
+"""Provision the official same-version Node executable for hosted Linux tests.
+
+The complete publisher archive stays an identified input; its optional npm and
+corepack trees are not installed or executed by this deliberately narrow route.
+"""
+import argparse
+import hashlib
+import http.client
+import json
+import os
+from pathlib import Path
+import platform
+import re
+import shutil
+import subprocess
+import tarfile
+import urllib.request
+import urllib.error
+
+VERSION="24.24.0"
+ARCHIVE=f"node-v{VERSION}-linux-x64.tar.xz"
+URL=f"https://nodejs.org/dist/v{VERSION}/"
+SIZE=32331820
+SHA="e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"
+MANIFEST_SHA="b32739fdcdf461db1b6a446350f9fbc8fe147e65bc38976015c6553181de21cb"
+FILES={"bin/node":{"bytes":126954960,"sha256":"33a44002e9325102d5c6b62ded489d780fa5de598991538bc3c83187718ce48f"},
+       "LICENSE":{"bytes":157609,"sha256":"0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b"}}
+
+class NoRedirect(urllib.request.HTTPRedirectHandler):
+    def redirect_request(self,req,fp,code,msg,headers,newurl):return None
+
+def digest(path):
+    with path.open("rb") as source:return hashlib.file_digest(source,"sha256").hexdigest()
+
+def archive_identity(path):
+    if path.stat().st_size!=SIZE or digest(path)!=SHA:raise ValueError("Official full Node archive identity differs")
+    return {"filename":ARCHIVE,"sha256":SHA,"bytes":SIZE}
+
+def fetch(work):
+    opener=urllib.request.build_opener(NoRedirect())
+    with opener.open(URL+"SHASUMS256.txt",timeout=60) as response:
+        raw=response.read(128*1024)
+    if hashlib.sha256(raw).hexdigest()!=MANIFEST_SHA or [line.split()[0] for line in raw.decode().splitlines() if line.endswith(" "+ARCHIVE)]!=[SHA]:
+        raise ValueError("Publisher checksum manifest differs from reviewed version")
+    (work/"SHASUMS256.txt").write_bytes(raw)
+    partial=work/(ARCHIVE+".partial");archive=work/ARCHIVE
+    done=partial.stat().st_size if partial.exists() else 0
+    short=0
+    while done<SIZE:
+        start=done;end=min(start+4*1024*1024,SIZE)-1
+        req=urllib.request.Request(URL+ARCHIVE,headers={"Range":f"bytes={start}-{end}","Accept-Encoding":"identity"})
+        with opener.open(req,timeout=90) as answer:
+            if answer.status!=206 or answer.headers.get("Content-Range")!=f"bytes {start}-{end}/{SIZE}":
+                raise ValueError("Official Node range differs from pinned archive")
+            with partial.open("ab") as stream:
+                while True:
+                    incomplete=False
+                    try:part=answer.read(256*1024)
+                    except http.client.IncompleteRead as error:part=error.partial;incomplete=True
+                    if not part:break
+                    done+=len(part)
+                    if done>end+1:raise ValueError("Official Node response exceeded range")
+                    stream.write(part)
+                    if incomplete:break
+        if done<=start:raise ValueError("No transfer progress")
+        if done!=end+1:
+            short+=1
+            if short>8:raise ValueError("Too many incomplete official Node ranges")
+    archive_identity(partial);partial.rename(archive)
+    return archive
+
+def install(archive,target):
+    archive_identity(archive)
+    root=ARCHIVE.removesuffix(".tar.xz")
+    excluded_npm=0
+    with tarfile.open(archive,"r:xz") as src:
+        members=src.getmembers()
+        if len(members)!=len({m.name for m in members}):raise ValueError("Duplicate official archive member")
+        excluded_npm=sum(m.isfile() and m.name.startswith(root+"/lib/node_modules/npm/") for m in members)
+        if excluded_npm!=1927:raise ValueError("Original npm inventory differs from reviewed archive")
+        target.mkdir();(target/"bin").mkdir()
+        for relative,expected in FILES.items():
+            member=src.getmember(root+"/"+relative)
+            if not member.isfile() or member.size!=expected["bytes"]:raise ValueError("Official Node selected file differs")
+            dest=target/relative
+            with src.extractfile(member) as source,dest.open("xb") as sink:shutil.copyfileobj(source,sink)
+            if digest(dest)!=expected["sha256"]:raise ValueError("Official Node extracted file bytes differ")
+        (target/"bin/node").chmod(0o755)
+    return excluded_npm
+
+def prove(target):
+    if (platform.system(),platform.machine())!=("Linux","x86_64"):
+        raise ValueError("Actual hosted Linux x64 tool required")
+    node=target/"bin/node"
+    if {p.relative_to(target).as_posix() for p in target.rglob("*") if p.is_file()}!=set(FILES):
+        raise ValueError("Unexpected installed Node filesystem")
+    for relative,row in FILES.items():
+        if (target/relative).stat().st_size!=row["bytes"] or digest(target/relative)!=row["sha256"]:
+            raise ValueError("Installed Node official file differs")
+    runtime=json.loads(subprocess.check_output([str(node),"-e","console.log(JSON.stringify({platform:process.platform,arch:process.arch,versions:process.versions,glibc:process.report.getReport().header.glibcVersionRuntime}))"],text=True))
+    if runtime.get("platform")!="linux" or runtime.get("arch")!="x64" or runtime.get("versions",{}).get("node")!=VERSION or not runtime.get("glibc"):
+        raise ValueError("Node runtime or hosted ABI differs")
+    ldd=subprocess.check_output(["ldd",str(node)],text=True)
+    if "not found" in ldd:raise ValueError("Node ABI shared library missing")
+    dynamic=[]
+    for line in ldd.splitlines():
+        value=re.sub(r"\s+\(0x[0-9a-f]+\)$","",line.strip())
+        # The kernel's virtual DSO has no userland file. Every other mapped
+        # library is tied to the actual runner bytes and distribution package.
+        if value.startswith("linux-vdso.so."):dynamic.append({"kernelProvided":value});continue
+        path=Path(value.split(" => ")[-1]);actual=path.resolve()
+        if not path.is_absolute() or not actual.is_file():raise ValueError("Unknown dynamic library mapping")
+        owners=[]
+        for candidate in (str(path),str(actual)):
+            result=subprocess.run(["dpkg-query","-S",candidate],text=True,capture_output=True)
+            if result.returncode==0:
+                owners.extend(line.rsplit(": ",1)[0] for line in result.stdout.splitlines() if ": " in line)
+        packages=[]
+        for owner in sorted(set(owners)):
+            installed=subprocess.check_output(["dpkg-query","-W","-f=${binary:Package} ${Version}",owner],text=True).strip()
+            packages.append(installed)
+        if not packages:raise ValueError("Actual dynamic library package lacks runner distribution ownership")
+        dynamic.append({"mapping":value,"actualPath":str(actual),"sha256":digest(actual),"installedPackages":packages})
+    return {"files":FILES,"runtime":runtime,"dynamicLibraries":dynamic}
+
+def main():
+    parser=argparse.ArgumentParser(description=__doc__);parser.add_argument("work",type=Path);args=parser.parse_args()
+    work=args.work.resolve();work.mkdir(parents=True,exist_ok=False);target=work/"tool"
+    archive=fetch(work);excluded=install(archive,target);actual=prove(target)
+    record={"publisher":URL,"fullArchive":archive_identity(archive),"publisherManifestSha256":MANIFEST_SHA,
+            "originalNpmFilesNotInstalled":excluded,"originalNpmComponentsNotUsed":True,"actual":actual}
+    (work/"node-tool.json").write_text(json.dumps(record,indent=2)+"\n",encoding="utf8")
+    with Path(os.environ["GITHUB_PATH"]).open("a",encoding="utf8") as file:file.write(str(target/"bin")+"\n")
+    print("Official Node verified; selected executable and licence only, ABI",actual["runtime"]["glibc"],flush=True)
+
+if __name__=="__main__":main()

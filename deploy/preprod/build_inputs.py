@@ -22,8 +22,9 @@ import tomllib
 from tempfile import TemporaryDirectory
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'web'))
 from npm_evidence import reconcile as npm_reconcile, graph_plan as npm_graph_plan
-from base_resolution import disposition as base_disposition
+from base_resolution import disposition as base_disposition, stable_go_floor
 import urllib.request
+from node_tool import prove as prove_host_node, archive_identity as host_node_archive_identity, MANIFEST_SHA as NODE_MANIFEST_SHA
 
 RECIPES = {"api": "deploy/docker/api.Dockerfile", "agent": "agent/Dockerfile",
            "postgres": "deploy/docker/postgres/Dockerfile", "web": "web/Dockerfile"}
@@ -182,14 +183,17 @@ class DigestReader:
         data=self.source.read(size);self.hash.update(data);return data
 
 def verify_saved_layers(path,obj):
-    """Bind actual saved layer bytes, and identify real OS package markers.
+    """Bind actual layer bytes and independent package-manager inventories.
 
-    OCI whiteouts are applied to the marker set. No files are extracted.
+    Apply OCI whiteouts to previous layers before current-layer additions.
+    This only examines selected paths; it never extracts the image filesystem.
     """
-    markers=set();packed=[]
+    markers=set();pip_markers=set();packed=[];apk_database=None
+    def is_pip(name):
+        return bool(re.search(r"(?:^|/)site-packages/(?:pip(?:/|-[^/]+\.dist-info/))",name) or re.search(r"(?:^|/)bin/pip(?:\d+(?:\.\d+)?)?$",name) or re.search(r"(?:^|/)ensurepip/_bundled/pip-[^/]+\.whl$",name))
+    def under(name,path):return not path or name==path or name.startswith(path+"/")
     with tarfile.open(path,"r:*") as outer:
-        entries=json.load(outer.extractfile("manifest.json"))
-        chosen=[]
+        entries=json.load(outer.extractfile("manifest.json"));chosen=[]
         for entry in entries:
             with outer.extractfile(entry["Config"]) as stream:
                 if raw_sha(stream.read())==obj["configDigest"]:chosen.append(entry)
@@ -200,35 +204,47 @@ def verify_saved_layers(path,obj):
                 raise ValueError("Invalid selected archive layer")
             with outer.extractfile(member) as raw:
                 compressed="sha256:"+hashlib.file_digest(raw,"sha256").hexdigest()
-                if member.startswith("blobs/sha256/") and member!="blobs/sha256/"+compressed[7:]:
-                    raise ValueError("Packed layer member digest differs")
+                if member.startswith("blobs/sha256/") and member!="blobs/sha256/"+compressed[7:]:raise ValueError("Packed layer member digest differs")
                 raw.seek(0);magic=raw.read(4);raw.seek(0)
-                if magic==b"\x28\xb5\x2f\xfd":
-                    raise ValueError("Unsupported zstd layer; exact decoding required")
+                if magic==b"\x28\xb5\x2f\xfd":raise ValueError("Unsupported zstd layer; exact decoding required")
                 data=gzip.GzipFile(fileobj=raw) if magic.startswith(b"\x1f\x8b") else raw
-                reader=DigestReader(data)
+                reader=DigestReader(data);deletions=[];added_os=set();added_pip=set();new_db=None;db_added=False
                 with tarfile.open(fileobj=reader,mode="r|") as layer:
-                    def remove(name):
-                        return {x for x in markers if x!=name and not x.startswith(name+"/")}
                     for item in layer:
                         parts=PurePosixPath(item.name).parts
                         if item.name.startswith("/") or ".." in parts:raise ValueError("Unexpected layer path")
                         if not parts:continue
                         name="/".join(parts);parent="/".join(parts[:-1]);last=parts[-1]
-                        if last==".wh..wh..opq":
-                            markers={x for x in markers if parent and not x.startswith(parent+"/")}
-                        elif last.startswith(".wh."):
-                            target="/".join((*parts[:-1],last[4:]))
-                            markers=remove(target)
-                        elif name in OS_FILES or name.startswith(OS_PREFIXES):
-                            if item.isfile() or item.issym() or item.islnk():markers.add(name)
-                            elif not item.isdir():markers=remove(name)
+                        if last==".wh..wh..opq":deletions.append(parent);continue
+                        if last.startswith(".wh."):deletions.append("/".join((*parts[:-1],last[4:])));continue
+                        if name in OS_FILES or name.startswith(OS_PREFIXES):
+                            if item.isfile() or item.issym() or item.islnk():added_os.add(name)
+                            elif not item.isdir():deletions.append(name)
+                        if name=="lib/apk/db/installed":
+                            if db_added or not item.isfile() or item.size>16*1024*1024:raise ValueError("Invalid or duplicate actual Alpine package database")
+                            db_added=True;new_db=layer.extractfile(item).read()
+                        if is_pip(name):
+                            if item.isfile() or item.issym() or item.islnk():added_pip.add(name)
+                            elif not item.isdir():deletions.append(name)
                 while reader.read(1024*1024):pass
                 if data is not raw:data.close()
-                if "sha256:"+reader.hash.hexdigest()!=expected:
-                    raise ValueError("Actual uncompressed layer differs from ordered image diffID")
+                if "sha256:"+reader.hash.hexdigest()!=expected:raise ValueError("Actual uncompressed layer differs from ordered image diffID")
+                markers={x for x in markers if not any(under(x,d) for d in deletions)}|added_os
+                pip_markers={x for x in pip_markers if not any(under(x,d) for d in deletions)}|added_pip
+                if any(under("lib/apk/db/installed",d) for d in deletions):apk_database=None
+                if db_added:apk_database=new_db
                 packed.append(compressed)
-    return {"verifiedDiffIDs":obj["layers"],"packedLayerDigests":packed,"osMarkers":sorted(markers)}
+    result={"verifiedDiffIDs":obj["layers"],"packedLayerDigests":packed,"osMarkers":sorted(markers),"pipMarkers":sorted(pip_markers)}
+    if apk_database is not None:
+        pairs=[]
+        for group in apk_database.decode().strip().split("\n\n"):
+            p=[line[2:] for line in group.splitlines() if line.startswith("P:")];v=[line[2:] for line in group.splitlines() if line.startswith("V:")]
+            if len(p)!=1 or len(v)!=1:raise ValueError("Incomplete Alpine actual installed package row")
+            pairs.append([p[0],v[0]])
+        if len(pairs)!=len({p[0] for p in pairs}):raise ValueError("Duplicate Alpine installed package identity")
+        result["apkDatabase"]={"sha256":hashlib.sha256(apk_database).hexdigest(),"packages":sorted(pairs)}
+    return result
+
 
 def save_image(path,ref,select_platform=True):
     help_text=output("docker","image","save","--help")
@@ -402,6 +418,17 @@ def build(directory, compose, project):
     if os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY")=="WangJinyangX/CareContinuo":
         # Separate actual host glibc tree and frozen musl container build tree.
         temp=Path(os.environ["RUNNER_TEMP"])
+        node_tool=temp/"care-node-tool";active=(node_tool/"tool/bin/node").resolve()
+        if Path(output("which","node")).resolve()!=active:
+            raise ValueError("Hosted test Node is not the selected official executable")
+        node_record=json.loads((node_tool/"node-tool.json").read_bytes())
+        proof=prove_host_node(node_tool/"tool")
+        if (proof!=node_record["actual"] or host_node_archive_identity(node_tool/node_record["fullArchive"]["filename"])!=node_record["fullArchive"] or
+            digest(node_tool/"SHASUMS256.txt")!=NODE_MANIFEST_SHA or node_record.get("originalNpmFilesNotInstalled")!=1927):
+            raise ValueError("Hosted official Node executable, manifest, ABI or mapped dependencies differ")
+        (directory/"node-ci-tool.json").write_bytes((node_tool/"node-tool.json").read_bytes())
+        (directory/"node-ci-SHASUMS256.txt").write_bytes((node_tool/"SHASUMS256.txt").read_bytes())
+        evidence["ciNodeInputs"]={name:digest(directory/name) for name in ("node-ci-tool.json","node-ci-SHASUMS256.txt")}
         for original,name in (("care-web-npm-actual.json","web-ci-resolved-inputs.json"),
                               ("care-web-npm-platform.json","web-ci-npm-platform.json")):
             (directory/name).write_bytes((temp/original).read_bytes())
@@ -500,6 +527,10 @@ def verify_image_reports(report,sbom,obj):
         return version
     if any((p.get("Name"),installed_version(p)) not in available for p in packages["os-pkgs"]):
         raise ValueError("Operating-system scan and SBOM component sets disagree")
+    if metadata.get("OS",{}).get("Family")=="alpine":
+        actual=obj.get("archiveCoverage",{}).get("apkDatabase",{}).get("packages",[])
+        if not actual or {tuple(p) for p in actual}!={(p["Name"],installed_version(p)) for p in packages["os-pkgs"]}:
+            raise ValueError("Alpine scan package set differs from actual selected-layer APK database")
     return {"osPackages":len(packages["os-pkgs"]),"languagePackages":len(packages["lang-pkgs"]),
             "sbomComponents":len(components),"metadataConfigDigest":metadata["ImageID"]}
 
@@ -814,7 +845,27 @@ def scan(directory, compose, preprod):
             dump(reports/"index.json",all_results)
         # Original base counts stay immutable; only exact descendant scans
         # can prove each original finding has actually been removed/patched.
-        base_dispositions=base_disposition(record,all_results,reports)
+        comparisons={}
+        def official_compare(ecosystem,name,version,fixed,obj):
+            key=(ecosystem,name,version,fixed)
+            if key in comparisons:return comparisons[key]
+            # Actual Alpine package manager from the verified descendant;
+            # no new package-manager download or generic version guess.
+            if ecosystem=="alpine" and re.fullmatch(r"[A-Za-z0-9._+~-]+",fixed) and re.fullmatch(r"[A-Za-z0-9._+~-]+",version):
+                value=output("docker","run","--rm","--network","none","--entrypoint","/sbin/apk",obj["ref"],"version","-t",version,fixed)
+                if value not in ("<","=",">"):raise ValueError("Alpine comparison did not return a known result")
+                result={"method":"actual-apk-version-t","toolImageConfigDigest":obj["configDigest"],"comparison":value,"atOrAboveFixed":value in ("=",">")}
+            elif ecosystem=="gobinary":
+                result={"method":"Go stable module/release branch floor only","atOrAboveFixed":stable_go_floor(name,version,fixed)}
+            elif ecosystem=="python-pkg":
+                tool=record["services"]["agent"]["stages"]["build"]["image"]
+                code="import sys; sys.path.insert(0,'/app/build-tools/tool-root'); from packaging.version import Version; print(all(Version(sys.argv[1])>=Version(x.strip()) for x in sys.argv[2].split(',')))"
+                value=output("docker","run","--rm","--network","none","--entrypoint","/usr/local/bin/python",tool["ref"],"-I","-B","-c",code,version,fixed)
+                if value not in ("True","False"):raise ValueError("Unknown packaging version comparison")
+                result={"method":"actual-PyPA-packaging-Version","toolImageConfigDigest":tool["configDigest"],"atOrAboveFixed":value=="True"}
+            else:result={"method":"unsupported-authoritative-version-comparison","atOrAboveFixed":False}
+            comparisons[key]=result;return result
+        base_dispositions=base_disposition(record,all_results,reports,official_compare)
         dump(reports/"base-dispositions.json",base_dispositions)
         dependency_findings=resolved_dependencies(directory,reports,preprod)
         source_findings=scan_source(directory,reports,scanner,cache)

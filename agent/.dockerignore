@@ -6,3 +6,4 @@
 **/__pycache__/
 **/*.pyc
 !install-locked.py
+!remove-bundled-pip.py

@@ -15,7 +15,7 @@ from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
 
 RAW_LIMIT=512*1024*1024
-TOP={"targets.json","build-inputs.json","build-metadata.json","api-resolved-inputs.sha256",
+TOP={"node-ci-tool.json","node-ci-SHASUMS256.txt","targets.json","build-inputs.json","build-metadata.json","api-resolved-inputs.sha256",
      "agent-resolved-inputs.json","postgres-resolved-inputs.json","web-resolved-inputs.json","web-npm-platform.json","web-ci-resolved-inputs.json","web-ci-npm-platform.json","agent-installer-inputs.json","python-ci-installer-inputs.json","python-ci-installer-inventory.json","gosu-build-info.txt"}
 SAFE_STAGE=re.compile(r"stage-reports/(?:scanner\.json|index\.json|base-dispositions\.json|source-(?:summary|vulnerabilities)\.json|"
                       r"(?:maven-build|maven-ci|npm-build|npm-ci|npm-lock|python-runtime|python-ci|python-lock|python-toolchain|go-build)-osv\.json|"
