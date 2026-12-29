@@ -41,7 +41,9 @@ go list -mod=readonly -tags "$tags" -deps -test -f "$template" ./syft/pkg/catalo
 go test -p 2 -mod=readonly -tags "$tags" ./syft/pkg/cataloger/java \
     -run '^(TestExtractInfoFromJavaArchiveFilename|TestParseJavaPomProperties|TestParseJavaManifest|Test_packageURL|Test_groupIDFromJavaMetadata)$' -v > "$out/test-result.txt" 2>&1
 cat "$out/test-result.txt"
-grep -F -- '--- PASS: TestParseJavaPomProperties' "$out/test-result.txt"
+for test_name in TestExtractInfoFromJavaArchiveFilename TestParseJavaPomProperties TestParseJavaManifest Test_packageURL Test_groupIDFromJavaMetadata; do
+    grep -F -- "--- PASS: $test_name (" "$out/test-result.txt"
+done
 go mod verify
 go build -p 2 -mod=readonly -tags "$tags" -trimpath -buildvcs=false \
     -ldflags '-s -w -extldflags -static -X main.version=1.58.0-carecontinuo.1 -X main.gitCommit=0849d9ac0695f61ecbfa508ae7371db90d35ddea -X main.gitDescription=maintenance-build' \
