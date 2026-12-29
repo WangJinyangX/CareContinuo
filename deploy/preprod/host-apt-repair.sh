@@ -40,10 +40,8 @@ dpkg-query -W -f='${binary:Package}\t${Version}\t${source:Package}\t${source:Ver
 step=official_apt_update
 sudo apt-get "${opts[@]}" update > "$out/update.log" 2>&1
 step=official_candidate
-apt-cache "${opts[@]}" policy libc6 libc-bin > "$out/policy.txt"
-libc_candidate=$(apt-cache "${opts[@]}" policy libc6 | awk '/Candidate:/{print $2;exit}')
-bin_candidate=$(apt-cache "${opts[@]}" policy libc-bin | awk '/Candidate:/{print $2;exit}')
-[[ -n "$libc_candidate" && "$libc_candidate" == "$bin_candidate" && "$libc_candidate" != '(none)' ]]
+LC_ALL=C apt-cache "${opts[@]}" policy libc6 libc-bin > "$out/policy.txt" 2>&1
+libc_candidate=$(python3 -B deploy/preprod/host_apt_sources.py "$out" --policy)
 # Ubuntu official USN-9923-1 and its three exact CVE records publish this
 # first fixed version. The two other glibc and five gcc source records in
 # the original runner remain separately checked; no exception is implied.

@@ -11,7 +11,10 @@ from urllib.parse import urlsplit
 KEY = "/usr/share/keyrings/ubuntu-archive-keyring.gpg"
 MIRROR_FILE = "mirror+file:/etc/apt/apt-mirrors.txt"
 HOSTS = {"archive.ubuntu.com", "security.ubuntu.com", "azure.archive.ubuntu.com",
-         "us-east-2.ec2.archive.ubuntu.com"}
+         "us-east-2.ec2.archive.ubuntu.com", "us-west-2.ec2.archive.ubuntu.com"}
+# The new exact west-2 name was observed in the actual authenticated hosted
+# runner mirror file. This is not a wildcard: only the existing canonical
+# signed HTTPS archive/security endpoints are selected for maintenance.
 SUITES = {"resolute", "resolute-updates", "resolute-backports", "resolute-security"}
 COMPONENTS = {"main", "universe", "restricted", "multiverse"}
 FIELDS = {"Types", "URIs", "Suites", "Components", "Signed-By", "Architectures", "Enabled"}
@@ -109,6 +112,37 @@ def prepare_sources(text, mirrors=None):
             "validatedMirrorCount": len(mirror_uris), "suites": sorted(observed)}
 
 
+def policy_candidate(text):
+    """Accept only the same single candidate from complete actual package policy.
+
+    Parse the preserved output of one successful apt-cache command, not an
+    early-exiting pipeline that can fail apt-cache under shell pipefail.
+    """
+    version = re.compile(r"(?:[0-9]+:)?[0-9][A-Za-z0-9.+~\-]*")
+    rows, current = {}, None
+    for line in text.splitlines():
+        if not line.strip():
+            continue
+        if not line[0].isspace():
+            title = re.fullmatch(r"(libc6|libc-bin):", line)
+            if not title or title[1] in rows:
+                raise ValueError("unexpected or duplicate APT policy package heading")
+            current = title[1]
+            rows[current] = {}
+            continue
+        stripped = line.strip()
+        field = re.fullmatch(r"(Installed|Candidate):\s*(\S+)\s*", stripped)
+        if stripped.startswith(("Installed:", "Candidate:")):
+            if not field or current is None or field[1] in rows[current] or not version.fullmatch(field[2]):
+                raise ValueError("invalid or ambiguous APT policy version")
+            rows[current][field[1]] = field[2]
+    if set(rows) != {"libc6", "libc-bin"} or any(set(row) != {"Installed", "Candidate"} for row in rows.values()):
+        raise ValueError("incomplete two-package APT policy")
+    if rows["libc6"]["Candidate"] != rows["libc-bin"]["Candidate"]:
+        raise ValueError("glibc source-family candidates disagree")
+    return rows["libc6"]["Candidate"]
+
+
 def sha(path):
     with path.open("rb") as stream:
         return hashlib.file_digest(stream, "sha256").hexdigest()
@@ -117,8 +151,15 @@ def sha(path):
 def main():
     parser = argparse.ArgumentParser(description=__doc__)
     parser.add_argument("evidence", type=Path)
+    parser.add_argument("--policy", action="store_true", help="parse the complete preserved libc6/libc-bin APT policy")
     args = parser.parse_args()
     out = args.evidence.resolve()
+    if args.policy:
+        policy = out/"policy.txt"
+        if policy.is_symlink() or not policy.is_file() or policy.stat().st_size > 1024*1024:
+            raise ValueError("missing bounded original APT policy")
+        print(policy_candidate(policy.read_text("utf8")))
+        return
     original = out/"ubuntu.sources"
     mirrors = out/"apt-mirrors.txt"
     key_hash = out/"archive-keyring.sha256"

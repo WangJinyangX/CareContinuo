@@ -586,6 +586,38 @@ Architectures: amd64 i386
         self.assertEqual(selected,direct_result)
         self.assertFalse(direct_proof["mirrorIndirection"])
 
+    def test_actual_west_2_runner_variant_uses_identical_canonical_signed_sources(self):
+        from host_apt_sources import prepare_sources
+        original = self.original()
+        east, proof = prepare_sources(original, self.mirrors())
+        west = self.mirrors().replace("us-east-2.ec2.archive.ubuntu.com", "us-west-2.ec2.archive.ubuntu.com")
+        selected, west_proof = prepare_sources(original, west)
+        self.assertEqual(east, selected)
+        self.assertEqual(proof, west_proof)
+        for host in ("us-west-1.ec2.archive.ubuntu.com", "us-west-2.ec2.archive.ubuntu.com.example.invalid",
+                     "us-west-2.ec2.archive.ubuntu.com@else.invalid"):
+            with self.subTest(host=host), self.assertRaises(ValueError):
+                prepare_sources(original, west.replace("us-west-2.ec2.archive.ubuntu.com", host))
+
+    def test_complete_actual_policy_resolves_exact_same_two_candidates(self):
+        from host_apt_sources import policy_candidate
+        policy=("libc6:\n  Installed: 2.43-2ubuntu2.8\n  Candidate: 2.43-2ubuntu2.9\n"
+                "  Version table:\n     2.43-2ubuntu2.9 500\n"
+                "libc-bin:\n  Installed: 2.43-2ubuntu2.8\n  Candidate: 2.43-2ubuntu2.9\n"
+                "  Version table:\n     2.43-2ubuntu2.9 500\n")
+        self.assertEqual(policy_candidate(policy),"2.43-2ubuntu2.9")
+        self.assertEqual(policy_candidate(policy.replace("2.43-2ubuntu2.9","1:2.43-2ubuntu2.10~1")),"1:2.43-2ubuntu2.10~1")
+        for bad in (policy.split("libc-bin:")[0], policy+"libc6:\n  Candidate: 2.43-2ubuntu2.9\n",
+                    policy.replace("  Candidate: 2.43-2ubuntu2.9\n", "  Candidate: 2.43-2ubuntu2.9\n  Candidate: 2.43-2ubuntu2.9\n", 1),
+                    policy.replace("Candidate: 2.43-2ubuntu2.9", "Candidate: 2.43-2ubuntu2.10", 1),
+                    policy.replace("Candidate: 2.43-2ubuntu2.9", "Candidate: (none)", 1),
+                    policy.replace("Candidate: 2.43-2ubuntu2.9", "Candidate: 2.43-2ubuntu2.9 extra", 1),
+                    policy.replace("Candidate: 2.43-2ubuntu2.9", "Candidate: 2.43-2ubuntu2.9\n  Candidate: malformed extra", 1),
+                    policy.replace("libc-bin:", "openssl:"),
+                    "  Candidate: 2.43-2ubuntu2.9\n"+policy):
+            with self.subTest(bad=bad), self.assertRaises(ValueError):
+                policy_candidate(bad)
+
     def test_refuses_untrusted_mirrors_signatures_switches_and_outside_suites(self):
         from host_apt_sources import prepare_sources
         old=self.original()
