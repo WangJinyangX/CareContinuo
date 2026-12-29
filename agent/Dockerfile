@@ -1,9 +1,13 @@
 FROM python:3.13.18-alpine3.24@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e AS build
+RUN apk upgrade --no-cache && apk add --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2'
 WORKDIR /app
-RUN pip install --no-cache-dir uv==0.13.4
-COPY pyproject.toml uv.lock ./
-RUN uv sync --locked --no-dev \
-    && .venv/bin/python -c "import importlib.metadata as m,json; print(json.dumps([{'name':x.metadata['Name'],'version':x.version,'license':x.metadata.get('License-Expression') or x.metadata.get('License')} for x in m.distributions()]))" > /app/python-installed.json
+# Remove the superseded bundled pip before any project dependency install.
+# Exact uv.lock wheel identities are consumed by the maintained PyPA installer;
+# no compiler/package resolution or old uv executable is part of this build.
+RUN python -m pip uninstall --yes pip
+COPY pyproject.toml uv.lock install-locked.py ./
+RUN python -B install-locked.py --group runtime --venv /app/.venv \
+    --work /app/build-tools --inventory /app/python-installed.json
 
 FROM python:3.13.18-alpine3.24@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
 WORKDIR /app

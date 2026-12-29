@@ -1,4 +1,7 @@
-FROM eclipse-temurin:21.0.13.1_2-jdk-noble@sha256:94b1944cddd1829ecf6adec6f7b0dd9eb8727320d91309cf053ee9429baf5630 AS build
+FROM eclipse-temurin:21.0.13.1_2-jdk-alpine-3.24@sha256:c07bb82e004a166b5d3d63b84ad70e2e822f228505e2e0c0b8dfdc2890d22f13 AS build
+# Same supported Temurin 21 patch version; patch OS before Maven and retain
+# GNU tools used by the wrapper and exact dependency inventory.
+RUN apk upgrade --no-cache && apk add --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' curl coreutils findutils
 WORKDIR /app
 COPY mvnw pom.xml ./
 COPY .mvn ./.mvn

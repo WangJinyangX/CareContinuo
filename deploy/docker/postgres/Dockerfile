@@ -1,6 +1,6 @@
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS gosu
 ENV CGO_ENABLED=0 GOTOOLCHAIN=local
-RUN apk add --no-cache bash coreutils
+RUN apk upgrade --no-cache && apk add --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' bash coreutils
 WORKDIR /src
 ADD --checksum=sha256:2b70da8a5480fafedc16bb1fc91b572f064d03df736cbd91a616af2f1b66ab51 https://codeload.github.com/tianon/gosu/tar.gz/29b939aa5bd4dc588af765b8248f6e39150d2565 /tmp/gosu.tar.gz
 ADD --checksum=sha256:4eebe35bfc2842398d325c09167faa597cd4c29f7049ae239b13822d20dfbf88 https://codeload.github.com/tianon/fake-git/tar.gz/aaa875961611764a86a21cf80c250929a7786179 /tmp/fake-git.tar.gz

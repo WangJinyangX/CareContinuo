@@ -6,15 +6,23 @@ is part of the reports. Artifacts are not release assets.
 """
 import argparse
 from copy import deepcopy
+from collections import Counter
+import gzip
 from datetime import datetime, timezone
 import hashlib
 import json
 import os
+import posixpath
 from pathlib import Path, PurePosixPath
 import re
 import subprocess
+import sys
 import tarfile
+import tomllib
 from tempfile import TemporaryDirectory
+sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'web'))
+from npm_evidence import reconcile as npm_reconcile, graph_plan as npm_graph_plan
+from base_resolution import disposition as base_disposition
 import urllib.request
 
 RECIPES = {"api": "deploy/docker/api.Dockerfile", "agent": "agent/Dockerfile",
@@ -162,6 +170,65 @@ def archive_identity(path,root_descriptor=None):
         if root_descriptor and not any(root_descriptor in row["ancestry"] for row in result["platformManifests"]):
             raise ValueError("No verified ancestry from BuildKit index to selected platform config")
         return result
+
+OS_FILES={"etc/os-release","usr/lib/os-release","etc/alpine-release","etc/redhat-release",
+          "etc/debian_version","lib/apk/db/installed","var/lib/dpkg/status"}
+OS_PREFIXES=("var/lib/rpm/","usr/lib/sysimage/rpm/","var/lib/dpkg/status.d/")
+
+class DigestReader:
+    def __init__(self,source):
+        self.source=source;self.hash=hashlib.sha256()
+    def read(self,size=-1):
+        data=self.source.read(size);self.hash.update(data);return data
+
+def verify_saved_layers(path,obj):
+    """Bind actual saved layer bytes, and identify real OS package markers.
+
+    OCI whiteouts are applied to the marker set. No files are extracted.
+    """
+    markers=set();packed=[]
+    with tarfile.open(path,"r:*") as outer:
+        entries=json.load(outer.extractfile("manifest.json"))
+        chosen=[]
+        for entry in entries:
+            with outer.extractfile(entry["Config"]) as stream:
+                if raw_sha(stream.read())==obj["configDigest"]:chosen.append(entry)
+        if len(chosen)!=1 or len(chosen[0]["Layers"])!=len(obj["layers"]):
+            raise ValueError("Archive does not bind exactly one selected layer chain")
+        for member,expected in zip(chosen[0]["Layers"],obj["layers"],strict=True):
+            if member.startswith("/") or ".." in PurePosixPath(member).parts or not outer.getmember(member).isfile():
+                raise ValueError("Invalid selected archive layer")
+            with outer.extractfile(member) as raw:
+                compressed="sha256:"+hashlib.file_digest(raw,"sha256").hexdigest()
+                if member.startswith("blobs/sha256/") and member!="blobs/sha256/"+compressed[7:]:
+                    raise ValueError("Packed layer member digest differs")
+                raw.seek(0);magic=raw.read(4);raw.seek(0)
+                if magic==b"\x28\xb5\x2f\xfd":
+                    raise ValueError("Unsupported zstd layer; exact decoding required")
+                data=gzip.GzipFile(fileobj=raw) if magic.startswith(b"\x1f\x8b") else raw
+                reader=DigestReader(data)
+                with tarfile.open(fileobj=reader,mode="r|") as layer:
+                    def remove(name):
+                        return {x for x in markers if x!=name and not x.startswith(name+"/")}
+                    for item in layer:
+                        parts=PurePosixPath(item.name).parts
+                        if item.name.startswith("/") or ".." in parts:raise ValueError("Unexpected layer path")
+                        if not parts:continue
+                        name="/".join(parts);parent="/".join(parts[:-1]);last=parts[-1]
+                        if last==".wh..wh..opq":
+                            markers={x for x in markers if parent and not x.startswith(parent+"/")}
+                        elif last.startswith(".wh."):
+                            target="/".join((*parts[:-1],last[4:]))
+                            markers=remove(target)
+                        elif name in OS_FILES or name.startswith(OS_PREFIXES):
+                            if item.isfile() or item.issym() or item.islnk():markers.add(name)
+                            elif not item.isdir():markers=remove(name)
+                while reader.read(1024*1024):pass
+                if data is not raw:data.close()
+                if "sha256:"+reader.hash.hexdigest()!=expected:
+                    raise ValueError("Actual uncompressed layer differs from ordered image diffID")
+                packed.append(compressed)
+    return {"verifiedDiffIDs":obj["layers"],"packedLayerDigests":packed,"osMarkers":sorted(markers)}
 
 def save_image(path,ref,select_platform=True):
     help_text=output("docker","image","save","--help")
@@ -327,13 +394,24 @@ def build(directory, compose, project):
                 "docker": output("docker","version","--format","{{.Server.Version}}"),
                 "buildx": output("docker","buildx","version"), "services": rows, "bases": {}}
     if os.environ.get("GITHUB_ACTIONS")=="true":
-        tools={"java":["java","-version"],"node":["node","--version"],"npm":["npm","--version"],
+        tools={"java":["java","-version"],"node":["node","--version"],
                "python":["python3","--version"],"maven":["./mvnw","--version"]}
-        if not project.endswith("preprod-ci"):
-            tools["uv"]=["uv","--version"]
         evidence["ciToolVersions"]={name:run(*command,stdout=subprocess.PIPE,stderr=subprocess.STDOUT,text=True).stdout.strip()
                                     for name,command in tools.items()}
         evidence["runnerImage"]={name:os.environ.get(name) for name in ("ImageOS","ImageVersion","RUNNER_OS","RUNNER_ARCH")}
+    if os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY")=="WangJinyangX/CareContinuo":
+        # Separate actual host glibc tree and frozen musl container build tree.
+        temp=Path(os.environ["RUNNER_TEMP"])
+        for original,name in (("care-web-npm-actual.json","web-ci-resolved-inputs.json"),
+                              ("care-web-npm-platform.json","web-ci-npm-platform.json")):
+            (directory/name).write_bytes((temp/original).read_bytes())
+        evidence["ciNpmInputs"]={name:digest(directory/name) for name in ("web-ci-resolved-inputs.json","web-ci-npm-platform.json")}
+        if not project.endswith("preprod-ci"):
+            temp=Path(os.environ["RUNNER_TEMP"])
+            for src,name in ((temp/"care-agent-wheel-tools/installer-inputs.json","python-ci-installer-inputs.json"),
+                             (temp/"care-agent-installed.json","python-ci-installer-inventory.json")):
+                (directory/name).write_bytes(src.read_bytes())
+            evidence["ciPythonInputs"]={name:digest(directory/name) for name in ("python-ci-installer-inputs.json","python-ci-installer-inventory.json")}
     dump(directory/"build-inputs.json", evidence)
     for ref in sorted({ref for row in rows.values() for ref in row["bases"]}):
         run("docker", "pull", "--platform", "linux/amd64", ref)
@@ -356,6 +434,14 @@ def build(directory, compose, project):
         name = service + "-resolved-inputs" + Path(path).suffix
         extract_report(row["stages"][stage_name]["image"]["ref"],path,directory/name)
         row["resolvedInputs"] = {"name":name, "sha256":digest(directory/name)}
+        if service=="web":
+            platform=directory/"web-npm-platform.json"
+            extract_report(row["stages"][stage_name]["image"]["ref"],"/app/npm-platform.json",platform)
+            row["npmPlatform"]={"name":platform.name,"sha256":digest(platform)}
+        if service=="agent":
+            extra=directory/"agent-installer-inputs.json"
+            extract_report(row["stages"][stage_name]["image"]["ref"],"/app/build-tools/installer-inputs.json",extra)
+            row["pythonInstallerInputs"]={"name":extra.name,"sha256":digest(extra)}
         if service=="postgres":
             extra=directory/"gosu-build-info.txt"
             extract_report(row["stages"][stage_name]["image"]["ref"],"/tmp/gosu-build-info",extra)
@@ -390,12 +476,17 @@ def verify_image_reports(report,sbom,obj):
     rows=package_rows(report)
     packages={cls:[item for row in rows if row.get("Class")==cls for item in row.get("Packages",[])]
               for cls in ("os-pkgs","lang-pkgs")}
-    if metadata.get("OS") and not packages["os-pkgs"]:
-        raise ValueError("OS image without measured operating system packages")
+    if metadata.get("OS"):
+        if not metadata["OS"].get("Family") or not metadata["OS"].get("Name") or not packages["os-pkgs"]:
+            raise ValueError("OS image without identified and measured operating system packages")
+    elif (packages["os-pkgs"] or not packages["lang-pkgs"] or
+          obj.get("archiveCoverage",{}).get("osMarkers")!=[] or
+          obj.get("archiveCoverage",{}).get("verifiedDiffIDs")!=obj["layers"]):
+        raise ValueError("No OS metadata without actual selected layer evidence of absent OS markers")
     props=sbom.get("metadata",{}).get("component",{}).get("properties",[])
     def values(key):
         return [x.get("value") for x in props if x.get("name")=="aquasecurity:trivy:"+key]
-    if values("ImageID")!=[obj["configDigest"]] or values("DiffID")!=obj["layers"]:
+    if values("ImageID")!=[obj["configDigest"]] or Counter(values("DiffID"))!=Counter(obj["layers"]):
         raise ValueError("SBOM identity differs from verified archive")
     components=sbom.get("components",[])
     if not components:raise ValueError("Empty component list")
@@ -421,6 +512,7 @@ def scan_image(folder, obj, scanner, cache):
             save_image(archive,obj["ref"])
             bind_archive(obj,archive_identity(archive),obj["configDigest"],obj["expectedManifestDigest"])
             result["archiveSha256"]=digest(archive)
+            obj["archiveCoverage"]=verify_saved_layers(archive,obj)
             cmd=["docker","run","--rm","--network","none","-v",cache+":/root/.cache/trivy",
                  "--mount",f"type=bind,source={Path(temp).resolve()},target=/input,readonly",
                  "--mount",f"type=bind,source={folder.resolve()},target=/reports",scanner["ref"]]
@@ -430,9 +522,9 @@ def scan_image(folder, obj, scanner, cache):
             result["findings"]=finding_counts(report)
             run(*cmd,*common,"--format","cyclonedx","--output","/reports/sbom.json")
             sbom=json.loads((folder/"sbom.json").read_bytes())
-            result["coverage"]=verify_image_reports(report,sbom,obj)
             result["reportSha256"]=digest(folder/"vulnerabilities.json")
             result["sbomSha256"]=digest(folder/"sbom.json")
+            result["coverage"]=verify_image_reports(report,sbom,obj)
             result["status"]="measured"
     except (subprocess.CalledProcessError,OSError,ValueError,KeyError) as error:
         result["errorCategory"]=type(error).__name__
@@ -476,16 +568,69 @@ def dependency_queries(ecosystem, pairs):
         result.append({"package":{"ecosystem":ecosystem,"name":name},"version":version})
     return result
 
-def npm_packages(tree):
-    result=[]
-    def walk(node):
-        for name,child in node.get("dependencies",{}).items():
-            if child.get("missing") or child.get("invalid") or not child.get("version"):
-                raise ValueError("Incomplete npm installed tree")
-            result.append((name,child["version"]))
-            walk(child)
-    walk(tree)
-    return result
+def checked_npm(tree_path,platform_path,lock_path,expected_libc,reports,scope):
+    platform=json.loads(platform_path.read_bytes())
+    if platform.get("lockSha256")!=digest(lock_path) or platform.get("libc")!=expected_libc or not re.fullmatch(r"v24\.\d+\.\d+",platform.get("nodeVersion","")):
+        raise ValueError("Actual npm platform, Node version or build lock identity differs")
+    raw=json.loads(tree_path.read_bytes());lock=json.loads(lock_path.read_bytes())
+    if raw.get("schema")!="care-physical-npm-lock-v1" or raw.get("lockSha256")!=digest(lock_path) or raw.get("platform")!=platform:
+        raise ValueError("Expected actual physical installed npm lock evidence")
+    evidence,_=npm_graph_plan(lock,platform)
+    for key in ("actualPaths","declaredOnlyPaths","selectedGraphExclusions"):
+        if raw.get(key)!=evidence[key]:raise ValueError("Physical installed graph differs from exact npm lock plan")
+    entries={row["path"]:row for row in raw["packages"]}
+    if len(entries)!=len(raw["packages"]) or sorted(entries)!=evidence["actualPaths"]:
+        raise ValueError("Actual installed paths/metadata missing")
+    # Every actually extracted registry package, file identity and bin target
+    # must agree with the original physical lock. This is not an invented npm ls.
+    desired={};total_files=0
+    root=lock["packages"][""]
+    direct=set(root.get("dependencies",{}))|set(root.get("devDependencies",{}))
+    for path,row in entries.items():
+        locked=lock["packages"][path];name=path.rsplit("node_modules/",1)[1]
+        if row["name"]!=(locked.get("name") or name) or row["version"]!=locked["version"] or row["artifact"]["integrity"]!=locked["integrity"] or not row["artifact"]["url"].startswith("https://registry.npmjs.org/") or row["artifact"]["url"].split("registry.npmjs.org/",1)[1]!=locked["resolved"].split("/",3)[3]:
+            raise ValueError("Actual official npm package identity differs")
+        md=row["dependencyMetadata"]
+        if any((md.get(k) or {})!=(locked.get(k) or {}) for k in ("dependencies","optionalDependencies","peerDependencies","peerDependenciesMeta","engines")) or any((md.get(k) or [])!=(locked.get(k) or []) for k in ("os","cpu","libc")):
+            raise ValueError("Actual installed package dependency/platform metadata differs")
+        if locked.get("license") and row.get("license")!=locked["license"]:raise ValueError("Actual installed license differs")
+        expected_bin=locked.get("bin") or {}
+        if isinstance(expected_bin,str):expected_bin={name.rsplit("/",1)[-1]:expected_bin}
+        expected_bin={k:v.removeprefix("./") for k,v in expected_bin.items()}
+        if row.get("bin")!=expected_bin:raise ValueError("Installed package's executable map differs")
+        filemap={f["path"]:f for f in row["files"]};total_files+=len(filemap)
+        if len(filemap)!=len(row["files"]) or "package.json" not in filemap or any(not re.fullmatch(r"[a-f0-9]{64}",f["sha256"]) or f["bytes"]<0 for f in filemap.values()):
+            raise ValueError("Actual file inventory missing or invalid")
+        context=path.rsplit("/node_modules/",1)[0]+"/node_modules" if "/node_modules/" in path else "node_modules"
+        for command,entry in expected_bin.items():
+            link=context+"/.bin/"+command;priority=context=="node_modules" and name in direct
+            prev=desired.get(link)
+            if prev and prev[2]==priority:raise ValueError("Ambiguous actual executable link")
+            if prev and prev[2]:continue
+            target=posixpath.relpath(path+"/"+entry,posixpath.dirname(link))
+            desired[link]=(target,filemap[entry]["sha256"],priority)
+    links={x["path"]:(x["target"],x["targetSha256"]) for x in raw["binLinks"]}
+    if len(links)!=len(raw["binLinks"]) or links!={k:v[:2] for k,v in desired.items()}:
+        raise ValueError("Actual physical executable links differ from lock")
+    evidence["actualFileCount"]=total_files;evidence["actualBinLinkCount"]=len(links)
+    evidence["actualTreeSha256"]=digest(tree_path);evidence["actualPlatformSha256"]=digest(platform_path)
+    evidence["lockSha256"]=platform["lockSha256"];evidence["nodeVersion"]=platform["nodeVersion"]
+    dump(reports/(scope+"-coverage.json"),evidence)
+    return evidence
+
+def npm_subset(queries, raw, raw_path, out):
+    # The full npm lock's actual OSV response includes both installed-platform
+    # sets. Reuse it only with exact coordinate matching and original raw SHA.
+    def key(q):return (q["package"]["ecosystem"],q["package"]["name"],q["version"])
+    positions={key(q):i for i,q in enumerate(raw["queries"])}
+    if len(positions)!=len(raw["queries"]) or len(raw["responses"])!=len(positions) or not raw.get("complete"):
+        raise ValueError("Incomplete or ambiguous official npm lock response")
+    indices=[positions[key(q)] for q in queries]
+    rows=[raw["responses"][i] for i in indices]
+    dump(out,{"at":raw["at"],"reusedFrom":raw_path.name,"sourceReportSha256":digest(raw_path),
+              "sourceIndices":indices,"queries":queries,"responses":rows,"complete":len(rows)==len(queries)})
+    return sum(len(row.get("vulns",[])) for row in rows)
+
 
 def go_packages(value):
     decoder=json.JSONDecoder()
@@ -500,8 +645,34 @@ def go_packages(value):
             packages.append((dep["Path"],dep["Version"]))
     return packages
 
+def python_name(name):
+    return re.sub(r"[-_.]+","-",name).lower()
+
 def python_packages(data):
-    return [(x["name"],x["version"]) for x in data]
+    return [(python_name(x["name"]),x["version"]) for x in data]
+
+def checked_python_installer(file,inventory,group):
+    data=json.loads(file.read_bytes())
+    lock=Path("agent/uv.lock");project=Path("agent/pyproject.toml")
+    if (data.get("group")!=group or data.get("lockSha256")!="sha256:"+digest(lock) or
+        data.get("projectSha256")!="sha256:"+digest(project) or
+        data.get("actualInventorySha256")!="sha256:"+digest(inventory) or data.get("environment",{}).get("sys_platform")!="linux"):
+        raise ValueError("Actual wheel installer evidence differs from expected lock/project/platform")
+    actual=set(python_packages(json.loads(inventory.read_bytes())))
+    selected={(python_name(row["name"]),row["version"]) for row in data["actualSelectedWheels"]}
+    if selected!=actual or len(selected)!=len(data["actualSelectedWheels"]):
+        raise ValueError("Actual installed Python coordinates disagree with selected wheels")
+    declared=tomllib.loads(lock.read_text(encoding="utf8"))["package"]
+    registry={(python_name(row["name"]),row["version"]):row for row in declared if row["source"]=={"registry":"https://pypi.org/simple"}}
+    for row in data["actualSelectedWheels"]:
+        candidates=registry[(python_name(row["name"]),row["version"])]["wheels"]
+        if not any(w["hash"]==row["sha256"] and w["url"]==row["url"] and w["size"]==row["size"] for w in candidates):
+            raise ValueError("Actual wheel identity is not in lock")
+    tools={(python_name(row["name"]),row["version"]) for row in data["toolchain"]}
+    if tools!={("installer","1.1.0"),("packaging","26.3")} or len(data["toolchain"])!=len(tools):
+        raise ValueError("Unexpected actual wheel installer tool chain")
+    return sorted(actual),sorted(registry),sorted(tools)
+
 
 def host_maven_inventory(repo,file):
     rows=[]
@@ -517,15 +688,26 @@ def resolved_dependencies(directory, reports, preprod):
     queries={}
     queries["maven-build"]=dependency_queries("Maven",maven_inventory(
         (directory/"api-resolved-inputs.sha256").read_text(encoding="utf-8").splitlines()))
-    queries["npm-build"]=dependency_queries("npm",npm_packages(
-        json.loads((directory/"web-resolved-inputs.json").read_bytes())))
-    queries["python-runtime"]=dependency_queries("PyPI",python_packages(
-        json.loads((directory/"agent-resolved-inputs.json").read_bytes())))
+    lock=Path("web/package-lock.json")
+    npm=checked_npm(directory/"web-resolved-inputs.json",directory/"web-npm-platform.json",
+                    lock,"musl",reports,"npm-build")
+    queries["npm-build"]=dependency_queries("npm",npm["actualPackages"])
+    queries["npm-lock"]=dependency_queries("npm",npm["declaredLockPackages"])
+    runtime,python_lock,tools=checked_python_installer(directory/"agent-installer-inputs.json",
+            directory/"agent-resolved-inputs.json","runtime")
+    queries["python-runtime"]=dependency_queries("PyPI",runtime)
+    queries["python-lock"]=dependency_queries("PyPI",python_lock)
+    queries["python-toolchain"]=dependency_queries("PyPI",tools)
     queries["go-build"]=dependency_queries("Go",go_packages(
         (directory/"postgres-resolved-inputs.json").read_text(encoding="utf-8")))
     # Only the single-purpose CI runner's dependency repository is in scope;
     # never enumerate a user's global Maven cache in a local acceptance run.
     if os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY")=="WangJinyangX/CareContinuo":
+        ci_npm=checked_npm(directory/"web-ci-resolved-inputs.json",directory/"web-ci-npm-platform.json",
+                           lock,"glibc",reports,"npm-ci")
+        if ci_npm["declaredLockPackages"]!=npm["declaredLockPackages"]:
+            raise ValueError("Hosted and build-stage npm locks differ")
+        queries["npm-ci"]=dependency_queries("npm",ci_npm["actualPackages"])
         queries["maven-ci"]=dependency_queries("Maven",host_maven_inventory(
             Path.home()/".m2"/"repository",reports/"maven-ci-artifacts.sha256"))
         if not preprod:
@@ -534,7 +716,11 @@ def resolved_dependencies(directory, reports, preprod):
             names=output(str(py),"-c",
                          "import importlib.metadata as m,json;print(json.dumps([{'name':x.metadata['Name'],'version':x.version} for x in m.distributions()]))")
             (reports/"python-ci-installed.json").write_text(names+"\n",encoding="utf-8")
-            queries["python-ci"]=dependency_queries("PyPI",python_packages(json.loads(names)))
+            ci,ci_lock,ci_tools=checked_python_installer(directory/"python-ci-installer-inputs.json",
+                directory/"python-ci-installer-inventory.json","dev")
+            if ci_lock!=python_lock or ci_tools!=tools or set(ci)!=set(python_packages(json.loads(names))):
+                raise ValueError("Actual CI Python dependency tree or toolchain changed")
+            queries["python-ci"]=dependency_queries("PyPI",ci)
     expected={"maven-build":{"org.springframework:spring-webmvc","org.springframework.boot:spring-boot-starter-webmvc"},
               "npm-build":{"vue","vite"},"python-runtime":{"fastapi","openai","pydantic"},
               "go-build":{"github.com/moby/sys/user","golang.org/x/sys"}}
@@ -542,8 +728,13 @@ def resolved_dependencies(directory, reports, preprod):
         if not names <= {entry["package"]["name"] for entry in queries.get(scope,[])}:
             raise ValueError("Actual resolved dependency graph lacks required project components: "+scope)
     result={}
+    npm_raw=reports/"npm-lock-osv.json"
+    result["npm-lock"]={"coordinates":len(queries["npm-lock"]),"findings":osv_query(queries["npm-lock"],npm_raw)}
+    npm_report=json.loads(npm_raw.read_bytes())
     for scope,query in queries.items():
-        result[scope]={"coordinates":len(query),"findings":osv_query(query,reports/(scope+"-osv.json"))}
+        if scope=="npm-lock":continue
+        findings=npm_subset(query,npm_report,npm_raw,reports/(scope+"-osv.json")) if scope in ("npm-build","npm-ci") else osv_query(query,reports/(scope+"-osv.json"))
+        result[scope]={"coordinates":len(query),"findings":findings}
         dump(reports/"resolved-advisories-summary.json",result)
     return sum(item["findings"] for item in result.values())
 
@@ -621,11 +812,16 @@ def scan(directory, compose, preprod):
             entry["consumers"]=item["consumers"]
             all_results[str(index+1)]=entry
             dump(reports/"index.json",all_results)
+        # Original base counts stay immutable; only exact descendant scans
+        # can prove each original finding has actually been removed/patched.
+        base_dispositions=base_disposition(record,all_results,reports)
+        dump(reports/"base-dispositions.json",base_dispositions)
         dependency_findings=resolved_dependencies(directory,reports,preprod)
         source_findings=scan_source(directory,reports,scanner,cache)
         dump(reports/"source-summary.json",{"revision":record["revision"],"findings":source_findings,
                                            "sha256":digest(reports/"source-vulnerabilities.json")})
-        if source_findings or dependency_findings or any(r["status"]!="measured" or sum(r["findings"].values()) for r in all_results.values()):
+        if (source_findings or dependency_findings or base_dispositions["unresolvedOriginalFindings"] or base_dispositions["incompleteBaseCount"] or
+            any(r["status"]!="measured" or (not all(c.startswith("base:") for c in r["consumers"]) and sum(r["findings"].values())) for r in all_results.values())):
             raise SystemExit("Known findings or incomplete stage reports require triage")
     finally:
         run("docker","volume","rm",cache)

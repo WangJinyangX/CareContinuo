@@ -1,6 +1,10 @@
+import base64
 import copy
+import importlib.util
+import os
 import io
 import hashlib
+import gzip
 import json
 from tempfile import TemporaryDirectory
 from pathlib import Path
@@ -9,7 +13,70 @@ import unittest
 
 from build_inputs import (RECIPES, archive_identity, bind_archive, build_recipe, capture_plan, capture_images,
                           compare_payload, dependency_queries, finding_counts,
-                          go_packages, maven_inventory, npm_packages, tar_inventory, verify_image_reports)
+                          go_packages, maven_inventory, npm_subset, tar_inventory, verify_image_reports, verify_saved_layers)
+from npm_evidence import reconcile, permits
+from base_resolution import disposition
+
+
+module_spec=importlib.util.spec_from_file_location("install_npm_locked",Path(__file__).resolve().parents[2]/"web"/"install-npm-locked.py")
+materializer=importlib.util.module_from_spec(module_spec)
+module_spec.loader.exec_module(materializer)
+
+class LockedPhysicalNpmTests(unittest.TestCase):
+    def archive(self,directory,*,root="estree",changes=None,extra=None):
+        path=Path(directory)/"test.tgz"
+        metadata={"name":"@types/estree","version":"1.0.9","license":"MIT","dependencies":{},"bin":{"example":"cli.js"}}
+        if changes:metadata.update(changes)
+        files={root+"/package.json":json.dumps(metadata).encode(),root+"/cli.js":b"console.log('example');",root+"/LICENSE":b"synthetic fixture"}
+        with tarfile.open(path,"w:gz") as out:
+            for name,data in files.items():
+                row=tarfile.TarInfo(name);row.size=len(data);out.addfile(row,io.BytesIO(data))
+            if extra:
+                member=tarfile.TarInfo(extra);member.size=1;out.addfile(member,io.BytesIO(b"x"))
+        return path
+
+    def locked(self):return {"version":"1.0.9","license":"MIT","bin":{"example":"cli.js"}}
+
+    def test_real_lock_tar_root_variation_and_file_integrity(self):
+        with TemporaryDirectory() as tmp:
+            path=self.archive(tmp);unpack=Path(tmp)/"unpack";unpack.mkdir()
+            row=materializer.artifact_inventory("node_modules/@types/estree",self.locked(),path,unpack)
+            self.assertEqual(row["archiveRoot"],"estree")
+            self.assertEqual(len(row["files"]),3)
+            for item in row["files"]:self.assertEqual(materializer.sha256(unpack/"estree"/item["path"]),item["sha256"])
+            self.assertEqual(row["notices"][0]["path"],"LICENSE")
+            cache=Path(tmp)/"cache";cache.mkdir();raw=hashlib.sha512(path.read_bytes()).digest()
+            lockrow={**self.locked(),"integrity":"sha512-"+base64.b64encode(raw).decode(),"resolved":"https://registry.npmmirror.com/@types/estree/-/estree-1.0.9.tgz"}
+            cached=cache/(raw.hex()+".tgz");cached.write_bytes(path.read_bytes())
+            self.assertTrue(materializer.verified_tarball(lockrow,cache)[1]["reused"])
+            cached.write_bytes(b"damaged")
+            with self.assertRaises(ValueError):materializer.verified_tarball(lockrow,cache)
+
+    def test_archive_layout_metadata_and_lifecycle_refuse_unknowns(self):
+        for args in ({"root":"unexpected"},{"extra":"estree/../foreign"},{"extra":"estree/node_modules/bundled"},{"extra":"estree/binding.gyp"},
+                     {"changes":{"scripts":{"postinstall":"synthetic"}}},{"changes":{"version":"2"}},
+                     {"changes":{"dependencies":{"not-locked":"*"}}},{"changes":{"license":"different"}}):
+            with self.subTest(args=args),TemporaryDirectory() as tmp:
+                with self.assertRaises(ValueError):materializer.artifact_inventory("node_modules/@types/estree",self.locked(),self.archive(tmp,**args))
+
+    def test_physical_graph_does_not_admit_extra_packages(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);package=root/"node_modules"/"@types"/"estree";package.mkdir(parents=True)
+            actual=["node_modules/@types/estree"]
+            self.assertEqual(materializer.physical_inventory(root,actual),actual)
+            (root/"node_modules"/"extra").mkdir()
+            with self.assertRaises(ValueError):materializer.physical_inventory(root,actual)
+
+    @unittest.skipUnless(os.name=="posix","Actual npm bin symlink/mode is validated on Linux")
+    def test_exact_declared_bin_link_and_mode(self):
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);package=root/"node_modules"/"@types"/"estree";package.mkdir(parents=True);target=package/"cli.js";target.write_bytes(b"synthetic")
+            row={"bin":{"example":"cli.js"}}
+            records={"node_modules/@types/estree":row}
+            lock={"packages":{"":{"dependencies":{"@types/estree":"1.0.9"}}}}
+            links=materializer.bin_links(root,records,lock)
+            self.assertEqual(len(links),1);self.assertEqual((root/links[0]["path"]).resolve(),target.resolve());self.assertTrue(os.access(target,os.X_OK))
+            self.assertEqual(links[0]["targetSha256"],materializer.sha256(target))
 
 
 class StageEvidenceTests(unittest.TestCase):
@@ -85,11 +152,71 @@ class StageEvidenceTests(unittest.TestCase):
                          [("golang.org/x/sys","v1.2.3")])
         with self.assertRaises(ValueError):go_packages('{"Path":"unbound"}')
 
-    def test_nested_npm_and_fail_closed(self):
-        tree={"dependencies":{"vue":{"version":"3.0","dependencies":{"component":{"version":"1.0"}}}}}
-        self.assertEqual(len(npm_packages(tree)),2)
-        with self.assertRaises(ValueError):npm_packages({"dependencies":{"missing":{"missing":True}}})
+    def npm_fixture(self):
+        lock={"lockfileVersion":3,"packages":{
+            "":{"name":"sample","version":"1.0","dependencies":{"vue":"1.0"}},
+            "node_modules/vue":{"version":"1.0","dependencies":{"component":"1.0"},
+                "optionalDependencies":{"native":"2.0","foreign":"3.0"},
+                "peerDependencies":{"sass":"*"},"peerDependenciesMeta":{"sass":{"optional":True}}},
+            "node_modules/component":{"version":"1.0"},
+            "node_modules/native":{"version":"2.0","optional":True,"os":["linux"],"cpu":["x64"],"libc":["musl"]},
+            "node_modules/foreign":{"version":"3.0","optional":True,"os":["!linux"],"dependencies":{"foreign-helper":"4.0"}},
+            "node_modules/foreign-helper":{"version":"4.0","optional":True},
+        }}
+        tree={"name":"sample","version":"1.0","dependencies":{"vue":{"version":"1.0","dependencies":{
+            "component":{"version":"1.0"},"native":{"version":"2.0"},"foreign":{},"sass":{}}}}}
+        return tree,lock,{"os":"linux","cpu":"x64","libc":"musl"}
+
+    def test_real_selected_and_declared_npm_scopes(self):
+        tree,lock,platform=self.npm_fixture()
+        result=reconcile(tree,lock,platform)
+        self.assertEqual(len(result["actualPackages"]),3)
+        self.assertEqual(len(result["declaredLockPackages"]),5)
+        self.assertEqual(result["declaredOnlyPaths"],["node_modules/foreign","node_modules/foreign-helper"])
+        self.assertEqual({r["reason"] for r in result["logicalOmissions"]},
+                         {"optional-peer-not-selected","optional-platform-not-applicable"})
+        self.assertFalse(permits("linux",["!linux"]))
+        self.assertTrue(permits("linux",["!darwin","!win32"]))
+        self.assertTrue(permits("linux",["any"]))
         self.assertEqual(len(dependency_queries("npm",[("vue","3.0"),("vue","3.0")])),1)
+
+    def test_required_and_compatible_optional_missing_are_rejected(self):
+        tree,lock,platform=self.npm_fixture()
+        for package in ("component","native"):
+            wrong=copy.deepcopy(tree);wrong["dependencies"]["vue"]["dependencies"][package]={}
+            with self.assertRaises(ValueError):reconcile(wrong,lock,platform)
+        wrong=copy.deepcopy(tree);wrong["dependencies"]["vue"]["dependencies"]["component"]["version"]="9.9"
+        with self.assertRaises(ValueError):reconcile(wrong,lock,platform)
+        wrong=copy.deepcopy(tree);wrong["dependencies"]["vue"]["dependencies"]["native"]["invalid"]=True
+        with self.assertRaises(ValueError):reconcile(wrong,lock,platform)
+
+    def test_optional_peer_cannot_hide_required_or_unexplained_packages(self):
+        tree,lock,platform=self.npm_fixture()
+        wrong=copy.deepcopy(lock);wrong["packages"]["node_modules/vue"]["peerDependenciesMeta"]={}
+        with self.assertRaises(ValueError):reconcile(tree,wrong,platform)
+        wrong=copy.deepcopy(lock);wrong["packages"]["node_modules/foreign-helper"].pop("optional")
+        with self.assertRaises(ValueError):reconcile(tree,wrong,platform)
+        wrong=copy.deepcopy(lock);wrong["packages"]["node_modules/unexplained"]={"version":"1","optional":True}
+        with self.assertRaises(ValueError):reconcile(tree,wrong,platform)
+        wrong=copy.deepcopy(tree);wrong["dependencies"]["vue"]["dependencies"]["foreign"]={"version":"3.0"}
+        with self.assertRaises(ValueError):reconcile(wrong,lock,platform)
+
+    def test_actual_host_libc_is_distinct(self):
+        tree,lock,platform=self.npm_fixture();platform["libc"]="glibc"
+        with self.assertRaises(ValueError):reconcile(tree,lock,platform)
+        tree["dependencies"]["vue"]["dependencies"]["native"]={}
+        actual=reconcile(tree,lock,platform)
+        self.assertEqual(len(actual["actualPackages"]),2)
+
+    def test_reused_osv_rows_exact_coordinates(self):
+        q=dependency_queries("npm",[("a","1"),("b","2")])
+        raw={"at":"fixed","queries":q,"responses":[{},{"vulns":[{"id":"test-advisory"}]}],"complete":True}
+        with TemporaryDirectory() as tmp:
+            source=Path(tmp)/"raw.json";source.write_text(json.dumps(raw),encoding="utf8")
+            dest=Path(tmp)/"subset.json"
+            self.assertEqual(npm_subset([q[1]],raw,source,dest),1)
+            self.assertEqual(json.loads(dest.read_bytes())["sourceIndices"],[1])
+            with self.assertRaises(KeyError):npm_subset(dependency_queries("npm",[("unknown","1")]),raw,source,dest)
 
     def test_all_severities_not_filtered_and_missing_inventory_fails(self):
         counts=finding_counts({"Results":[{"Target":"Alpine","Class":"os-pkgs","Packages":[{"Name":"base","Version":"1"}],
@@ -177,17 +304,95 @@ class StageEvidenceTests(unittest.TestCase):
 
     def test_scan_and_sbom_require_same_config_layers_and_actual_packages(self):
         obj={"configDigest":"sha256:"+"a"*64,"layers":["one","two"]}
-        report={"Metadata":{"OS":{"Family":"alpine"},"ImageID":obj["configDigest"],"DiffIDs":obj["layers"]},
+        report={"Metadata":{"OS":{"Family":"alpine","Name":"3.24"},"ImageID":obj["configDigest"],"DiffIDs":obj["layers"]},
                 "Results":[{"Target":"Alpine","Class":"os-pkgs","Packages":[{"Name":"apk-tools","Version":"1-r0"}]}]}
         props=[{"name":"aquasecurity:trivy:ImageID","value":obj["configDigest"]}]+[{"name":"aquasecurity:trivy:DiffID","value":v} for v in obj["layers"]]
         sbom={"metadata":{"component":{"properties":props}},"components":[{"name":"apk-tools","version":"1-r0"}]}
         self.assertEqual(verify_image_reports(report,sbom,obj)["osPackages"],1)
-        wrong=copy.deepcopy(sbom);wrong["metadata"]["component"]["properties"].reverse()
+        reordered=copy.deepcopy(sbom);reordered["metadata"]["component"]["properties"].reverse()
+        self.assertEqual(verify_image_reports(report,reordered,obj)["osPackages"],1)
+        wrong=copy.deepcopy(sbom);wrong["metadata"]["component"]["properties"][-1]["value"]="wrong"
         with self.assertRaises(ValueError):verify_image_reports(report,wrong,obj)
+        wrong=copy.deepcopy(report);wrong["Metadata"]["DiffIDs"]=list(reversed(obj["layers"]))
+        with self.assertRaises(ValueError):verify_image_reports(wrong,sbom,obj)
         wrong=copy.deepcopy(sbom);wrong["components"]=[{"name":"another","version":"1-r0"}]
         with self.assertRaises(ValueError):verify_image_reports(report,wrong,obj)
         wrong=copy.deepcopy(report);wrong["Metadata"]["ImageID"]="bad"
         with self.assertRaises(ValueError):verify_image_reports(wrong,sbom,obj)
+
+    def base_disposition_fixture(self,tmp,version="2",fixed="2",status="measured",retain=True):
+        b={"configDigest":"base-config","layers":["a"]};n={"configDigest":"new-config","layers":["a","b"]}
+        record={"revision":"fixed","bases":{"base@sha256:original":b},"services":{
+            "app":{"stages":{"build":{"parent":"base@sha256:original","image":n}},
+                   "finalParent":"base@sha256:original","final":n}}}
+        results={}
+        for i,obj,labels in ((1,b,["base:base@sha256:original"]),(2,n,["app:build","app:final"])):
+            folder=Path(tmp)/f"image-{i:02}";folder.mkdir()
+            pkgs=[{"Name":"lib","Version":"1" if i==1 else version}] if i==1 or retain else [{"Name":"new-replacement","Version":"3"}]
+            findings=[{"VulnerabilityID":"fixture","PkgName":"lib","InstalledVersion":"1","FixedVersion":fixed,"Severity":"MEDIUM"}] if i==1 else []
+            raw={"Metadata":{"ImageID":obj["configDigest"],"DiffIDs":obj["layers"]},
+                 "Results":[{"Target":"os","Class":"os-pkgs","Type":"alpine","Packages":pkgs,"Vulnerabilities":findings}]}
+            p=folder/"vulnerabilities.json";p.write_text(json.dumps(raw),encoding="utf8")
+            results[str(i)]={"image":obj,"consumers":labels,"status":"measured" if i==1 else status,
+                            "reportSha256":hashlib.sha256(p.read_bytes()).hexdigest(),"findings":{"MEDIUM":len(findings)}}
+        return record,results
+
+    def test_base_report_retained_and_actual_successor_disposition(self):
+        with TemporaryDirectory() as tmp:
+            rec,reports=self.base_disposition_fixture(tmp)
+            d=disposition(rec,reports,Path(tmp))
+            self.assertEqual((d["rawOriginalFindingCount"],d["resolvedByActualDescendants"],d["unresolvedOriginalFindings"]),(1,1,0))
+            self.assertEqual(reports["1"]["findings"],{"MEDIUM":1})
+
+    def test_base_never_cleared_by_unmeasured_or_retained_component(self):
+        for args in ({"version":"1"},{"status":"incomplete"},{"fixed":""}):
+            with TemporaryDirectory() as tmp:
+                rec,reports=self.base_disposition_fixture(tmp,**args)
+                self.assertEqual(disposition(rec,reports,Path(tmp))["unresolvedOriginalFindings"],1)
+        with TemporaryDirectory() as tmp:
+            rec,reports=self.base_disposition_fixture(tmp,fixed="",retain=False)
+            d=disposition(rec,reports,Path(tmp))
+            self.assertEqual(d["resolvedByActualDescendants"],1)
+            reports["1"]["status"]="incomplete";reports["1"]["findings"]={}
+            d=disposition(rec,reports,Path(tmp));self.assertEqual(d["incompleteBaseCount"],1)
+            self.assertEqual(d["rawOriginalFindingCount"],0)
+
+    def test_selected_layer_content_and_whiteout_os_markers(self):
+        def layer(name):
+            out=io.BytesIO()
+            with tarfile.open(fileobj=out,mode="w:") as inner:
+                m=tarfile.TarInfo(name);m.size=4;inner.addfile(m,io.BytesIO(b"test"))
+            return out.getvalue()
+        one=layer("etc/os-release");two=layer("etc/.wh.os-release")
+        raw=[one,two]
+        cfg=json.dumps({"os":"linux","architecture":"amd64","rootfs":{"diff_ids":["sha256:"+hashlib.sha256(v).hexdigest() for v in raw]}}).encode()
+        cfg_id="sha256:"+hashlib.sha256(cfg).hexdigest()
+        packed=[gzip.compress(x,mtime=0) for x in raw]
+        names=["blobs/sha256/"+hashlib.sha256(x).hexdigest() for x in packed]
+        manifest=json.dumps([{"Config":"config.json","Layers":names}]).encode()
+        obj={"configDigest":cfg_id,"layers":json.loads(cfg)["rootfs"]["diff_ids"]}
+        with TemporaryDirectory() as tmp:
+            path=Path(tmp)/"image.tar"
+            with tarfile.open(path,"w:") as out:
+                for name,data in {"manifest.json":manifest,"config.json":cfg,**dict(zip(names,packed))}.items():
+                    m=tarfile.TarInfo(name);m.size=len(data);out.addfile(m,io.BytesIO(data))
+            result=verify_saved_layers(path,obj)
+            self.assertEqual(result["osMarkers"],[])
+            self.assertEqual(result["verifiedDiffIDs"],obj["layers"])
+            bad=copy.deepcopy(obj);bad["layers"]=[*reversed(obj["layers"])]
+            with self.assertRaises(ValueError):verify_saved_layers(path,bad)
+
+    def test_os_absence_requires_actual_exact_layer_proof(self):
+        obj={"configDigest":"sha256:"+"a"*64,"layers":["one","two"]}
+        report={"Metadata":{"ImageID":obj["configDigest"],"DiffIDs":obj["layers"]},
+                "Results":[{"Target":"binary","Class":"lang-pkgs","Packages":[{"Name":"tool","Version":"1"}]}]}
+        props=[{"name":"aquasecurity:trivy:ImageID","value":obj["configDigest"]}]+[{"name":"aquasecurity:trivy:DiffID","value":v} for v in obj["layers"]]
+        sbom={"metadata":{"component":{"properties":props}},"components":[{"name":"tool","version":"1"}]}
+        with self.assertRaises(ValueError):verify_image_reports(report,sbom,obj)
+        obj["archiveCoverage"]={"osMarkers":["etc/os-release"],"verifiedDiffIDs":obj["layers"]}
+        with self.assertRaises(ValueError):verify_image_reports(report,sbom,obj)
+        obj["archiveCoverage"]["osMarkers"]=[]
+        self.assertEqual(verify_image_reports(report,sbom,obj)["osPackages"],0)
 
 
 if __name__=="__main__":unittest.main()

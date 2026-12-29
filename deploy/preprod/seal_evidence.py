@@ -16,10 +16,10 @@ from xml.etree import ElementTree
 
 RAW_LIMIT=512*1024*1024
 TOP={"targets.json","build-inputs.json","build-metadata.json","api-resolved-inputs.sha256",
-     "agent-resolved-inputs.json","postgres-resolved-inputs.json","web-resolved-inputs.json","gosu-build-info.txt"}
-SAFE_STAGE=re.compile(r"stage-reports/(?:scanner\.json|index\.json|source-(?:summary|vulnerabilities)\.json|"
-                      r"(?:maven-build|maven-ci|npm-build|python-runtime|python-ci|go-build)-osv\.json|"
-                      r"maven-ci-artifacts\.sha256|python-ci-installed\.json|resolved-advisories-summary\.json|"
+     "agent-resolved-inputs.json","postgres-resolved-inputs.json","web-resolved-inputs.json","web-npm-platform.json","web-ci-resolved-inputs.json","web-ci-npm-platform.json","agent-installer-inputs.json","python-ci-installer-inputs.json","python-ci-installer-inventory.json","gosu-build-info.txt"}
+SAFE_STAGE=re.compile(r"stage-reports/(?:scanner\.json|index\.json|base-dispositions\.json|source-(?:summary|vulnerabilities)\.json|"
+                      r"(?:maven-build|maven-ci|npm-build|npm-ci|npm-lock|python-runtime|python-ci|python-lock|python-toolchain|go-build)-osv\.json|"
+                      r"maven-ci-artifacts\.sha256|python-ci-installed\.json|(?:npm-build|npm-ci)-coverage\.json|resolved-advisories-summary\.json|"
                       r"image-[0-9]{2}/(?:identity|vulnerabilities|sbom)\.json|"
                       r"registry-(?:idp|trivy|syft)/registry-(?:root|platform)\.json)")
 SAFE_BASE=re.compile(r"registry-bases/[a-f0-9]{64}/registry-(?:root|platform)\.json")
@@ -87,6 +87,10 @@ def projection(source):
             "advisories":[{"package":safe(q.get("package",{}).get("name")),"version":safe(q.get("version")),
                           "ids":[safe(v.get("id")) for v in r.get("vulns",[])]}
                          for q,r in zip(doc.get("queries",[]),doc.get("responses",[])) if r.get("vulns")]})
+    base_file=reports/"base-dispositions.json"
+    if base_file.exists():
+        base=json.loads(base_file.read_bytes())
+        result["originalBaseDisposition"]={k:base[k] for k in ("rawOriginalFindingCount","resolvedByActualDescendants","unresolvedOriginalFindings","incompleteBaseCount")}
     source_file=reports/"source-summary.json"
     if source_file.exists():
         d=json.loads(source_file.read_bytes())

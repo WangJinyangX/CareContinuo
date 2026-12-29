@@ -42,17 +42,25 @@ jobs:
           cache: maven
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
+          node-version: '24.24.0'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          version: '0.10.4'
+          python-version: '3.13'
       - run: ./mvnw -B verify
-      - run: uv run --locked python -m pytest
+      - name: Install the exact locked Python test environment and verify
+        run: |
+          python -B install-locked.py --group dev --venv .venv \
+            --work "$RUNNER_TEMP/care-agent-wheel-tools" --inventory "$RUNNER_TEMP/care-agent-installed.json"
+          .venv/bin/python -B -m pytest
         working-directory: agent
-      - run: npm ci --no-audit --no-fund && npm run check && npm run build
+      - name: Materialize the exact Linux web lock and verify existing tasks
         working-directory: web
+        run: |
+          node npm-evidence.mjs > "$RUNNER_TEMP/care-web-npm-platform.json"
+          python3 -B install-npm-locked.py --project . --platform "$RUNNER_TEMP/care-web-npm-platform.json" \
+            --work "$RUNNER_TEMP/care-web-npm-inputs" --inventory "$RUNNER_TEMP/care-web-npm-actual.json"
+          node run-locked-task.mjs check
+          node run-locked-task.mjs build
       - name: Bind candidate images to the tested source
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: |
@@ -93,7 +101,7 @@ jobs:
               print('version=v' + version, file=output)
           PY
         id: package
-      - run: npm run test:e2e
+      - run: node run-locked-task.mjs test:e2e
         working-directory: web
       - name: Scan the exact running images and their recorded build inputs
         if: always() && steps.start_stack.outcome == 'success'
@@ -146,11 +154,16 @@ jobs:
       - uses: actions/checkout@v5
       - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: npm ci
+          node-version: '24.24.0'
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Materialize preproduction browser dependencies from exact lock
         working-directory: web
+        run: |
+          node npm-evidence.mjs > "$RUNNER_TEMP/care-web-npm-platform.json"
+          python3 -B install-npm-locked.py --project . --platform "$RUNNER_TEMP/care-web-npm-platform.json" \
+            --work "$RUNNER_TEMP/care-web-npm-inputs" --inventory "$RUNNER_TEMP/care-web-npm-actual.json"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
@@ -167,7 +180,7 @@ jobs:
             --cacert .local/preprod-ci/tls_cert.pem -o /dev/null \
             "$CARE_PREPROD_ORIGIN/id/realms/care/.well-known/openid-configuration"
           python3 deploy/preprod/control.py --env-file .local/preprod-ci/compose.env --project "$CARE_PREPROD_PROJECT" seed --patients 25
-      - run: npx playwright test -c playwright.preprod.config.ts
+      - run: node run-locked-task.mjs test:e2e -c playwright.preprod.config.ts
         working-directory: web
       - name: Exercise the pressure fixture on the migrated schema
         run: |
