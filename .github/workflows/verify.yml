@@ -129,7 +129,7 @@ jobs:
           compression-level: 0
       - name: Seal exact build evidence before artifact upload
         if: always()
-        run: python3 deploy/preprod/seal_evidence.py seal "$RUNNER_TEMP/care-stage-verify" "$RUNNER_TEMP/care-stage-verify-sealed" --certificate deploy/preprod/evidence-recipient-v0.3.0.pem --api-reports "$RUNNER_TEMP/candidates"
+        run: python3 deploy/preprod/seal_evidence.py seal "$RUNNER_TEMP/care-stage-verify" "$RUNNER_TEMP/care-stage-verify-sealed" --certificate deploy/preprod/evidence-recipient-v0.3.0.pem --api-reports "$RUNNER_TEMP/candidates" --host-apt-reports "$RUNNER_TEMP/care-host-apt-repair"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:
@@ -228,7 +228,7 @@ jobs:
         run: python3 deploy/preprod/build_inputs.py scan "$RUNNER_TEMP/care-stage-preproduction" --project "$CARE_PREPROD_PROJECT" --preprod --env-file .local/preprod-ci/compose.env
       - name: Seal actual preproduction evidence before artifact upload
         if: always()
-        run: python3 deploy/preprod/seal_evidence.py seal "$RUNNER_TEMP/care-stage-preproduction" "$RUNNER_TEMP/care-stage-preproduction-sealed" --certificate deploy/preprod/evidence-recipient-v0.3.0.pem --api-reports .local/preprod-ci/security
+        run: python3 deploy/preprod/seal_evidence.py seal "$RUNNER_TEMP/care-stage-preproduction" "$RUNNER_TEMP/care-stage-preproduction-sealed" --certificate deploy/preprod/evidence-recipient-v0.3.0.pem --api-reports .local/preprod-ci/security --host-apt-reports "$RUNNER_TEMP/care-host-apt-repair"
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
         if: always()
         with:

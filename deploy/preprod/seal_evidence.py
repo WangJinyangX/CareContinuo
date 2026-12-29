@@ -13,6 +13,7 @@ import subprocess
 import tarfile
 from tempfile import TemporaryDirectory
 from xml.etree import ElementTree
+from host_apt_sources import EVIDENCE_FILES
 
 RAW_LIMIT=512*1024*1024
 TOP={"node-ci-tool.json","node-ci-SHASUMS256.txt","node-ci-core-feed.json","node-ci-release-index.json","targets.json","build-inputs.json","build-metadata.json","api-resolved-inputs.sha256",
@@ -37,7 +38,7 @@ def run(*args):
 
 def allowed(name):
     return (name in TOP or name in {"legacy-api/api.cdx.json","legacy-api/api-libraries.json","legacy-api/api-library-proof.json"}
-            or (name.startswith("host-apt/") and name.split("/",1)[1] in {"ubuntu.sources","before.tsv","update.log","policy.txt","simulation.txt","install.log","after.tsv"}) or (name.startswith("syft-tool/") and name.split("/",1)[1] in {"official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json","patched-go-mod.json","LICENSE","module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt","module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt"}) or SAFE_BASE.fullmatch(name) is not None or SAFE_STAGE.fullmatch(name) is not None)
+            or (name.startswith("host-apt/") and name.split("/",1)[1] in EVIDENCE_FILES) or (name.startswith("syft-tool/") and name.split("/",1)[1] in {"official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json","patched-go-mod.json","LICENSE","module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt","module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt"}) or SAFE_BASE.fullmatch(name) is not None or SAFE_STAGE.fullmatch(name) is not None)
 
 def inventory(source):
     if source.is_symlink() or not source.is_dir():raise ValueError("Missing original evidence directory")
@@ -60,6 +61,16 @@ def projection(source):
     result={"scope":"Only a minimal public finding projection; original reports are encrypted.",
             "images":[],"resolvedDependencyReports":[]}
     build=source/"build-inputs.json"
+    result["buildEvidencePresent"]=build.is_file()
+    host=source/"host-apt"/"status.json"
+    if host.is_file():
+        d=json.loads(host.read_bytes())
+        result["hostMaintenance"]={
+            "revision":safe(d.get("source")), "run":safe(d.get("run")),
+            "attempt":safe(d.get("attempt")), "job":safe(d.get("job")),
+            "step":safe(d.get("step")), "exit":d.get("exit") if type(d.get("exit")) is int else None}
+        if not build.exists():
+            result["scope"]="Only partial host-maintenance evidence; no actual build-stage or advisory-pass claim."
     if build.exists():
         d=json.loads(build.read_bytes())
         result["revision"]=safe(d.get("revision"))
@@ -96,6 +107,30 @@ def projection(source):
         d=json.loads(source_file.read_bytes())
         result["sourceFindings"]=d.get("findings")
     return result
+
+def append_host_apt_reports(source, original):
+    """Collect exact available early-stage originals even if build never began."""
+    if not original.exists():
+        return
+    if original.is_symlink() or not original.is_dir():
+        raise ValueError("Invalid host maintenance evidence directory")
+    source.mkdir(parents=True, exist_ok=True)
+    dest=source/"host-apt"
+    if dest.is_symlink():raise ValueError("Invalid host maintenance evidence destination")
+    dest.mkdir(exist_ok=True)
+    for name in EVIDENCE_FILES:
+        item=original/name
+        if item.is_symlink():raise ValueError("Unexpected symlink in APT evidence")
+        if not item.exists():continue
+        if not item.is_file():raise ValueError("Unexpected APT evidence type")
+        target=dest/name
+        if target.is_symlink():raise ValueError("Unexpected APT report destination")
+        if target.exists():
+            if not target.is_file() or digest(item)!=digest(target):
+                raise ValueError("Previously bound actual APT report changed")
+        else:
+            shutil.copyfile(item,target)
+
 
 def append_api_reports(source,original):
     names=("api.cdx.json","api-libraries.json","api-library-proof.json")
@@ -172,10 +207,11 @@ def unseal(bundle,out,cert,key):
 def main():
     parser=argparse.ArgumentParser(description=__doc__)
     sub=parser.add_subparsers(dest="mode",required=True)
-    s=sub.add_parser("seal");s.add_argument("source",type=Path);s.add_argument("out",type=Path);s.add_argument("--certificate",required=True,type=Path);s.add_argument("--api-reports",type=Path)
+    s=sub.add_parser("seal");s.add_argument("source",type=Path);s.add_argument("out",type=Path);s.add_argument("--certificate",required=True,type=Path);s.add_argument("--api-reports",type=Path);s.add_argument("--host-apt-reports",type=Path)
     u=sub.add_parser("unseal");u.add_argument("bundle",type=Path);u.add_argument("out",type=Path);u.add_argument("--certificate",required=True,type=Path);u.add_argument("--private-key",required=True,type=Path)
     args=parser.parse_args()
     if args.mode=="seal":
+        if args.host_apt_reports:append_host_apt_reports(args.source,args.host_apt_reports)
         if args.api_reports:append_api_reports(args.source,args.api_reports)
         seal(args.source,args.out,args.certificate)
     else:unseal(args.bundle,args.out,args.certificate,args.private_key)

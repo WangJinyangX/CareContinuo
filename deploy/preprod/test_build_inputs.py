@@ -541,3 +541,93 @@ class StageEvidenceTests(unittest.TestCase):
 
 
 if __name__=="__main__":unittest.main()
+
+
+class OfficialHostedAptSourcesTests(unittest.TestCase):
+    def original(self):
+        return """Types: deb
+URIs: mirror+file:/etc/apt/apt-mirrors.txt
+Suites: resolute resolute-updates resolute-backports
+Components: main universe restricted multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+Architectures: amd64 i386
+
+Types: deb
+URIs: mirror+file:/etc/apt/apt-mirrors.txt
+Suites: resolute-security
+Components: main universe restricted multiverse
+Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg
+Architectures: amd64 i386
+"""
+
+    def mirrors(self):
+        return ("http://us-east-2.ec2.archive.ubuntu.com/ubuntu/\tpriority:1\n"
+                "https://archive.ubuntu.com/ubuntu/\tpriority:2\n"
+                "https://security.ubuntu.com/ubuntu/\tpriority:3\n")
+
+    def test_official_runner_mirror_file_becomes_private_direct_https_sources(self):
+        from host_apt_sources import prepare_sources, parse_stanzas
+        original=self.original()
+        selected,proof=prepare_sources(original,self.mirrors())
+        old=parse_stanzas(original)
+        new=parse_stanzas(selected)
+        self.assertEqual(len(new),2)
+        self.assertEqual([x["URIs"] for x in new],[
+            "https://archive.ubuntu.com/ubuntu/",
+            "https://security.ubuntu.com/ubuntu/",
+        ])
+        for x,y in zip(old,new):
+            self.assertEqual({k:v for k,v in x.items() if k!="URIs"},
+                             {k:v for k,v in y.items() if k!="URIs"})
+        self.assertTrue(proof["mirrorIndirection"])
+        self.assertEqual(proof["validatedMirrorCount"],3)
+        direct=original.replace("mirror+file:/etc/apt/apt-mirrors.txt","http://azure.archive.ubuntu.com/ubuntu/")
+        direct_result,direct_proof=prepare_sources(direct)
+        self.assertEqual(selected,direct_result)
+        self.assertFalse(direct_proof["mirrorIndirection"])
+
+    def test_refuses_untrusted_mirrors_signatures_switches_and_outside_suites(self):
+        from host_apt_sources import prepare_sources
+        old=self.original()
+        invalid_sources=[
+            old.replace("/etc/apt/apt-mirrors.txt","/tmp/other-mirrors.txt"),
+            old.replace("mirror+file:/etc/apt/apt-mirrors.txt","https://example.invalid/ubuntu/"),
+            old.replace("Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg","Trusted: yes"),
+            old.replace("Components: main","Check-Valid-Until: no\nComponents: main"),
+            old.replace("resolute-updates","resolute-proposed"),
+            old.replace("Architectures: amd64 i386","Architectures: arm64"),
+            old.replace("Signed-By: /usr/share/keyrings/ubuntu-archive-keyring.gpg",
+                        "Signed-By: /tmp/unverified.gpg"),
+        ]
+        for case in invalid_sources:
+            with self.subTest(case=case),self.assertRaises(ValueError):
+                prepare_sources(case,self.mirrors())
+        for mirrors in (None, "", self.mirrors()+"https://example.invalid/ubuntu\n",
+                        self.mirrors()+"https://archive.ubuntu.com/ubuntu/?other=1\n",
+                        self.mirrors()+"https://archive.ubuntu.com/ubuntu/ trusted=yes\n"):
+            with self.subTest(mirrors=mirrors), self.assertRaises(ValueError):
+                prepare_sources(old,mirrors)
+
+    def test_partial_apt_failure_originals_sealable_without_build_claim(self):
+        from seal_evidence import append_host_apt_reports, projection, inventory
+        with TemporaryDirectory() as tmp:
+            p=Path(tmp)
+            partial=p/"host";partial.mkdir()
+            (partial/"ubuntu.sources").write_text(self.original(),encoding="utf8")
+            (partial/"apt-mirrors.txt").write_text(self.mirrors(),encoding="utf8")
+            (partial/"status.json").write_text(json.dumps({
+                "source":"a"*40,"run":"1","attempt":"1","job":"verify",
+                "step":"source_validation","exit":1}),encoding="utf8")
+            absent=p/"build"
+            append_host_apt_reports(absent,partial)
+            rows=inventory(absent);self.assertEqual(len(rows),3)
+            for r in rows:
+                self.assertEqual(r["sha256"],hashlib.sha256((partial/Path(r["path"]).name).read_bytes()).hexdigest())
+            projected=projection(absent)
+            self.assertFalse(projected["buildEvidencePresent"])
+            self.assertEqual(projected["hostMaintenance"]["exit"],1)
+            self.assertIn("no actual build-stage",projected["scope"])
+            self.assertEqual(projected["images"],[])
+            append_host_apt_reports(absent,partial)  # unchanged originals can be reused
+            (partial/"ubuntu.sources").write_text("different",encoding="utf8")
+            with self.assertRaises(ValueError):append_host_apt_reports(absent,partial)

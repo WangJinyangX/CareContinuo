@@ -427,11 +427,24 @@ def build(directory, compose, project):
         # Separate actual host glibc tree and frozen musl container build tree.
         temp=Path(os.environ["RUNNER_TEMP"])
         host_apt=temp/"care-host-apt-repair";apt_dir=directory/"host-apt";apt_dir.mkdir()
-        apt_names=("ubuntu.sources","before.tsv","update.log","policy.txt","simulation.txt","install.log","after.tsv")
+        from host_apt_sources import EVIDENCE_FILES
+        status=json.loads((host_apt/"status.json").read_bytes())
+        proof=json.loads((host_apt/"source-provenance.json").read_bytes())
+        if (status.get("exit")!=0 or status.get("step")!="complete" or
+            status.get("source")!=os.environ["GITHUB_SHA"] or status.get("run")!=os.environ["GITHUB_RUN_ID"] or
+            status.get("attempt")!=os.environ["GITHUB_RUN_ATTEMPT"] or status.get("job")!=os.environ["GITHUB_JOB"]):
+            raise ValueError("Actual hosted Ubuntu maintenance did not complete for this run")
+        apt_names=tuple(name for name in EVIDENCE_FILES
+                        if name!="apt-mirrors.txt" or proof.get("mirrorListSHA256") is not None)
         for name in apt_names:
             source=host_apt/name
-            if not source.is_file() or not source.stat().st_size:raise ValueError("Missing signed APT host remediation evidence")
+            if source.is_symlink() or not source.is_file() or not source.stat().st_size:raise ValueError("Missing signed APT host remediation evidence")
             (apt_dir/name).write_bytes(source.read_bytes())
+        if (digest(apt_dir/"ubuntu.sources")!=proof["originalSourceSHA256"] or
+            digest(apt_dir/"selected.sources")!=proof["selectedSourceSHA256"] or
+            (apt_dir/"archive-keyring.sha256").read_text("ascii").strip()!=proof["archiveKeyringSHA256"] or
+            (proof.get("mirrorListSHA256") is not None and digest(apt_dir/"apt-mirrors.txt")!=proof["mirrorListSHA256"])):
+            raise ValueError("Original official source or keyring identity differs")
         evidence["hostAptInputs"]={name:digest(apt_dir/name) for name in apt_names}
         node_tool=temp/"care-node-tool";active=(node_tool/"tool/bin/node").resolve()
         if Path(output("which","node")).resolve()!=active:
