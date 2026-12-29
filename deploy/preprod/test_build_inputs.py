@@ -61,6 +61,24 @@ class LockedPhysicalNpmTests(unittest.TestCase):
             with self.subTest(args=args),TemporaryDirectory() as tmp:
                 with self.assertRaises(ValueError):materializer.artifact_inventory("node_modules/@types/estree",self.locked(),self.archive(tmp,**args))
 
+    def test_normalized_archive_alias_only_for_identical_regular_bytes_and_mode(self):
+        def fixture(directory,other,mode):
+            path=Path(directory)/"alias.tgz"
+            with tarfile.open(path,"w:gz") as out:
+                data={"name":"@types/estree","version":"1.0.9","license":"MIT","bin":{"example":"cli.js"}}
+                for name,content,flags in (("package/package.json",json.dumps(data).encode(),0o644),("package/./cli.js",b"same",0o644),("package/cli.js",other,mode)):
+                    m=tarfile.TarInfo(name);m.size=len(content);m.mode=flags;out.addfile(m,io.BytesIO(content))
+            return path
+        with TemporaryDirectory() as tmp:
+            tree=Path(tmp)/"tree";tree.mkdir()
+            row=materializer.artifact_inventory("node_modules/@types/estree",self.locked(),fixture(tmp,b"same",0o644),tree)
+            self.assertEqual(len(row["files"]),2);self.assertEqual(len(row["normalizedMemberAliases"]),1)
+            alias=row["normalizedMemberAliases"][0];self.assertEqual(alias["members"],["package/./cli.js","package/cli.js"])
+            self.assertEqual(alias["sha256"],materializer.sha256(tree/"package/cli.js"))
+        for other,mode in ((b"different",0o644),(b"same",0o755)):
+            with TemporaryDirectory() as tmp,self.assertRaises(ValueError):
+                materializer.artifact_inventory("node_modules/@types/estree",self.locked(),fixture(tmp,other,mode))
+
     def test_physical_graph_does_not_admit_extra_packages(self):
         with TemporaryDirectory() as tmp:
             root=Path(tmp);package=root/"node_modules"/"@types"/"estree";package.mkdir(parents=True)

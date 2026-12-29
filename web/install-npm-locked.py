@@ -144,19 +144,37 @@ def artifact_inventory(path,row,tarball,unpack=None):
             if size>256*1024*1024:raise ValueError("Package expanded size exceeds bound")
         meta=json.load(archive.extractfile(archive_root+"/package.json"))
         validate_metadata(meta,row,path,archive,archive_root)
-        if unpack is not None:archive.extractall(unpack,filter="data")
-        files=[];notices=[]
+        # npm hookable 5.5.3's exact published tar contains `package/./dist/index.cjs`
+        # and `package/dist/index.cjs` (same 8478 bytes, mode 0644, SHA256).
+        # These are one filesystem path, not two installed files. Allow an
+        # explicit normalized regular-file alias only when all exact member
+        # content/size/mode agree; record every original member. Reject writes
+        # to the same normalized path with any conflict before extraction.
+        selected={};aliases={};files=[];notices=[]
         for m in members:
+            canonical=PurePosixPath(m.name).as_posix()
+            if m.isfile():
+                with archive.extractfile(m) as stream:expected=hashlib.file_digest(stream,"sha256").hexdigest()
+                identity=("file",m.size,m.mode,expected)
+            else:identity=("directory",m.mode)
+            if canonical in selected:
+                prior,prior_identity=selected[canonical]
+                if not m.isfile() or identity!=prior_identity:raise ValueError("Conflicting normalized published archive path")
+                receipt=aliases.setdefault(canonical,{"path":"/".join(PurePosixPath(canonical).parts[1:]),"members":[prior.name],"bytes":m.size,"mode":m.mode,"sha256":expected})
+                receipt["members"].append(m.name)
+                continue
+            selected[canonical]=(m,identity)
+        if unpack is not None:archive.extractall(unpack,members=[m for m,_ in selected.values()],filter="data")
+        for canonical,(m,identity) in selected.items():
             if not m.isfile():continue
-            with archive.extractfile(m) as stream:expected=hashlib.file_digest(stream,"sha256").hexdigest()
-            relative="/".join(PurePosixPath(m.name).parts[1:])
-            file={"path":relative,"bytes":m.size,"sha256":expected}
+            relative="/".join(PurePosixPath(canonical).parts[1:])
+            file={"path":relative,"bytes":m.size,"sha256":identity[3]}
             files.append(file)
             if any(k in PurePosixPath(relative).name.lower() for k in ("license","licence","notice","copying")):notices.append(file)
         return {"path":path,"archiveRoot":archive_root,"name":meta["name"],"version":meta["version"],
                 "dependencyMetadata":{k:meta[k] for k in ("dependencies","optionalDependencies","peerDependencies","peerDependenciesMeta","os","cpu","libc","engines") if k in meta},
                 "bin":normalize_bin(meta,module_name(path)),"license":meta.get("license"),"notices":notices,
-                "files":sorted(files,key=lambda x:x["path"])}
+                "files":sorted(files,key=lambda x:x["path"]),"normalizedMemberAliases":sorted(aliases.values(),key=lambda x:x["path"])}
 
 def root_exact(package,lock):
     root=lock["packages"][""]

@@ -37,7 +37,7 @@ def run(*args):
 
 def allowed(name):
     return (name in TOP or name in {"legacy-api/api.cdx.json","legacy-api/api-libraries.json","legacy-api/api-library-proof.json"}
-            or (name.startswith("syft-tool/") and name.split("/",1)[1] in {"official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json","patched-go-mod.json","LICENSE","module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt","module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt"}) or SAFE_BASE.fullmatch(name) is not None or SAFE_STAGE.fullmatch(name) is not None)
+            or (name.startswith("host-apt/") and name.split("/",1)[1] in {"ubuntu.sources","before.tsv","update.log","policy.txt","simulation.txt","install.log","after.tsv"}) or (name.startswith("syft-tool/") and name.split("/",1)[1] in {"official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json","patched-go-mod.json","LICENSE","module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt","module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt"}) or SAFE_BASE.fullmatch(name) is not None or SAFE_STAGE.fullmatch(name) is not None)
 
 def inventory(source):
     if source.is_symlink() or not source.is_dir():raise ValueError("Missing original evidence directory")

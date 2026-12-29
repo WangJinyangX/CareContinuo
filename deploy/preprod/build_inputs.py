@@ -426,6 +426,13 @@ def build(directory, compose, project):
     if os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY")=="WangJinyangX/CareContinuo":
         # Separate actual host glibc tree and frozen musl container build tree.
         temp=Path(os.environ["RUNNER_TEMP"])
+        host_apt=temp/"care-host-apt-repair";apt_dir=directory/"host-apt";apt_dir.mkdir()
+        apt_names=("ubuntu.sources","before.tsv","update.log","policy.txt","simulation.txt","install.log","after.tsv")
+        for name in apt_names:
+            source=host_apt/name
+            if not source.is_file() or not source.stat().st_size:raise ValueError("Missing signed APT host remediation evidence")
+            (apt_dir/name).write_bytes(source.read_bytes())
+        evidence["hostAptInputs"]={name:digest(apt_dir/name) for name in apt_names}
         node_tool=temp/"care-node-tool";active=(node_tool/"tool/bin/node").resolve()
         if Path(output("which","node")).resolve()!=active:
             raise ValueError("Hosted test Node is not the selected official executable")
@@ -679,6 +686,17 @@ def checked_npm(tree_path,platform_path,lock_path,expected_libc,reports,scope):
         filemap={f["path"]:f for f in row["files"]};total_files+=len(filemap)
         if len(filemap)!=len(row["files"]) or "package.json" not in filemap or any(not re.fullmatch(r"[a-f0-9]{64}",f["sha256"]) or f["bytes"]<0 for f in filemap.values()):
             raise ValueError("Actual file inventory missing or invalid")
+        alias_paths=set()
+        for alias in row.get("normalizedMemberAliases",[]):
+            key=alias["path"];members=alias["members"]
+            if (key in alias_paths or key not in filemap or len(members)<2 or len(set(members))!=len(members) or
+                alias.get("sha256")!=filemap[key]["sha256"] or alias.get("bytes")!=filemap[key]["bytes"] or not isinstance(alias.get("mode"),int)):
+                raise ValueError("Invalid canonical package member alias receipt")
+            for member in members:
+                parts=PurePosixPath(member).parts
+                if member.startswith("/") or ".." in parts or "\\" in member or "/".join(parts)!=row["archiveRoot"]+"/"+key:
+                    raise ValueError("Published member alias does not resolve to one canonical path")
+            alias_paths.add(key)
         context=path.rsplit("/node_modules/",1)[0]+"/node_modules" if "/node_modules/" in path else "node_modules"
         for command,entry in expected_bin.items():
             link=context+"/.bin/"+command;priority=context=="node_modules" and name in direct
@@ -864,7 +882,11 @@ def resolved_dependencies(directory, reports, preprod):
             raise ValueError("Actual selected host Node release/core-source evidence differs")
         host=node_receipt["actual"];distro=host["distribution"]
         actual_libraries={(p["source"],p["sourceVersion"]) for row in host["dynamicLibraries"] for p in row.get("installedPackages",[])}
-        if distro["id"]!="ubuntu" or not actual_libraries:raise ValueError("Missing actual Node host mapped library source identities")
+        if distro!={"id":"ubuntu","version":"26.04"} or not actual_libraries:raise ValueError("Missing exact intended Node host mapped library source identities")
+        apt=json.loads((directory/"build-inputs.json").read_bytes())["hostAptInputs"]
+        if {name:digest(directory/"host-apt"/name) for name in apt}!=apt:raise ValueError("Actual signed host remediation report changed")
+        sources={(row[2],row[3]) for line in (directory/"host-apt/after.tsv").read_text(encoding="utf8").splitlines() if (row:=line.split("\t")) and len(row)==4}
+        if len(sources)!=1 or not sources<=actual_libraries or next(iter(sources))[0]!="glibc":raise ValueError("Signed APT updated package source does not match the actually mapped runtime")
         queries["node-host-os"]=dependency_queries("Ubuntu:"+distro["version"]+":LTS",actual_libraries)
         # Official Node core advisory evidence covers the exact publisher
         # release. Separately measure embedded JS packages with known npm
