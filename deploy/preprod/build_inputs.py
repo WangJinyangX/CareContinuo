@@ -871,7 +871,9 @@ def resolved_dependencies(directory, reports, preprod):
         # coordinate names declared by the actual executable at runtime.
         runtime=host["runtime"]["versions"]
         names={"acorn":"acorn","acorn_import_attributes":"acorn-import-attributes","amaro":"amaro","cjs_module_lexer":"cjs-module-lexer","undici":"undici"}
-        if not {"acorn","undici","cjs_module_lexer"}<=set(runtime):raise ValueError("Expected actual Node embedded JavaScript versions missing")
+        # Node v24.24.0 reports native merve rather than the old JS cjs-module-lexer key.
+        # Query other recognized JS components only when actual process.versions reports them.
+        if not {"acorn","undici"}<=set(runtime):raise ValueError("Expected actual Node embedded JavaScript versions missing")
         queries["node-embedded-npm"]=dependency_queries("npm",[(package,runtime[key]) for key,package in names.items() if key in runtime])
         ci_npm=checked_npm(directory/"web-ci-resolved-inputs.json",directory/"web-ci-npm-platform.json",
                            lock,"glibc",reports,"npm-ci")
