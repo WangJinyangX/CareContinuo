@@ -181,6 +181,19 @@ class StageEvidenceTests(unittest.TestCase):
             def freeze():
                 sums={name:hashlib.sha256((raw/name).read_bytes()).hexdigest() for name in SYFT_RAW_FILES};(d/"build-inputs.json").write_text(json.dumps({"tools":{"syft":{"resolvedInputs":sums,"binarySha256":binary}}}),encoding="utf8")
             freeze();self.assertEqual(set(syft_tool_coordinates(d,reports)),{("github.com/anchore/syft","1.58.0"),("golang.org/x/net","0.64.0"),("stdlib","1.27.5")})
+            # The actual module resolver traversed an old unselected .mod
+            # descriptor. It belongs to raw advisory coverage even though
+            # neither its ZIP, tests nor compiled binary uses it.
+            previous=material+"f"*64+"  ./example.org/old-metadata/@v/v0.9.0.mod\n"
+            for name in ("actual-module-materials.txt","actual-module-materials-after-audit.txt","audit-module-materials.txt"):
+                put(name,previous)
+            freeze();self.assertIn(("example.org/old-metadata","0.9.0"),syft_tool_coordinates(d,reports))
+            role=json.loads((reports/"syft-tool-coverage.json").read_bytes())
+            self.assertIn(["example.org/old-metadata","0.9.0"],role["actualMetadataOnly"])
+            self.assertNotIn(["example.org/old-metadata","0.9.0"],role["compiled"])
+            self.assertNotIn(["example.org/old-metadata","0.9.0"],role["selected"])
+            for name in ("actual-module-materials.txt","actual-module-materials-after-audit.txt","audit-module-materials.txt"):
+                put(name,material)
             put("actual-module-materials-after-audit.txt",material.replace("a"*64,"b"*64,1));freeze()
             with self.assertRaises(ValueError):syft_tool_coordinates(d,reports)
             put("actual-module-materials-after-audit.txt",material)
@@ -787,19 +800,28 @@ class ActualMavenLauncherTests(unittest.TestCase):
         text=("[DEBUG] Arbitrary environment value not a realm\n"
               "[DEBUG] Populating class realm plugin>org.apache.maven.plugins:maven-dependency-plugin:3.11.0\n"
               "[DEBUG]   Included: commons-io:commons-io:jar:2.22.0\n"
+              "[DEBUG]   Included: commons-beanutils:commons-beanutils:jar:1.11.0\n"
+              "[DEBUG]   Included: org.apache.commons:commons-lang3:jar:3.21.0\n"
+              "[DEBUG]   Included: org.apache.maven.shared:maven-shared-utils:jar:3.5.0\n"
+              "[DEBUG]   Included: org.codehaus.plexus:plexus-utils:jar:4.0.3\n"
+              "[DEBUG]   Included: org.codehaus.plexus:plexus-archiver:jar:4.16.1\n"
+              "[DEBUG]   Included: org.codehaus.plexus:plexus-io:jar:3.8.3\n"
               "[DEBUG]   Included: org.example:client:jar:tests:1.0\n"
               "[DEBUG] Populating class realm project>unrelated:private:1.0\n"
               "[DEBUG]   Included: org.example:not-plugin:jar:2.0\n")
         realms=classrealm_projection(text.splitlines(),"resolve")
         self.assertEqual(len(realms),1)
         expected={"org/apache/maven/plugins/maven-dependency-plugin/3.11.0/maven-dependency-plugin-3.11.0.jar",
-                  "commons-io/commons-io/2.22.0/commons-io-2.22.0.jar","org/example/client/1.0/client-1.0-tests.jar"}
+                  "commons-io/commons-io/2.22.0/commons-io-2.22.0.jar","org/example/client/1.0/client-1.0-tests.jar",
+                  "commons-beanutils/commons-beanutils/1.11.0/commons-beanutils-1.11.0.jar","org/apache/commons/commons-lang3/3.21.0/commons-lang3-3.21.0.jar",
+                  "org/apache/maven/shared/maven-shared-utils/3.5.0/maven-shared-utils-3.5.0.jar","org/codehaus/plexus/plexus-utils/4.0.3/plexus-utils-4.0.3.jar",
+                  "org/codehaus/plexus/plexus-archiver/4.16.1/plexus-archiver-4.16.1.jar","org/codehaus/plexus/plexus-io/3.8.3/plexus-io-3.8.3.jar"}
         self.assertEqual(set(maven_jars_for_realms(realms)),expected)
         material={k:hashlib.sha256(k.encode()).hexdigest() for k in expected}
         records=[h+"  /root/.m2/repository/"+p for p,h in material.items()]
         receipt={"repository":"/root/.m2/repository","pomSHA256":sha(MAVEN_POM),"actualDebugIdentity":{"bytes":len(text),"sha256":hashlib.sha256(text.encode()).hexdigest()},
                  "actualPluginRealms":realms,"actualPluginRealmJars":material}
-        self.assertEqual(verify_realm_receipt(receipt,"resolve",records)["physicalRealmJars"],3)
+        self.assertEqual(verify_realm_receipt(receipt,"resolve",records)["physicalRealmJars"],9)
         for failure in (dict(receipt,pomSHA256="0"*64),dict(receipt,actualPluginRealmJars={}),dict(receipt,actualPluginRealms={}),dict(receipt,actualDebugIdentity={})):
             with self.assertRaises(ValueError):verify_realm_receipt(failure,"resolve",records)
         with self.assertRaises(ValueError):verify_realm_receipt(receipt,"resolve",records[:-1])
@@ -807,6 +829,17 @@ class ActualMavenLauncherTests(unittest.TestCase):
         with self.assertRaises(ValueError):classrealm_projection(text.splitlines(),"verify")
         with self.assertRaises(ValueError):classrealm_projection(text.replace("commons-io:commons-io:jar:2.22.0","malformed").splitlines(),"resolve")
         with self.assertRaises(ValueError):maven_jars_for_realms({next(iter(realms)):["org..example:bad:jar:1"]})
+        for change in (("maven-dependency-plugin:3.11.0","maven-dependency-plugin:3.10.0"),("commons-io:commons-io:jar:2.22.0","commons-io:commons-io:jar:2.11.0")):
+            with self.subTest(obsolete=change[1]):
+                with self.assertRaises(ValueError):classrealm_projection(text.replace(*change).splitlines(),"resolve")
+        # Explicitly reconstruct a previously acceptable receipt with the old
+        # plugin or old dependency physically present and all hashes matching.
+        owner=next(iter(realms));obsolete_owner=owner.replace("3.11.0","3.10.0")
+        for obsolete in ({obsolete_owner:realms[owner]}, {owner:sorted(x.replace("commons-io:commons-io:jar:2.22.0","commons-io:commons-io:jar:2.11.0") for x in realms[owner])}):
+            old_physical={k:hashlib.sha256(k.encode()).hexdigest() for k in maven_jars_for_realms(obsolete)}
+            old_records=[h+"  /root/.m2/repository/"+p for p,h in old_physical.items()]
+            with self.assertRaises(ValueError):verify_realm_receipt(dict(receipt,actualPluginRealms=obsolete,actualPluginRealmJars=old_physical),"resolve",old_records)
+
 
     def test_partial_maven_tool_evidence_cannot_claim_build_pass(self):
         from seal_evidence import append_maven_ci_report, projection, inventory

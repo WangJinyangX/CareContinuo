@@ -1022,10 +1022,21 @@ def syft_tool_coordinates(directory,reports):
         # Never hide an earlier downloaded old/nonselected component. It stays
         # in the raw build cache and must be measured independently as well.
         if not linked<=physical:raise ValueError("Actual linked Syft package material was not identified")
-    combined=selected|physical|origins|{("stdlib","1.27.5")}
+    actual_material_coordinates={key[:2] for key in actual_before}
+    audit_material_coordinates={key[:2] for key in audit_material}
+    actual_metadata={key[:2] for key in actual_before if key[2] in ("mod","info")}
+    audit_metadata={key[:2] for key in audit_material if key[2] in ("mod","info")}
+    audit_zips={key[:2] for key in audit_material if key[2]=="zip"}
+    # The actual module resolver may traverse old, nonselected descriptors.
+    # Even a physically present .mod/.info without a ZIP is in the original
+    # advisory query. It is a distinct role, not proof of compiled code or
+    # a reason to suppress any finding.
+    combined=selected|actual_material_coordinates|audit_material_coordinates|origins|{("stdlib","1.27.5")}
     if (raw/"binary.sha256").read_text(encoding="utf8").strip().split()[0]!=record["binarySha256"]:raise ValueError("Syft exact binary evidence changed")
     summary={"source":sorted(origins),"binarySha256":record["binarySha256"],"selected":sorted(selected),"compiled":sorted(compiled),"tests":sorted(tests),"linked":sorted(linked),
-             "actualDownloadBeforeAudit":sorted(physical),"additionalVerifiedDownloadForAudit":sorted(downloads-physical),
+             "actualDownloadBeforeAudit":sorted(physical),"additionalVerifiedDownloadForAudit":sorted(audit_zips-physical),
+             "actualMetadataCoordinates":sorted(actual_metadata),"actualMetadataOnly":sorted(actual_material_coordinates-physical),
+             "isolatedAuditMetadataCoordinates":sorted(audit_metadata),"isolatedAuditMetadataOnly":sorted(audit_material_coordinates-audit_zips),
              "actualModuleFiles":len(actual_before),"isolatedAuditModuleFiles":len(audit_material),
              "actualCacheUnchangedByIndependentAudit":True,
              "allAdvisoryCoordinates":sorted(combined),"rawSha256":record["resolvedInputs"]}

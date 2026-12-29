@@ -35,9 +35,22 @@ COMMANDS = {
 MAVEN_POM=Path("pom.xml")
 PLUGIN_REALM=re.compile(r"plugin>([A-Za-z0-9_.+-]+):([A-Za-z0-9_.+-]+):([A-Za-z0-9_.+-]+)")
 INCLUDED=re.compile(r"[A-Za-z0-9_.+-]+(?::[A-Za-z0-9_.+-]+){3,4}")
-REQUIRED_REALMS={"resolve":{"maven-dependency-plugin"},
-                 "package":{"maven-resources-plugin","maven-compiler-plugin","maven-jar-plugin","spring-boot-maven-plugin"},
-                 "verify":{"maven-resources-plugin","maven-compiler-plugin","maven-jar-plugin","spring-boot-maven-plugin","maven-surefire-plugin"}}
+# Exact effective owner and independently reviewed repair contracts for the
+# project's original Maven lifecycle goals. Extra real realms/dependencies
+# remain measured and audited; a selected repaired version is never inferred
+# merely from a declared POM or similarly named plugin.
+REVIEWED_REALMS={
+    "org.apache.maven.plugins:maven-compiler-plugin:3.16.0":{"org.apache.maven.shared:maven-shared-utils":"3.5.0","commons-io:commons-io":"2.22.0"},
+    "org.apache.maven.plugins:maven-resources-plugin:3.5.0":{"org.apache.maven.shared:maven-filtering":"3.5.1","org.codehaus.plexus:plexus-utils":"3.6.1"},
+    "org.apache.maven.plugins:maven-jar-plugin:3.5.1":{"org.apache.maven:maven-archiver":"3.7.0","org.codehaus.plexus:plexus-archiver":"4.16.1"},
+    "org.springframework.boot:spring-boot-maven-plugin:4.1.3":{"org.apache.maven.plugins:maven-shade-plugin":"3.6.2","org.apache.commons:commons-compress":"1.28.0","org.apache.commons:commons-lang3":"3.21.0","org.codehaus.plexus:plexus-utils":"3.6.4"},
+    "org.apache.maven.plugins:maven-surefire-plugin:3.5.6":{},
+    "org.apache.maven.plugins:maven-dependency-plugin:3.11.0":{"commons-beanutils:commons-beanutils":"1.11.0","commons-io:commons-io":"2.22.0","org.apache.commons:commons-lang3":"3.21.0","org.apache.maven.shared:maven-shared-utils":"3.5.0","org.codehaus.plexus:plexus-utils":"4.0.3","org.codehaus.plexus:plexus-archiver":"4.16.1","org.codehaus.plexus:plexus-io":"3.8.3"},
+}
+REQUIRED_REALMS={"resolve":{"org.apache.maven.plugins:maven-dependency-plugin:3.11.0"},
+                 "package":{"org.apache.maven.plugins:maven-resources-plugin:3.5.0","org.apache.maven.plugins:maven-compiler-plugin:3.16.0","org.apache.maven.plugins:maven-jar-plugin:3.5.1","org.springframework.boot:spring-boot-maven-plugin:4.1.3"},
+                 "verify":{"org.apache.maven.plugins:maven-resources-plugin:3.5.0","org.apache.maven.plugins:maven-compiler-plugin:3.16.0","org.apache.maven.plugins:maven-jar-plugin:3.5.1","org.springframework.boot:spring-boot-maven-plugin:4.1.3","org.apache.maven.plugins:maven-surefire-plugin:3.5.6"}}
+
 
 
 
@@ -213,6 +226,26 @@ def checked_version(raw, home, spec):
     return homes[0]
 
 
+def verify_realm_contract(realms,mode):
+    if mode not in REQUIRED_REALMS or not isinstance(realms,dict):raise ValueError("Unknown actual Maven mode or classrealm mapping")
+    expected_owner={key.rsplit(":",1)[0]:key for key in REVIEWED_REALMS}
+    measured={}
+    for realm,items in realms.items():
+        parsed=PLUGIN_REALM.fullmatch(realm)
+        if not parsed or not isinstance(items,list) or not items:raise ValueError("Malformed or empty actual Maven plugin realm")
+        group,artifact,version=parsed.groups();coordinate=group+":"+artifact+":"+version;kind=group+":"+artifact
+        if kind in expected_owner and coordinate!=expected_owner[kind]:raise ValueError("Actual Maven plugin realm selected another owner version")
+        if coordinate in REVIEWED_REALMS:
+            actual={}
+            for value in items:
+                if not INCLUDED.fullmatch(value):raise ValueError("Malformed actual Maven included dependency")
+                parts=value.split(":");actual.setdefault(parts[0]+":"+parts[1],set()).add(parts[-1])
+            if any(actual.get(name)!= {version} for name,version in REVIEWED_REALMS[coordinate].items()):
+                raise ValueError("Actual Maven lifecycle did not select the exact repaired plugin dependency")
+        measured[coordinate]=True
+    if not REQUIRED_REALMS[mode]<=measured.keys():raise ValueError("Missing exact required actual Maven plugin owners")
+
+
 def classrealm_projection(lines,mode):
     # Exact actual Maven DEBUG records only. Never emit other debug settings,
     # user/environment data, raw credentials or private Maven configuration.
@@ -230,9 +263,9 @@ def classrealm_projection(lines,mode):
             value=line.removeprefix("[DEBUG]   Included: ")
             if not INCLUDED.fullmatch(value):raise ValueError("Unexpected actual plugin-realm artifact record")
             realms[current].add(value)
-    if not REQUIRED_REALMS[mode]<={PLUGIN_REALM.fullmatch(realm).group(2) for realm in realms} or any(not items for items in realms.values()):
-        raise ValueError("Missing required actual Maven plugin realms or included artifacts")
-    return {realm:sorted(items) for realm,items in sorted(realms.items())}
+    projection={realm:sorted(items) for realm,items in sorted(realms.items())}
+    verify_realm_contract(projection,mode)
+    return projection
 
 
 def maven_jars_for_realms(realms):
@@ -259,8 +292,8 @@ def verify_realm_receipt(record,mode,artifact_lines):
     if record.get("pomSHA256")!=sha(MAVEN_POM):raise ValueError("Actual Maven realm belongs to another project POM")
     realms=record.get("actualPluginRealms",{});physical=record.get("actualPluginRealmJars",{})
     raw=record.get("actualDebugIdentity",{})
+    verify_realm_contract(realms,mode)
     if (not re.fullmatch(r"[0-9a-f]{64}",str(raw.get("sha256"))) or not isinstance(raw.get("bytes"),int) or raw["bytes"]<=0 or
-            not REQUIRED_REALMS[mode]<={PLUGIN_REALM.fullmatch(r).group(2) for r in realms if PLUGIN_REALM.fullmatch(r)} or
             set(maven_jars_for_realms(realms))!=set(physical)):
         raise ValueError("Incomplete actual Maven lifecycle/realm identity")
     inventory={}
