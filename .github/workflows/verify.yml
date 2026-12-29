@@ -75,7 +75,7 @@ jobs:
           done >> "$RUNNER_TEMP/release-labels.yaml"
           echo "COMPOSE_FILE=$COMPOSE_FILE:$RUNNER_TEMP/release-labels.yaml" >> "$GITHUB_ENV"
       - name: Validate stage evidence helpers
-        run: python3 -B -m unittest discover -s deploy/preprod -p 'test_build_inputs.py'
+        run: python3 -B -m unittest discover -s deploy/preprod -p 'test_*.py'
       - name: Build and bind the complete stage graph
         run: python3 deploy/preprod/build_inputs.py build "$RUNNER_TEMP/care-stage-verify" --project "$COMPOSE_PROJECT_NAME"
       - run: docker compose up --no-build --pull never --wait --wait-timeout 120

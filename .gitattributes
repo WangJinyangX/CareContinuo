@@ -6,3 +6,6 @@
 *.yaml text eol=lf
 deploy/preprod/*.sh text eol=lf
 deploy/preprod/evidence-recipient-*.pem text eol=lf
+
+deploy/docker/trivy/build-scanner.sh text eol=lf
+deploy/docker/trivy/verify-module.go text eol=lf

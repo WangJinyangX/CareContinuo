@@ -136,10 +136,13 @@ class StageEvidenceTests(unittest.TestCase):
     def test_same_bake_optional_maintenance_syft_tool(self):
         root=Path.cwd();config={"target":{service:{"context":str((root/recipe).parent),"dockerfile":Path(recipe).name,"tags":["carecontinuo-test-"+service]} for service,recipe in RECIPES.items()}}
         plan,rows=capture_plan(config,root,"carecontinuo-test",include_tools=True)
-        self.assertEqual(len(plan["target"]),10)
+        self.assertEqual(len(plan["target"]),12)
         self.assertEqual(rows["syft"]["finalTags"],["carecontinuo-test-syft:local"])
         self.assertEqual(set(rows["syft"]["stages"]),{"build"})
-        self.assertEqual(set(rows),set(RECIPES)|{"syft"})
+        self.assertEqual(rows["trivy"]["finalTags"],["carecontinuo-test-trivy:local"])
+        self.assertEqual(set(rows["trivy"]["stages"]),{"scanner-tools"})
+        self.assertRegex(plan["target"]["trivy"]["args"]["SOURCE_REVISION"],r"^[0-9a-f]{40}$")
+        self.assertEqual(set(rows),set(RECIPES)|{"syft","trivy"})
 
     def test_official_advisory_pages_not_silently_omitted(self):
         class Answer(io.BytesIO):

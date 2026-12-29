@@ -35,6 +35,8 @@ from maven_tool import (SPEC as MAVEN_SPEC, archive_identity as maven_archive_id
                         coordinate_set as maven_tool_coordinates, verify_realm_receipt as verify_maven_realms,
                         actual_surefire_summary, SUREFIRE_DIRECTORY)
 
+from trivy_tool import PROVENANCE as TRIVY_RAW_FILES, validate_raw as validate_trivy_raw, module_coordinates as trivy_module_coordinates, module_roles_bytes as trivy_module_roles
+
 RECIPES = {"api": "deploy/docker/api.Dockerfile", "agent": "agent/Dockerfile",
            "postgres": "deploy/docker/postgres/Dockerfile", "web": "web/Dockerfile"}
 # Upstream Syft 1.58.0 official module ZIP c3381446761f7b150bc2ed969f6d6cecd996b3eb82a6be77e6f3b37ac2a94c05.
@@ -142,8 +144,10 @@ def capture_plan(compose_bake, root, project, include_tools=False):
     rows = {}
     recipes=dict(RECIPES)
     if include_tools:
-        recipes["syft"]="deploy/docker/syft/Dockerfile"
-        plan["target"]["syft"]={"context":str((root/recipes["syft"]).parent),"dockerfile":"Dockerfile","tags":[f"{project}-syft:local"]}
+        for tool in ("syft","trivy"):
+            recipes[tool]=f"deploy/docker/{tool}/Dockerfile"
+            plan["target"][tool]={"context":str((root/recipes[tool]).parent),"dockerfile":"Dockerfile","tags":[f"{project}-{tool}:local"]}
+        plan["target"]["trivy"]["args"]={"SOURCE_REVISION":output("git","-C",str(root),"rev-parse","HEAD")}
     for service, relative in recipes.items():
         target = plan["target"][service]
         if target.get("secrets") or any(re.search("token|pass|secret|key", k, re.I) for k in target.get("args", {})):
@@ -505,7 +509,7 @@ def build(directory, compose, project):
     dump(directory/"targets.json", plan)
     evidence = {"revision": revision, "tree": output("git","rev-parse","HEAD^{tree}"), "builtAt": now(),
                 "docker": output("docker","version","--format","{{.Server.Version}}"),
-                "buildx": output("docker","buildx","version"), "services": {k:v for k,v in rows.items() if k in RECIPES}, "tools": {"syft":rows["syft"]}, "bases": {}}
+                "buildx": output("docker","buildx","version"), "services": {k:v for k,v in rows.items() if k in RECIPES}, "tools": {name:rows[name] for name in ("syft","trivy")}, "bases": {}}
     if os.environ.get("GITHUB_ACTIONS")=="true":
         wrapper_root=(Path(os.environ["RUNNER_TEMP"])/"care-maven-tool/wrapper-home").resolve()
         active_wrapper_home=os.environ.get("MAVEN_USER_HOME")
@@ -607,6 +611,25 @@ def build(directory, compose, project):
             if (raw/"binary.sha256").read_text(encoding="utf8").strip().split()[0]!=row["binarySha256"]:
                 raise ValueError("Raw Syft compiler output differs from actual copied binary")
             row["resolvedInputs"]={name:digest(raw/name) for name in SYFT_RAW_FILES}
+            dump(directory/"build-inputs.json",evidence)
+            continue
+        if service=="trivy":
+            stage=row["stages"]["scanner-tools"]["image"]
+            original_binary=export_inventory(stage["ref"],"/opt/scanner/bin/trivy")
+            row["copiedPayload"]=compare_payload(original_binary,export_inventory(row["final"]["ref"],"/usr/local/bin/trivy"))
+            if list(original_binary)!=["."] or original_binary["."][0]!="file":raise ValueError("Unexpected actual Trivy binary")
+            row["binarySha256"]=original_binary["."][2]
+            row["copiedLicense"]=compare_payload(export_inventory(stage["ref"],"/opt/scanner/provenance/LICENSE"),export_inventory(row["final"]["ref"],"/usr/share/licenses/trivy/LICENSE"))
+            row["sourceHelpers"]={}
+            for name,location in (("build-scanner.sh","/usr/local/bin/build-scanner"),("verify-module.go","/usr/local/bin/verify-module.go")):
+                actual=export_inventory(stage["ref"],location)
+                expected=digest(Path("deploy/docker/trivy")/name)
+                if list(actual)!=["."] or actual["."][0]!="file" or actual["."][2]!=expected:raise ValueError("Actual Trivy source helper differs from current source")
+                row["sourceHelpers"][name]=expected
+            raw=directory/"trivy-tool";raw.mkdir()
+            for name in TRIVY_RAW_FILES:extract_report(stage["ref"],"/opt/scanner/provenance/"+name,raw/name)
+            row["resolvedInputs"]={name:digest(raw/name) for name in TRIVY_RAW_FILES}
+            row["toolSourceProof"]=validate_trivy_raw({name:(raw/name).read_bytes() for name in TRIVY_RAW_FILES},row["binarySha256"],row["binarySha256"])
             dump(directory/"build-inputs.json",evidence)
             continue
         stage_name, src, dst = PAYLOADS[service]
@@ -825,7 +848,7 @@ def scan_image(folder, obj, scanner, cache):
             bind_archive(obj,archive_identity(archive),obj["configDigest"],obj["expectedManifestDigest"])
             result["archiveSha256"]=digest(archive)
             obj["archiveCoverage"]=verify_saved_layers(archive,obj)
-            cmd=["docker","run","--rm","--network","none","-v",cache+":/root/.cache/trivy",
+            cmd=["docker","run","--rm","--network","none","--user","0:0","-e","TRIVY_CACHE_DIR=/root/.cache/trivy","-v",cache+":/root/.cache/trivy",
                  "--mount",f"type=bind,source={Path(temp).resolve()},target=/input,readonly",
                  "--mount",f"type=bind,source={folder.resolve()},target=/reports",scanner["ref"]]
             common=["image","--input","/input/image.tar","--offline-scan","--skip-db-update","--skip-java-db-update"]
@@ -1168,6 +1191,21 @@ def syft_tool_coordinates(directory,reports):
     return sorted(combined)
 
 
+def trivy_tool_coordinates(directory,reports):
+    raw=directory/"trivy-tool"
+    record=json.loads((directory/"build-inputs.json").read_bytes())["tools"]["trivy"]
+    inputs={name:(raw/name).read_bytes() for name in TRIVY_RAW_FILES}
+    if {name:digest(raw/name) for name in TRIVY_RAW_FILES}!=record["resolvedInputs"]:
+        raise ValueError("Same-Bake Trivy source evidence differs")
+    summary=validate_trivy_raw(inputs,record["binarySha256"],record["binarySha256"])
+    if summary!=record["toolSourceProof"]:raise ValueError("Actual Trivy source proof changed")
+    roles=trivy_module_roles(inputs)
+    (reports/"trivy-tool-roles.json").write_bytes(roles)
+    dump(reports/"trivy-tool-coverage.json",summary)
+    pairs,_=trivy_module_coordinates(inputs)
+    return [(name,version.removeprefix("v")) for name,version in pairs]
+
+
 def resolved_dependencies(directory, reports, preprod):
     queries={}
     build_record=json.loads((directory/"build-inputs.json").read_bytes())
@@ -1211,6 +1249,7 @@ def resolved_dependencies(directory, reports, preprod):
     queries["go-build"]=dependency_queries("Go",go_packages(
         (directory/"postgres-resolved-inputs.json").read_text(encoding="utf-8")))
     queries["syft-tool"]=dependency_queries("Go",syft_tool_coordinates(directory,reports))
+    queries["trivy-tool"]=dependency_queries("Go",trivy_tool_coordinates(directory,reports))
     # Only the single-purpose CI runner's dependency repository is in scope;
     # never enumerate a user's global Maven cache in a local acceptance run.
     if os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY")=="WangJinyangX/CareContinuo":
@@ -1283,7 +1322,8 @@ def resolved_dependencies(directory, reports, preprod):
         "queriedPublisherCargoCoordinates":sorted(native_union),"incompleteBundledNativeMembers":incomplete_native})
     expected={"maven-build":{"org.springframework:spring-webmvc","org.springframework.boot:spring-boot-starter-webmvc"},
               "npm-build":{"vue","vite"},"python-runtime":{"fastapi","openai","pydantic"},
-              "go-build":{"github.com/moby/sys/user","golang.org/x/sys"},"syft-tool":{"github.com/anchore/syft","golang.org/x/net","stdlib"}}
+              "go-build":{"github.com/moby/sys/user","golang.org/x/sys"},"syft-tool":{"github.com/anchore/syft","golang.org/x/net","stdlib"},
+              "trivy-tool":{"github.com/aquasecurity/trivy","golang.org/x/net","stdlib","toolchain"}}
     for scope,names in expected.items():
         if not names <= {entry["package"]["name"] for entry in queries.get(scope,[])}:
             raise ValueError("Actual resolved dependency graph lacks required project components: "+scope)
@@ -1307,7 +1347,7 @@ def scan_source(directory,reports,scanner,cache):
             with tarfile.open(fileobj=proc.stdout,mode="r|") as archive:
                 archive.extractall(source,filter="data")
             if proc.wait():raise RuntimeError("Tracked source archive failed")
-        args=["docker","run","--rm","--network","none","-v",cache+":/root/.cache/trivy",
+        args=["docker","run","--rm","--network","none","--user","0:0","-e","TRIVY_CACHE_DIR=/root/.cache/trivy","-v",cache+":/root/.cache/trivy",
               "--mount",f"type=bind,source={source.resolve()},target=/source,readonly",
               "--mount",f"type=bind,source={reports.resolve()},target=/reports"]
         if os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY")=="WangJinyangX/CareContinuo":
@@ -1352,25 +1392,18 @@ def scan(directory, compose, preprod):
         if not ref:raise ValueError("Missing actual Keycloak registry digest")
         r=registry_identity(ref,reports/"registry-idp")
         add(bind_config(idp,r["configDigest"],r["platformManifestDigest"]),"preprod:idp")
-    if set(record.get("tools",{}))!={"syft"}:raise ValueError("Missing same-Bake independent SBOM tool")
-    syft=record["tools"]["syft"]
-    for name,item in syft["stages"].items():add(item["image"],"syft:"+name)
-    add(syft["final"],"syft:final")
-    run("docker","pull","aquasec/trivy:0.72.0")
-    def helper(ref,folder):
-        obj=image(ref)
-        exact=next((x for x in obj["repoDigests"] if ref.split(":")[0] in x),None)
-        if not exact:raise ValueError("Missing helper registry digest")
-        r=registry_identity(exact,reports/folder)
-        return bind_config(obj,r["configDigest"],r["platformManifestDigest"])
-    scanner=helper("aquasec/trivy:0.72.0","registry-trivy")
-    add(scanner,"vulnerability-scanner")
+    if set(record.get("tools",{}))!={"syft","trivy"}:raise ValueError("Missing same-Bake verification tools")
+    for name,tool in record["tools"].items():
+        for stage,item in tool["stages"].items():add(item["image"],name+":"+stage)
+        add(tool["final"],name+":final")
+    scanner=record["tools"]["trivy"]["final"]
+    if not re.fullmatch(r"carecontinuo-[a-z0-9-]+-trivy:local",scanner["ref"]):raise ValueError("Unscoped actual scanner reference")
     cache=output("docker","volume","create","--label","app.carecontinuo.scan=stage-raw")
     try:
-        cmd=["docker","run","--rm","-v",cache+":/root/.cache/trivy",scanner["ref"]]
+        cmd=["docker","run","--rm","--user","0:0","-e","TRIVY_CACHE_DIR=/root/.cache/trivy","-v",cache+":/root/.cache/trivy",scanner["ref"]]
         run(*cmd,"image","--download-db-only")
         run(*cmd,"image","--download-java-db-only")
-        dump(reports/"scanner.json",{"image":scanner,"version":output(*cmd,"version")})
+        dump(reports/"scanner.json",{"image":scanner,"binarySha256":record["tools"]["trivy"]["binarySha256"],"sourceProof":record["tools"]["trivy"]["toolSourceProof"],"version":output(*cmd,"version")})
         all_results={}
         for index,item in enumerate(unique.values()):
             entry=scan_image(reports/f"image-{index+1:02}",item["object"],scanner,cache)

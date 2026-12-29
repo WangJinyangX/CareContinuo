@@ -19,8 +19,8 @@ RAW_LIMIT=512*1024*1024
 TOP={"node-ci-tool.json","node-ci-SHASUMS256.txt","node-ci-core-feed.json","node-ci-release-index.json","targets.json","build-inputs.json","build-metadata.json","api-resolved-inputs.sha256","api-maven-tool.json","maven-ci-tool.json",
      "agent-resolved-inputs.json","postgres-resolved-inputs.json","web-resolved-inputs.json","web-npm-platform.json","web-ci-resolved-inputs.json","web-ci-npm-platform.json","agent-installer-inputs.json","python-ci-installer-inputs.json","python-ci-installer-inventory.json","gosu-build-info.txt"}
 SAFE_STAGE=re.compile(r"stage-reports/(?:scanner\.json|index\.json|base-dispositions\.json|source-(?:summary|vulnerabilities)\.json|"
-                      r"(?:maven-build|maven-ci|maven-launcher|npm-build|npm-ci|npm-lock|python-runtime|python-ci|python-lock|python-toolchain|python-native-wheel|go-build|syft-tool|node-host-os|node-embedded-npm)-osv\.json|"
-                      r"maven-ci-artifacts\.sha256|python-ci-installed\.json|(?:npm-build|npm-ci|python-native-wheel)-coverage\.json|resolved-advisories-summary\.json|syft-tool-coverage\.json|"
+                      r"(?:maven-build|maven-ci|maven-launcher|npm-build|npm-ci|npm-lock|python-runtime|python-ci|python-lock|python-toolchain|python-native-wheel|go-build|syft-tool|trivy-tool|node-host-os|node-embedded-npm)-osv\.json|"
+                      r"maven-ci-artifacts\.sha256|python-ci-installed\.json|(?:npm-build|npm-ci|python-native-wheel)-coverage\.json|resolved-advisories-summary\.json|syft-tool-coverage\.json|trivy-tool-(?:coverage|roles)\.json|"
                       r"image-[0-9]{2}/(?:identity|vulnerabilities|sbom)\.json|"
                       r"registry-(?:idp|trivy|syft)/registry-(?:root|platform)\.json)")
 SAFE_BASE=re.compile(r"registry-bases/[a-f0-9]{64}/registry-(?:root|platform)\.json")
@@ -36,9 +36,11 @@ def dump(path,obj):
 def run(*args):
     subprocess.run(list(args),check=True)
 
+from trivy_tool import PROVENANCE as TRIVY_RAW_FILES
+
 def allowed(name):
     return (name in TOP or name in {"legacy-api/api.cdx.json","legacy-api/api-libraries.json","legacy-api/api-library-proof.json"}
-            or (name.startswith("host-apt/") and name.split("/",1)[1] in EVIDENCE_FILES) or (name.startswith("syft-tool/") and name.split("/",1)[1] in {"official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json","patched-go-mod.json","LICENSE","module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt","module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt","actual-module-materials.txt","actual-module-materials-after-audit.txt","audit-module-materials.txt"}) or SAFE_BASE.fullmatch(name) is not None or SAFE_STAGE.fullmatch(name) is not None)
+            or (name.startswith("host-apt/") and name.split("/",1)[1] in EVIDENCE_FILES) or (name.startswith("syft-tool/") and name.split("/",1)[1] in {"official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json","patched-go-mod.json","LICENSE","module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt","module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt","actual-module-materials.txt","actual-module-materials-after-audit.txt","audit-module-materials.txt"}) or (name.startswith("trivy-tool/") and name.split("/",1)[1] in TRIVY_RAW_FILES) or SAFE_BASE.fullmatch(name) is not None or SAFE_STAGE.fullmatch(name) is not None)
 
 def inventory(source):
     if source.is_symlink() or not source.is_dir():raise ValueError("Missing original evidence directory")
@@ -177,7 +179,12 @@ def append_api_reports(source,original):
     if not present:return
     if set(present)!=set(names):raise ValueError("Incomplete actual API library reports")
     proof=json.loads((original/"api-library-proof.json").read_bytes())
-    final=json.loads((source/"build-inputs.json").read_bytes())["services"]["api"]["final"]
+    build=json.loads((source/"build-inputs.json").read_bytes())
+    final=build["services"]["api"]["final"]
+    trivy=build["tools"]["trivy"]
+    scanner=proof.get("trivyTool",{})
+    if (scanner.get("configDigest")!=trivy["final"]["configDigest"] or scanner.get("layers")!=trivy["final"]["layers"] or
+            scanner.get("binarySha256")!=trivy["binarySha256"]):raise ValueError("Actual API library scanner differs from captured Trivy")
     if (proof["archiveIdentity"]["configDigest"]!=final["configDigest"] or proof["archiveIdentity"]["layers"]!=final["layers"]
         or digest(original/"api.cdx.json")!=proof["sbomSha256"] or digest(original/"api-libraries.json")!=proof["advisoryReportSha256"]):
         raise ValueError("Actual final API library evidence differs from build")
