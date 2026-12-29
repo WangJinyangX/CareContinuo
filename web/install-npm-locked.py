@@ -27,7 +27,7 @@ from npm_evidence import graph_plan,module_name
 
 # This physical lock was deliberately reviewed across both Linux ABIs.
 # Dependency updates require a new lock review and refreshed real equivalence.
-REVIEWED_LOCK_SHA256="b9b02a9c7b0a7752ccc83da1208f6aa1f55071f9595269035a89a3db7d2c34e5"
+REVIEWED_LOCK_SHA256="a8efa9dcc8f2445d5a3f5e8f49a34139e2ca1edc415a60fd6ca1ad9586d80d03"
 
 class NoRedirect(urllib.request.HTTPRedirectHandler):
     def redirect_request(self,req,fp,code,msg,headers,newurl):return None
