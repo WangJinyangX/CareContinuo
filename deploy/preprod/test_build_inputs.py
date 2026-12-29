@@ -95,6 +95,13 @@ class StageEvidenceTests(unittest.TestCase):
         for row in rows.values():
             self.assertEqual(len(row["stages"]),1)
 
+    def test_pinned_python_pip_alias_allows_only_exact_official_relative_target(self):
+        spec=importlib.util.spec_from_file_location("remove_bundled_pip",Path(__file__).resolve().parents[2]/"agent"/"remove-bundled-pip.py")
+        module=importlib.util.module_from_spec(spec);spec.loader.exec_module(module)
+        module.validate_alias("pip","pip3")
+        for name,target in (("pip","../bin/pip3"),("pip","/usr/local/bin/pip3"),("pip3","pip"),("pip","other")):
+            with self.subTest(name=name,target=target),self.assertRaises(ValueError):module.validate_alias(name,target)
+
     def test_changed_official_node_core_feed_requires_new_assessment(self):
         with TemporaryDirectory() as tmp:
             d=Path(tmp);(d/"core-feed.json").write_text("{}",encoding="utf8");(d/"release-index.json").write_text("[]",encoding="utf8")
