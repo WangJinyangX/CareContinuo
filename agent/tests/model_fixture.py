@@ -31,7 +31,8 @@ class TestModel:
         due = date(2099, 12, 6) if "[wrong-date]" in first.excerpt else date(2099, 12, 5)
         return Result(model="fixture", attempt=attempt, conflicts=[], candidates=[Candidate(
             kind="REVISIT", title="合成门诊复诊", instructions="请按原文所列安排复诊。",
-            dueDate=due, references=[evidence],
+            dueDate=due, references=([evidence, Reference(segmentId=job.fragments[1].id, quote=evidence.quote)]
+                                     if "[repeat]" in first.excerpt and len(job.fragments) == 2 else [evidence]),
         )])
 
 
