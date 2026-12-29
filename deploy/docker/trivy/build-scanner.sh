@@ -1,5 +1,6 @@
 #!/bin/sh
 set -eu
+. /usr/local/bin/module-materials.sh
 umask 022
 mkdir -p /opt/scanner/bin /opt/scanner/provenance /work/source
 cd /work
@@ -63,13 +64,10 @@ go list -mod=readonly -m -json all > "$out/selected-modules.json"
 if grep -F 'golang.org/x/crypto/openpgp' go.mod "$out/module-graph.txt" "$out/compiled-packages.txt" "$out/test-packages.json" "$out/selected-modules.json"; then
     echo 'Unused removed indirect OpenPGP module is still in actual tool inputs' >&2; exit 1
 fi
-actual_materials() {
-    (cd "$GOMODCACHE/cache/download" && find . -type f -path '*/@v/*' \( \
-        -name '*.mod' -o -name '*.info' -o -name '*.zip' \) | LC_ALL=C sort |
-        while IFS= read -r item; do sha256sum "$item"; done)
-}
-(cd "$GOMODCACHE/cache/download" && find . -type f -name '*.zip' | LC_ALL=C sort) > "$out/actual-module-zips.txt"
-actual_materials > "$out/actual-module-materials.txt"
+(cd "$GOMODCACHE/cache/download" && find . -type f -name '*.zip' -print) > "$out/actual-module-zips.txt"
+[ -s "$out/actual-module-zips.txt" ]
+LC_ALL=C sort -o "$out/actual-module-zips.txt" "$out/actual-module-zips.txt"
+module_materials "$GOMODCACHE" > "$out/actual-module-materials.txt"
 # The exhaustive audit must not populate the compiler cache, including on repeat builds.
 # Reuse the immutable verified download bytes by hard-linking the existing download cache
 # in a distinct directory on the same BuildKit cache mount. New audit-only ZIPs and the
@@ -82,13 +80,15 @@ mkdir -p "$audit_cache/cache"
 cp -al "$GOMODCACHE/cache/download" "$audit_cache/cache/download"
 GOMODCACHE="$audit_cache" go mod download -json all > "$out/module-downloads.json"
 GOMODCACHE="$audit_cache" go mod verify
-(cd "$audit_cache/cache/download" && find . -type f -path '*/@v/*' \( -name '*.mod' -o -name '*.info' -o '*.zip' \) | LC_ALL=C sort | while IFS= read -r item; do sha256sum "$item"; done) > "$out/audit-module-materials.txt"
+module_materials "$audit_cache" > "$out/audit-module-materials.txt"
 cp /opt/go/src/vendor/modules.txt "$out/go-stdlib-vendors.txt"
 cp /opt/go/src/cmd/vendor/modules.txt "$out/go-tool-vendors.txt"
 go mod verify
-(cd "$GOMODCACHE/cache/download" && find . -type f -name '*.zip' | LC_ALL=C sort) > "$out/actual-module-zips-after-audit.txt"
+(cd "$GOMODCACHE/cache/download" && find . -type f -name '*.zip' -print) > "$out/actual-module-zips-after-audit.txt"
+[ -s "$out/actual-module-zips-after-audit.txt" ]
+LC_ALL=C sort -o "$out/actual-module-zips-after-audit.txt" "$out/actual-module-zips-after-audit.txt"
 cmp "$out/actual-module-zips.txt" "$out/actual-module-zips-after-audit.txt"
-actual_materials > "$out/actual-module-materials-after-audit.txt"
+module_materials "$GOMODCACHE" > "$out/actual-module-materials-after-audit.txt"
 cmp "$out/actual-module-materials.txt" "$out/actual-module-materials-after-audit.txt"
 cleanup_audit
 trap - EXIT HUP INT TERM

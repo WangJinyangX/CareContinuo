@@ -495,6 +495,51 @@ def extract_report(image_id, location, file):
     finally:
         run("docker", "rm", "-v", cid, stdout=subprocess.DEVNULL)
 
+def collect_trivy_reports(image_ref, raw):
+    """Only copy fixed provenance files from the selected stopped image.
+
+    Retain safe per-file identity or explicit incompleteness even if another
+    independent source receipt is missing. No scanner process is executed.
+    """
+    cid=output("docker","create","--entrypoint","/evidence-not-executed",image_ref)
+    records=[]
+    try:
+        with TemporaryDirectory(dir=raw.parent) as tmp:
+            for name in TRIVY_RAW_FILES:
+                archive=Path(tmp)/(name+".tar")
+                dest=raw/name;status="copy-error";size=None
+                try:
+                    with archive.open("xb") as stream:
+                        run("docker","cp",f"{cid}:/opt/scanner/provenance/{name}","-",stdout=stream,stderr=subprocess.DEVNULL)
+                    status="invalid-member"
+                    with tarfile.open(archive,"r:*") as tar:
+                        members=tar.getmembers()
+                        if (len(members)!=1 or not members[0].isfile() or PurePosixPath(members[0].name).parts!=(name,) or
+                                not 0 <= members[0].size <= 512*1024*1024):
+                            raise ValueError("Unexpected fixed source receipt archive member")
+                        member=members[0];size=member.size
+                        with tar.extractfile(member) as stream,dest.open("xb") as out:
+                            for data in iter(lambda:stream.read(1024*1024),b""):out.write(data)
+                        if dest.stat().st_size!=size:raise ValueError("Incomplete fixed source receipt bytes")
+                    status="copied" if size else "empty"
+                except (OSError,ValueError,tarfile.TarError,subprocess.CalledProcessError):
+                    # Exact public filenames, coarse status and measurements only.
+                    # Do not emit file contents, resolved URLs, credentials or environment.
+                    size=dest.stat().st_size if dest.is_file() and not dest.is_symlink() else None
+                record={"name":name,"status":status,"bytes":size}
+                if status in ("copied","empty"):record["sha256"]=digest(dest)
+                records.append(record)
+                print(f"Trivy provenance {name} {status} bytes={size}",flush=True)
+    finally:
+        complete=len(records)==len(TRIVY_RAW_FILES) and all(r["status"]=="copied" for r in records)
+        try:dump(raw/"collection.json",{"scope":"actual selected image, fixed public provenance paths only","complete":complete,"reports":records})
+        finally:run("docker","rm","-v",cid,stdout=subprocess.DEVNULL)
+    if not complete:
+        incomplete=[r["name"]+":"+r["status"] for r in records if r["status"]!="copied"]
+        raise ValueError("Incomplete actual Trivy provenance: "+", ".join(incomplete))
+    return digest(raw/"collection.json")
+
+
 def actual_maven_launcher(record, home, repository, mode):
     spec=json.loads(MAVEN_SPEC.read_bytes())
     coords=maven_tool_coordinates(record,spec,home=home,repository=repository,mode=mode)
@@ -621,13 +666,13 @@ def build(directory, compose, project):
             row["binarySha256"]=original_binary["."][2]
             row["copiedLicense"]=compare_payload(export_inventory(stage["ref"],"/opt/scanner/provenance/LICENSE"),export_inventory(row["final"]["ref"],"/usr/share/licenses/trivy/LICENSE"))
             row["sourceHelpers"]={}
-            for name,location in (("build-scanner.sh","/usr/local/bin/build-scanner"),("verify-module.go","/usr/local/bin/verify-module.go")):
+            for name,location in (("build-scanner.sh","/usr/local/bin/build-scanner"),("verify-module.go","/usr/local/bin/verify-module.go"),("module-materials.sh","/usr/local/bin/module-materials.sh")):
                 actual=export_inventory(stage["ref"],location)
                 expected=digest(Path("deploy/docker/trivy")/name)
                 if list(actual)!=["."] or actual["."][0]!="file" or actual["."][2]!=expected:raise ValueError("Actual Trivy source helper differs from current source")
                 row["sourceHelpers"][name]=expected
             raw=directory/"trivy-tool";raw.mkdir()
-            for name in TRIVY_RAW_FILES:extract_report(stage["ref"],"/opt/scanner/provenance/"+name,raw/name)
+            row["provenanceCollectionSha256"]=collect_trivy_reports(stage["ref"],raw)
             row["resolvedInputs"]={name:digest(raw/name) for name in TRIVY_RAW_FILES}
             row["toolSourceProof"]=validate_trivy_raw({name:(raw/name).read_bytes() for name in TRIVY_RAW_FILES},row["binarySha256"],row["binarySha256"])
             dump(directory/"build-inputs.json",evidence)
@@ -1194,6 +1239,10 @@ def syft_tool_coordinates(directory,reports):
 def trivy_tool_coordinates(directory,reports):
     raw=directory/"trivy-tool"
     record=json.loads((directory/"build-inputs.json").read_bytes())["tools"]["trivy"]
+    collection=json.loads((raw/"collection.json").read_bytes())
+    expected=[{"name":name,"status":"copied","bytes":(raw/name).stat().st_size,"sha256":digest(raw/name)} for name in TRIVY_RAW_FILES]
+    if digest(raw/"collection.json")!=record["provenanceCollectionSha256"] or not collection.get("complete") or collection.get("reports")!=expected or any(not r["bytes"] for r in expected):
+        raise ValueError("Actual Trivy completeness receipt differs")
     inputs={name:(raw/name).read_bytes() for name in TRIVY_RAW_FILES}
     if {name:digest(raw/name) for name in TRIVY_RAW_FILES}!=record["resolvedInputs"]:
         raise ValueError("Same-Bake Trivy source evidence differs")

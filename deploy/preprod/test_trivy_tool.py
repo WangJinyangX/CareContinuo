@@ -1,5 +1,10 @@
 """Synthetic checks for the maintained scanner's evidence-only source changes."""
 import json
+import contextlib
+import io
+import shutil
+import subprocess
+import tarfile
 from pathlib import Path
 from tempfile import TemporaryDirectory
 import unittest
@@ -8,6 +13,7 @@ from unittest.mock import patch
 import trivy_tool as tool
 from seal_evidence import allowed
 import scan
+import build_inputs
 
 
 class TrivyEvidenceTests(unittest.TestCase):
@@ -15,6 +21,7 @@ class TrivyEvidenceTests(unittest.TestCase):
         for path in tool.PROVENANCE:self.assertTrue(allowed("trivy-tool/"+path))
         self.assertFalse(allowed("trivy-tool/private.env"))
         self.assertFalse(allowed("trivy-tool/nested/official-module.json"))
+        self.assertTrue(allowed("trivy-tool/collection.json"))
         self.assertTrue(allowed("stage-reports/trivy-tool-roles.json"))
         self.assertTrue(allowed("stage-reports/trivy-tool-osv.json"))
         self.assertTrue(allowed("stage-reports/trivy-tool-coverage.json"))
@@ -40,6 +47,57 @@ class TrivyEvidenceTests(unittest.TestCase):
         for malformed in (row('github.com/!Bad/x','v1.0.0','zip'),row('github.com/../x','v1.0.0','mod')):
             with self.assertRaises(ValueError):tool.physical_materials(malformed.encode())
         with self.assertRaises(ValueError):tool.physical_materials((before+before).encode())
+
+    def test_actual_materials_shell_selects_three_extensions_and_rejects_empty_or_failed_find(self):
+        git_shell=Path("C:/Program Files/Git/bin/bash.exe")
+        shell=str(git_shell) if git_shell.is_file() else shutil.which("sh")
+        if not shell:self.skipTest("POSIX shell unavailable")
+        source=Path(__file__).resolve().parents[1]/"docker/trivy/module-materials.sh"
+        with TemporaryDirectory() as d:
+            root=Path(d);cache=root/"case";mod=cache/"cache/download/github.com/example/module/@v";mod.mkdir(parents=True)
+            for name,data in (("v1.2.3.mod",b"example module"),("v1.2.3.info",b"example info"),("v1.2.3.zip",b"example zip"),("v1.2.3.lock",b"not module evidence")):
+                (mod/name).write_bytes(data)
+            def execute(command):
+                return subprocess.run([shell,"-c",command,"fixture",source.as_posix(),cache.as_posix()],capture_output=True)
+            result=execute('. "$1"; module_materials "$2"')
+            self.assertEqual(result.returncode,0,result.stderr.decode(errors="replace"))
+            rows=tool.physical_materials(result.stdout)
+            self.assertEqual(set(rows),{("github.com/example/module","v1.2.3",ext) for ext in ("mod","info","zip")})
+            self.assertEqual(len(set(rows.values())),3)
+            for name in ("v1.2.3.mod","v1.2.3.info","v1.2.3.zip"):(mod/name).unlink()
+            result=execute('. "$1"; module_materials "$2"')
+            self.assertNotEqual(result.returncode,0);self.assertEqual(result.stdout,b"")
+            self.assertIn(b"Empty actual public module material inventory",result.stderr)
+            result=execute('. "$1"; find() { printf "%s\\n" "./github.com/example/module/@v/v1.2.3.mod"; return 2; }; module_materials "$2"')
+            self.assertNotEqual(result.returncode,0);self.assertEqual(result.stdout,b"")
+
+    def test_fixed_stopped_image_collection_preserves_all_independent_results_and_fails_closed(self):
+        with TemporaryDirectory() as d:
+            root=Path(d);raw=root/"raw";raw.mkdir();attempted=[];removed=[]
+            empty="audit-module-materials.txt";missing="cli-sbom.txt";malformed="official-module.json"
+            def fake_run(*args,**kwargs):
+                if args[:2]==("docker","rm"):
+                    removed.append(args[2:]);return
+                self.assertEqual(args[:2],("docker","cp"));self.assertEqual(args[-1],"-")
+                name=args[2].rsplit("/",1)[-1];attempted.append(name)
+                if name==missing:raise subprocess.CalledProcessError(1,args)
+                with tarfile.open(fileobj=kwargs["stdout"],mode="w") as tar:
+                    m=tarfile.TarInfo(name)
+                    if name==malformed:m.type=tarfile.DIRTYPE;tar.addfile(m)
+                    else:
+                        data=b"" if name==empty else b"ordinary public receipt"
+                        m.size=len(data);tar.addfile(m,io.BytesIO(data))
+            with patch.object(build_inputs,"output",return_value="synthetic-container") as create,patch.object(build_inputs,"run",side_effect=fake_run),contextlib.redirect_stdout(io.StringIO()):
+                with self.assertRaisesRegex(ValueError,"Incomplete actual Trivy provenance"):
+                    build_inputs.collect_trivy_reports("carecontinuo-ci-evidence-trivy-scanner-tools:local",raw)
+            self.assertEqual(attempted,list(tool.PROVENANCE));self.assertEqual(len(removed),1)
+            self.assertIn("/evidence-not-executed",create.call_args.args)
+            receipt=json.loads((raw/"collection.json").read_bytes());self.assertFalse(receipt["complete"])
+            by_name={r["name"]:r for r in receipt["reports"]}
+            self.assertEqual(by_name[empty]["status"],"empty");self.assertEqual(by_name[empty]["bytes"],0)
+            self.assertEqual(by_name[malformed]["status"],"invalid-member");self.assertFalse((raw/malformed).exists())
+            self.assertEqual(by_name[missing]["status"],"copy-error");self.assertFalse((raw/missing).exists())
+            self.assertEqual(sum(r["status"]=="copied" for r in receipt["reports"]),len(tool.PROVENANCE)-3)
 
     def test_original_scan_command_kept_same_local_tool_and_findings(self):
         with TemporaryDirectory() as d:

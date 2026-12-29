@@ -9,3 +9,4 @@ deploy/preprod/evidence-recipient-*.pem text eol=lf
 
 deploy/docker/trivy/build-scanner.sh text eol=lf
 deploy/docker/trivy/verify-module.go text eol=lf
+deploy/docker/trivy/module-materials.sh text eol=lf
