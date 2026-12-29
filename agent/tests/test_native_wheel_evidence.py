@@ -46,7 +46,7 @@ def fixture(root,abi="musllinux_1_1_x86_64",bundled=False):
 
 
 def inventory(target):
-    return {p.relative_to(target).as_posix():["file",0o644,hashlib.sha256(p.read_bytes()).hexdigest()]
+    return {p.relative_to(target).as_posix():["file",0o644,hashlib.sha256(p.read_bytes()).hexdigest(),p.read_bytes().startswith(b"\x7fELF")]
              for p in target.rglob("*") if p.is_file()}
 
 
@@ -81,6 +81,13 @@ def test_native_extra_elf_and_final_omission_fail_closed(tmp_path):
     with pytest.raises(ValueError,match="native ELF paths"):M.verify_archives(report,sel,"musl",inv,final)
     final=copy.deepcopy(inv);final["lib/python3.13/site-packages/jiter-0.19.0.dist-info/RECORD"][2]="0"*64
     with pytest.raises(ValueError,match="evidence bytes"):M.verify_archives(report,sel,"musl",inv,final)
+    final=copy.deepcopy(inv)
+    final["lib/python3.13/site-packages/synthetic-helper"]=["file",0o644,hashlib.sha256(b"\x7fELFsynthetic").hexdigest(),True]
+    with pytest.raises(ValueError,match="native ELF paths"):M.verify_archives(report,sel,"musl",inv,final)
+    final=copy.deepcopy(inv);final["lib/python3.13/site-packages/unexpected-text"]=["file",0o644,"0"*64,False]
+    with pytest.raises(ValueError,match="site-package payload"):M.verify_archives(report,sel,"musl",inv,final)
+    final=copy.deepcopy(inv);final["lib/python3.13/site-packages/jiter/jiter.cpython-313-x86_64-linux-musl.so"].pop()
+    with pytest.raises(ValueError,match="ELF magic evidence"):M.verify_archives(report,sel,"musl",inv,final)
 
 
 def test_native_document_and_coordinate_drift_rejected(tmp_path):

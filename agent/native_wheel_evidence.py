@@ -263,13 +263,21 @@ def unbound_bundled_members(report):
 
 def verify_archives(report,selected,expected_abi,before,after):
     paths,native,coords=verify_selected(report,selected,expected_abi)
+    site=report["siteRelative"]+"/"
+    actual_sites=[]
     for inventory in (before,after):
-        site=report["siteRelative"]+"/"
-        found={path:item[2] for path,item in inventory.items() if path.startswith(site) and item[0]=="file" and NATIVE_SUFFIX.search(path)}
+        scope={path:item for path,item in inventory.items() if path.startswith(site)}
+        actual_sites.append(scope)
+        if any(len(item)!=4 or type(item[3]) is not bool for item in scope.values() if item[0]=="file"):
+            raise ValueError("Missing actual exported regular-file ELF magic evidence")
+        found={path:item[2] for path,item in scope.items() if item[0]=="file" and item[3]}
         if found!=native:raise ValueError("Actual built/final native ELF paths differ")
+        if any(item[0] in ("symlink","hardlink") for item in scope.values()):
+            raise ValueError("Unexpected linked final site-package payload")
         for path,h in paths.items():
             row=inventory.get(path)
             if not row or row[0]!="file" or row[2]!=h:raise ValueError("Actual built/final native evidence bytes differ")
+    if actual_sites[0]!=actual_sites[1]:raise ValueError("Final site-package payload differs from exact build")
     return {"matchedNativeELFs":len(native),"matchedNativeEvidenceFiles":len(paths),"publisherCargoCoordinates":len(coords)}
 
 

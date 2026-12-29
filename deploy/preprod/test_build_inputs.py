@@ -921,3 +921,14 @@ class NativeWheelSealingTests(unittest.TestCase):
             coverage["incompleteBundledNativeMembers"]="private synthetic value"
             raw.write_text(json.dumps(coverage),encoding="utf8")
             with self.assertRaises(ValueError):projection(root)
+
+    def test_actual_export_elf_magic_independent_of_filename(self):
+        stream=io.BytesIO()
+        with tarfile.open(fileobj=stream,mode="w") as archive:
+            for name,data in (("venv/site/synthetic-helper",b"\x7fELFnonexecuted"),("venv/site/text.so",b"synthetic text")):
+                info=tarfile.TarInfo(name);info.size=len(data);archive.addfile(info,io.BytesIO(data))
+        stream.seek(0);tracked=tar_inventory(stream,track_elf=True)
+        self.assertEqual(tracked["site/synthetic-helper"][3],True)
+        self.assertEqual(tracked["site/text.so"][3],False)
+        stream.seek(0);ordinary=tar_inventory(stream)
+        self.assertEqual(ordinary["site/synthetic-helper"],tracked["site/synthetic-helper"][:3])

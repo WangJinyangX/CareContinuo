@@ -391,7 +391,7 @@ def capture_images(rows,bases,metadata,lookup=image,binder=bind_build_output):
         if not extends(parents[row["finalParent"]],row["final"]):raise ValueError("Final base identity differs")
     return rows
 
-def tar_inventory(stream):
+def tar_inventory(stream,track_elf=False):
     entries = {}
     with tarfile.open(fileobj=stream, mode="r|*") as archive:
         root = None
@@ -408,8 +408,10 @@ def tar_inventory(stream):
             if member.isfile():
                 data = archive.extractfile(member)
                 h = hashlib.sha256()
+                magic=data.read(4);h.update(magic)
                 for block in iter(lambda: data.read(1024 * 1024), b""): h.update(block)
                 entries[key] = ["file", member.mode, h.hexdigest()]
+                if track_elf:entries[key].append(magic==b"\x7fELF")
             elif member.isdir(): entries[key] = ["directory", member.mode]
             elif member.issym(): entries[key] = ["symlink", member.mode, member.linkname]
             elif member.islnk(): entries[key] = ["hardlink", member.mode, member.linkname.removeprefix(root+"/")]
@@ -418,11 +420,11 @@ def tar_inventory(stream):
         raise ValueError("Empty payload")
     return entries
 
-def export_inventory(image_id, location):
+def export_inventory(image_id, location, track_elf=False):
     cid = output("docker", "create", "--entrypoint", "/evidence-not-executed", image_id)
     try:
         with subprocess.Popen(["docker", "cp", f"{cid}:{location}", "-"], stdout=subprocess.PIPE) as proc:
-            entries = tar_inventory(proc.stdout)
+            entries = tar_inventory(proc.stdout,track_elf=track_elf)
             if proc.wait(): raise RuntimeError("Payload extraction failed")
         return entries
     finally:
@@ -563,8 +565,10 @@ def build(directory, compose, project):
             continue
         stage_name, src, dst = PAYLOADS[service]
         stage = row["stages"][stage_name]["image"]
-        before_payload=export_inventory(stage["ref"],src)
-        after_payload=export_inventory(row["final"]["ref"],dst)
+        # For the agent, obtain actual ELF magic from the same export bytes
+        # used by the existing copied-payload hash check, with no second pull.
+        before_payload=export_inventory(stage["ref"],src,track_elf=service=="agent")
+        after_payload=export_inventory(row["final"]["ref"],dst,track_elf=service=="agent")
         row["copiedPayload"]=compare_payload(before_payload,after_payload)
         stage_name, path = REPORTS[service]
         name = service + "-resolved-inputs" + Path(path).suffix
