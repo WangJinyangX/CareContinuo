@@ -219,6 +219,16 @@ test('AC-10–12 OIDC MFA, scoped handoff and API replica failover', async ({ br
   const actions = '/followups/' + task + '/actions'
   expect((await post(owner.api, actions, { action: 'SUBMIT', version: 1 })).status()).toBe(204)
   expect((await post(reviewer.api, actions, { action: 'APPROVE', version: 1 })).status()).toBe(204)
+  // Freeze actual source URLs while this staff member can still read the synthetic episode.
+  const segmentList = await owner.api.get('/api/v1/episodes/' + episodeId + '/segments')
+  expect(segmentList.status()).toBe(200)
+  const [citedSegment] = await segmentList.json()
+  expect(citedSegment).toMatchObject({ id: expect.any(Number), versionId: expect.any(Number) })
+  const sourceLinks = [
+    '/api/v1/episodes/' + episodeId + '/segments/' + citedSegment.id + '/context',
+    '/api/v1/episodes/' + episodeId + '/versions/' + citedSegment.versionId + '/download',
+  ]
+  for (const url of sourceLinks) expect((await owner.api.get(url)).status()).toBe(200)
   const staffPath = '/admin/staff/' + ownerId
   const staffInput = { displayName: 'followup-a', roles: ['FOLLOWUP'], departmentIds: [department] }
   expect((await post(admin.api, staffPath, { ...staffInput, enabled: true, roles: ['FOLLOWUP', 'REVIEWER'] })).status()).toBe(204)
@@ -227,6 +237,7 @@ test('AC-10–12 OIDC MFA, scoped handoff and API replica failover', async ({ br
   expect((await post(admin.api, staffPath, { ...staffInput, enabled: false })).status()).toBe(204)
   try {
     expect((await owner.api.get('/api/v1/session')).status()).toBe(401)
+    for (const url of sourceLinks) expect((await owner.api.get(url)).status()).toBe(401)
     const cursor = task > 1 ? '&afterId=' + (task - 1) : ''
     const queue = await (await admin.api.get('/api/v1/admin/assignments?departmentId=' + department + cursor)).json()
     expect(queue.assignments).toEqual(expect.arrayContaining([expect.objectContaining({ id: task, ownerUnavailable: true })]))
