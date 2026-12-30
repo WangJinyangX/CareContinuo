@@ -1,4 +1,6 @@
+import ast
 import base64
+from pathlib import Path
 import copy
 import json
 import unittest
@@ -59,6 +61,18 @@ class MavenDescriptorCodeScopeTests(unittest.TestCase):
                 if variant=="alternate-coordinate":coords.add((r["alternateAbsentFromPriorQueries"][0],"1"))
                 if variant=="unknown-origin":entry["inspection"]["metadata"]=[];scope["markers"][n]=m.current_markers(archive,n)
                 self.assertEqual(self.run_case(a)["matchedReviewedNotApplicable"],0)
+
+    def test_actual_build_scope_keeps_maven_artifacts_distinct_from_python_physical(self):
+        tree=ast.parse(Path(m.__file__).with_name("build_inputs.py").read_text())
+        fn=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=="resolved_dependencies")
+        stores=[n for n in ast.walk(fn) if isinstance(n,ast.Name) and isinstance(n.ctx,ast.Store) and n.id=="maven_stage_artifacts"]
+        self.assertEqual(len(stores),1)
+        assignment=next(n for n in ast.walk(fn) if isinstance(n,ast.Assign) and any(t is stores[0] for t in n.targets))
+        self.assertIsInstance(assignment.value,ast.Call);self.assertEqual(assignment.value.func.id,"maven_artifact_map")
+        calls=[n for n in ast.walk(fn) if isinstance(n,ast.Call) and isinstance(n.func,ast.Attribute) and n.func.attr=="disposition" and isinstance(n.func.value,ast.Name) and n.func.value.id=="maven_descriptor_scope"]
+        self.assertEqual(len(calls),2)
+        self.assertEqual({(c.args[3].id,c.args[4].id) for c in calls},{("stage_scope","maven_stage_artifacts"),("ci_archive_scope","ci_artifacts")})
+        self.assertTrue(any(isinstance(n,ast.Assign) and any(isinstance(t,ast.Name) and t.id=="physical" for t in n.targets) and isinstance(n.value,ast.Subscript) and n.value.slice.value=="pythonNativePhysical" for n in ast.walk(fn)))
 
     def test_recursive_marker_and_distinct_plexus_xml_origin_exact(self):
         n="org.codehaus.plexus:plexus-utils";x=m.XML_MARKER

@@ -1438,8 +1438,8 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
     api_build=build_record["services"]["api"]
     repo_path="/app/build-inputs/maven-tool/repository"
     raw_maven=(directory/"api-resolved-inputs.sha256").read_text(encoding="utf8").splitlines()
-    physical=maven_artifact_map(raw_maven,repo_path)
-    if api_build.get("mavenResolvedPhysical")!={"repository":repo_path,"count":len(physical),"sha256":maven_artifact_map_digest(physical),
+    maven_stage_artifacts=maven_artifact_map(raw_maven,repo_path)
+    if api_build.get("mavenResolvedPhysical")!={"repository":repo_path,"count":len(maven_stage_artifacts),"sha256":maven_artifact_map_digest(maven_stage_artifacts),
             "configDigest":api_build["stages"]["build"]["image"]["configDigest"]}:
         raise ValueError("Current Maven advisory inventory is not the same-stage physical repository")
     queries["maven-build"]=dependency_queries("Maven",maven_inventory(raw_maven,repo_path))
@@ -1459,7 +1459,7 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
                      "builderOrderedDiffIDs":api_build["stages"]["build"]["image"]["layers"],"finalConfigDigest":api_build["final"]["configDigest"],
                      "finalOrderedDiffIDs":api_build["final"]["layers"],"copiedPayload":api_build["copiedPayload"]}
     actual_stage_scope=maven_scope.scope_report(stage_scope["repositoryArchives"],stage_scope["launcherArchives"],stage_scope["application"],
-        expected_repository={k:v for k,v in physical.items() if k.endswith(".jar")},expected_launcher=expected_jars,
+        expected_repository={k:v for k,v in maven_stage_artifacts.items() if k.endswith(".jar")},expected_launcher=expected_jars,
         application_sha=api_build["mavenApplicationArchiveSHA256"],binding=archive_binding)
     if stage_scope!=actual_stage_scope:raise ValueError("Actual same-stage Maven archive scope changed")
     queries["maven-build"]=dependency_queries("Maven",maven_scope.advisory_coordinates(maven_inventory(raw_maven,repo_path),actual_stage_scope))
@@ -1612,7 +1612,7 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
         if scope in ("maven-build","maven-ci"):
             raw=json.loads((reports/(scope+"-osv.json")).read_bytes())
             if scope=="maven-build":
-                desc=maven_descriptor_scope.disposition(scope,preprod,raw,stage_scope,physical,maven_stage_realms,maven)
+                desc=maven_descriptor_scope.disposition(scope,preprod,raw,stage_scope,maven_stage_artifacts,maven_stage_realms,maven)
             else:
                 desc=maven_descriptor_scope.disposition(scope,preprod,raw,ci_archive_scope,ci_artifacts,ci_maven_realms,ci_receipt)
             if desc["rawOriginalFindings"]!=findings:raise ValueError("Maven descriptor scope does not account for all original raw findings")
