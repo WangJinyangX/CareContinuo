@@ -4,6 +4,7 @@ import json
 import unittest
 from unittest.mock import patch
 import go_vendor_scope as g
+import go_norm_alias_scope as norm
 from reviewed_tool_scope import GO_VENDOR_MANIFESTS
 
 
@@ -12,6 +13,8 @@ class ExactGoVendorScopeTests(unittest.TestCase):
         self.doc = g.policy_document()
         self.official = {pair for _, _, coords in GO_VENDOR_MANIFESTS.values() for pair in coords}
         self.records = {(*r["coordinate"], r["id"]): r["providerModified"] for r in self.doc["onlyExactReviewedToolVendorCoordinates"]}
+        self.records[(*norm.VENDOR,norm.GO_ID)]="2026-12-30T20:14:46.12269Z"
+        self.records[(*norm.VENDOR,norm.GHSA_ID)]="2026-12-30T20:14:46.122690Z"
         self.historical = ("golang.org/x/text", "0.29.0", g.UNFIXED)
         self.records[self.historical] = "2026-12-01T00:00:00Z"
         self.stage = {"id": "sha256:" + "1"*64, "platformId": "sha256:" + "2"*64, "configDigest": "sha256:" + "2"*64,
@@ -50,16 +53,17 @@ class ExactGoVendorScopeTests(unittest.TestCase):
         self.assertEqual(result["matchedReviewedNotApplicable"], 0)
         self.assertEqual(result["rawOriginalFindings"], result["unresolvedFindings"])
 
-    def test_both_tools_exact_19_keep_actual_unfixed_and_historical(self):
+    def test_both_tools_exact_20_keep_two_actual_unfixed_and_historical(self):
         for tool in ("trivy", "syft"):
             with self.subTest(tool=tool):
                 result = self.apply(tool)
                 scope = result["goVendorScopeDisposition"]
                 self.assertTrue(scope["matched"])
-                self.assertEqual((19, 7, 11, 1), tuple(scope[k] for k in ("rawVendorOriginalFindings", "matchedAbsentImplementation", "matchedOfficialGoPatchedScope", "unresolvedVendorOriginalFindings")))
-                self.assertEqual({(*r["coordinate"], r["id"]) for r in result["unresolvedOriginalRows"]}, {self.historical, next(k for k in self.records if k[2]==g.UNFIXED and k!=self.historical)})
+                self.assertEqual((20, 7, 11, 2), tuple(scope[k] for k in ("rawVendorOriginalFindings", "matchedAbsentImplementation", "matchedOfficialGoPatchedScope", "unresolvedVendorOriginalFindings")))
+                self.assertEqual({(*r["coordinate"], r["id"]) for r in result["unresolvedOriginalRows"]}, {self.historical,(*norm.VENDOR,norm.GO_ID),(*norm.VENDOR,norm.GHSA_ID)})
                 self.assertEqual(self.records, self.raw_unchanged)
-                self.assertNotIn(g.UNFIXED, {r["id"] for r in result["matchedOriginalRows"]})
+                self.assertFalse(norm.IDS&{r["id"] for r in result["matchedOriginalRows"]})
+                self.assertEqual(len(scope["currentNormTwoOriginalRecords"]),2)
 
     def test_new_missing_changed_vendor_record_or_roster_block(self):
         key=next(iter(self.records))
@@ -70,6 +74,10 @@ class ExactGoVendorScopeTests(unittest.TestCase):
             with self.subTest(records=len(records)):
                 self.assertBlocked(self.apply(records=records))
         self.assertBlocked(self.apply(actual_vendor=self.official-{key[:2]}))
+        alias_missing=dict(self.records);alias_missing.pop((*norm.VENDOR,norm.GHSA_ID))
+        self.assertBlocked(self.apply(records=alias_missing))
+        alias_changed=dict(self.records);alias_changed[(*norm.VENDOR,norm.GHSA_ID)]="2026-12-31T01:02:03Z"
+        self.assertBlocked(self.apply(records=alias_changed))
 
     def test_wrong_tool_source_role_external_physical_and_replacement_block(self):
         key=next(iter(self.records))[:2]

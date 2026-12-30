@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import re
 import go_vendor_scope
+import go_norm_alias_scope as norm
 import historical_metadata_scope
 import syft_maintenance
 
@@ -333,7 +334,7 @@ def exact_parent(doc, key, actual):
             and all(actual["beforeMaterialSHA256"].values()) and actual["beforeMaterialSHA256"] == actual["isolatedAuditMaterialSHA256"])
 
 
-def disposition(tool, policy, original, actual, identity_matches, replacement_paths=(), vendor_coords=None, metadata_policy=None, metadata_absent=()):
+def disposition(tool, policy, original, actual, identity_matches, replacement_paths=(), vendor_coords=None, metadata_policy=None, metadata_absent=(), norm_provider_proof=None):
     """Return counts AND exact rows; unmatched original reports remain unresolved."""
     records = original_records(original)
     frozen = policy["tools"][tool]
@@ -348,6 +349,8 @@ def disposition(tool, policy, original, actual, identity_matches, replacement_pa
     if len(entries) != frozen["expectedReviewedCandidateCount"]:
         raise ValueError("Incomplete fixed reviewed scope policy")
     metadata_entries=historical_metadata_scope.entries(metadata_policy,tool) if metadata_policy is not None else {}
+    norm_provider_proof=norm.provider_proof(records,tool) if norm_provider_proof is None else norm_provider_proof
+    norm_rows=norm.historical_rows(tool)
     matched, unresolved, audit_only = [], [], []
     module_names = {name for name, _ in actual}
     for key, modified in sorted(records.items()):
@@ -361,6 +364,16 @@ def disposition(tool, policy, original, actual, identity_matches, replacement_pa
             reason = "actual Syft compiler vendor scope requires independent applicability decision"
         elif any(n == k or n.startswith(k + "/") or k.startswith(n + "/") for k in replacement_paths):
             reason = "reviewed module scope intersects actual replacement namespace"
+        elif (key[:2] in norm_rows and id in norm.IDS and metadata_policy is not None and
+              (id==norm.GHSA_ID or (*key[:2],norm.GHSA_ID) in records or current_detail(policy,key,records) is None)):
+            # New two-record scope (including refreshed provider times) is
+            # strict. An older snapshot containing only the original, then
+            # current direct GO record remains subject to its existing rule.
+            current=actual.get((n,v))
+            item=norm.historical_disposition(tool,key,records,norm_provider_proof,current,role_kind(tool,current) if current is not None else None,metadata_absent)
+            if item is not None:
+                matched.append({**common,**item});continue
+            reason="current exact Go norm historical source absence or two-official-record scope differs"
         elif key in metadata_entries:
             current=actual.get((n,v))
             item=historical_metadata_scope.exact_code_scope(metadata_policy,key,modified,current,role_kind(tool,current) if current is not None else None,metadata_absent,metadata_entries[key])
@@ -443,10 +456,11 @@ def current_tool_disposition(tool, directory, reports, build, project_root, vend
                     if tool + ":" + go_vendor_scope.STAGES[tool] in entry["consumers"]]
     metadata_policy=historical_metadata_scope.policy_document()
     metadata_absent=historical_metadata_scope.current_absent(tool,metadata_policy,stage,measurements[0] if len(measurements)==1 else None)
-    prior=disposition(tool,policy,original,rows,actual_identity_matches,replacements,vendor_coords,metadata_policy,metadata_absent)
     records=original_records(original)
+    norm_provider_proof=norm.provider_proof(records,tool,allow_live=True)
+    prior=disposition(tool,policy,original,rows,actual_identity_matches,replacements,vendor_coords,metadata_policy,metadata_absent,norm_provider_proof)
     result=go_vendor_scope.apply_scope(tool, prior, records, rows, replacements, actual_vendor, official_vendor,
-                                      stage, record.get("officialGoVendorPhysicalProof"), measurements[0] if len(measurements) == 1 else None)
+                                      stage, record.get("officialGoVendorPhysicalProof"), measurements[0] if len(measurements) == 1 else None,norm_provider_proof)
     if tool=="syft" and record.get("maintenanceProfile")==syft_maintenance.PROFILE:
         syft_maintenance.verify_helpers(record)
         if (coverage.get("maintenanceCandidate",{}).get("actualPinArchiveModInfoVerified") is not True or

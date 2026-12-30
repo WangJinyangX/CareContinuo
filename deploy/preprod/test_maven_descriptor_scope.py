@@ -23,13 +23,13 @@ class MavenDescriptorCodeScopeTests(unittest.TestCase):
         row=next(x for x in scope["originalRows"] if x["coordinate"]==n);self.assertEqual(row["oldVersion"],old);r=copy.deepcopy(row);r["markerVersions"]=[new];r["additionalRequiredCoordinates"]=[]
         a={"sha256":"a"*64,"bytes":100,"inspection":{"metadata":[{"publicTarget":n,"version":new}],"publicNamespaceMarkers":{n:{"count":1,"identitySHA256":"b"*64}},"nested":[]},"status":"inspected"}
         archive={"physicalArchiveCoverageComplete":True,"binding":{"mode":"package"},"repositoryArchives":{path(n,new,"jar"):a},"launcherArchives":{},"application":None,"counts":{"unboundNestedArchives":0,"uninspectedArchives":0},"verifiedEmbeddedPublicOrigins":[]}
-        physical={path(n,old,"pom"):"c"*64,path(n,new,"jar"):"a"*64};realm={"actualPluginRealmJars":{path(n,new,"jar"):"a"*64}};summary={"physicalRealmJars":1};scope.update({"physicalMaterialCount":2,"physicalMaterialSHA256":m.sha(m.canonical(physical)),"realmJarCount":1,"application":None,"archiveScopeCounts":archive["counts"],"verifiedEmbeddedPublicOrigins":[],"markers":{n:m.current_markers(archive,n)},"originalRows":[r]})
+        physical={path(n,old,"pom"):"c"*64,path(n,new,"jar"):"a"*64};realm={"actualPluginRealmJars":{path(n,new,"jar"):"a"*64}};summary={"physicalRealmJars":1};scope.update({"physicalMaterialCount":2,"physicalMaterialSHA256":"d"*64,"physicalMaterialCanonicalMapSHA256":m.sha(m.canonical(physical)),"realmJarCount":1,"application":None,"archiveScopeCounts":archive["counts"],"verifiedEmbeddedPublicOrigins":[],"markers":{n:m.current_markers(archive,n)},"originalRows":[r]})
         positives={(n,old,ident):r["modified"]};coords={(n,old),(n,new)}
         return policy,n,old,new,ident,physical,archive,summary,realm,coords,positives
 
-    def run_case(self,args):
+    def run_case(self,args,wire="d"*64):
         policy,n,old,new,ident,physical,archive,summary,realm,coords,positives=args
-        raw=report(coords,positives);before=copy.deepcopy(raw);result=m.disposition("maven-build",False,raw,archive,physical,summary,realm,policy=policy);self.assertEqual(raw,before);return result
+        raw=report(coords,positives);before=copy.deepcopy(raw);result=m.disposition("maven-build",False,raw,archive,physical,summary,realm,policy=policy,material_wire_sha=wire);self.assertEqual(raw,before);return result
 
     def test_fixed_policy_contains_all_nineteen_exact_rows_and_official_maven_package_rows(self):
         p=m.policy_document();self.assertEqual(sum(len(x["originalRows"]) for x in p["scopes"].values()),19)
@@ -49,7 +49,7 @@ class MavenDescriptorCodeScopeTests(unittest.TestCase):
                 a=self.fixture();policy,n,old,new,ident,physical,archive,summary,realm,coords,positives=a;scope=policy["scopes"]["verify:build"];r=scope["originalRows"][0];entry=archive["repositoryArchives"][path(n,new,"jar")]
                 if variant=="physical":physical[path(n,old,"pom")]="f"*64
                 if variant=="old-jar":
-                    physical[path(n,old,"jar")]="e"*64;scope["physicalMaterialCount"]=len(physical);scope["physicalMaterialSHA256"]=m.sha(m.canonical(physical))
+                    physical[path(n,old,"jar")]="e"*64;scope["physicalMaterialCount"]=len(physical);scope["physicalMaterialCanonicalMapSHA256"]=m.sha(m.canonical(physical))
                 if variant=="realm":realm["actualPluginRealmJars"][path(n,new,"jar")]="e"*64
                 if variant=="uninspected":archive["physicalArchiveCoverageComplete"]=False
                 if variant=="old-embedded":entry["inspection"]["metadata"].append({"publicTarget":n,"version":old})
@@ -89,14 +89,19 @@ class MavenDescriptorCodeScopeTests(unittest.TestCase):
         frozen=policy["scopes"]["verify:build"];wire=m.sha(b"synthetic wire")
         # A historical match only in the wire digest must remain unresolved.
         frozen["physicalMaterialSHA256"]=wire
+        frozen["physicalMaterialCanonicalMapSHA256"]="e"*64
         item=m.disposition("maven-build",False,report(coords,positives),archive,physical,summary,realm,
                            policy=policy,material_wire_sha=wire)
         self.assertEqual(item["unresolvedFindings"],1)
         def safe(d):return m.safe_projection({"maven-build":{"reviewedDescriptorScopeDisposition":d}})["maven-build"]
         got=safe(item)
-        self.assertEqual(got["physicalMaterialDigestComparison"],{"expectedReviewedSHA256":wire,
+        self.assertEqual(got["physicalMaterialDigestComparison"],{"expectedReviewedSHA256":wire,"expectedCanonicalMapSHA256":"e"*64,
                          "currentCanonicalMapSHA256":m.sha(m.canonical(physical)),"currentFingerprintWireSHA256":wire})
         self.assertFalse(got["identityChecks"]["physicalMaterialDigest"])
+        frozen["physicalMaterialCanonicalMapSHA256"]=m.sha(m.canonical(physical))
+        self.assertEqual(self.run_case((policy,n,old,new,ident,physical,archive,summary,realm,coords,positives),wire)["matchedReviewedNotApplicable"],1)
+        self.assertEqual(self.run_case((policy,n,old,new,ident,physical,archive,summary,realm,coords,positives),"f"*64)["unresolvedFindings"],1)
+        self.assertEqual(self.run_case((policy,n,old,new,ident,physical,archive,summary,realm,coords,positives),None)["unresolvedFindings"],1)
         for value in ("private arbitrary",True,{"path":"private"}):
             broken=copy.deepcopy(item);broken["actualPhysicalMaterialDigestComparison"]["currentFingerprintWireSHA256"]=value
             self.assertEqual(safe(broken),{"available":False})

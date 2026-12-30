@@ -1,0 +1,626 @@
+{
+  "actualUnfixedVendorRowsRetainBothOriginalIDs": true,
+  "historicalCoordinates": {
+    "syft": [
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "36879d586fd8001e84da8787190a11e4f78749e2a81dfe8b9b6931899fff31cf",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.0.0-20170915032832-14c0d48ead0c"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "36879d586fd8001e84da8787190a11e4f78749e2a81dfe8b9b6931899fff31cf",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "151e6a1839491c4b50dfe9c33451f06328d5518bd8ee4a0061de02b7ad332fb2",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.13.0"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "151e6a1839491c4b50dfe9c33451f06328d5518bd8ee4a0061de02b7ad332fb2",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "971579f17e9abc5926ab76214f533bd517cf4925c885243ac4755a1a0a7c69ef",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.14.0"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "971579f17e9abc5926ab76214f533bd517cf4925c885243ac4755a1a0a7c69ef",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "971579f17e9abc5926ab76214f533bd517cf4925c885243ac4755a1a0a7c69ef",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.15.0"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "971579f17e9abc5926ab76214f533bd517cf4925c885243ac4755a1a0a7c69ef",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "b26a1f71dc41b9992bafec38867987652d1293d046c652df549eed687149d862",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.22.0"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "b26a1f71dc41b9992bafec38867987652d1293d046c652df549eed687149d862",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "36879d586fd8001e84da8787190a11e4f78749e2a81dfe8b9b6931899fff31cf",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.3.0"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "36879d586fd8001e84da8787190a11e4f78749e2a81dfe8b9b6931899fff31cf",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "36879d586fd8001e84da8787190a11e4f78749e2a81dfe8b9b6931899fff31cf",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.3.1-0.20180807135948-17ff2d5776d2"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "36879d586fd8001e84da8787190a11e4f78749e2a81dfe8b9b6931899fff31cf",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "6c3c7adf2b0ad7143d913f4698d1908422369a5e6f198620f97f3e52f9a1b8dd",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.3.2"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "6c3c7adf2b0ad7143d913f4698d1908422369a5e6f198620f97f3e52f9a1b8dd",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.3.3"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.3.4"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.3.5"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.3.6"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "c45d669089427bc4635d07b185f9b9680332d1c48c75b3c49cb715b81a04a5b0",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.3.7"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "c45d669089427bc4635d07b185f9b9680332d1c48c75b3c49cb715b81a04a5b0",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "15929e76fce04aea4c92a354426bb43370684645a4ee03f2e75d0c2eb1466304",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.7.0"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "15929e76fce04aea4c92a354426bb43370684645a4ee03f2e75d0c2eb1466304",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "436f592e77b593b02fbea374e23ad3369c8623ff0d29c91de7de1e6672db9a41",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.9.0"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "436f592e77b593b02fbea374e23ad3369c8623ff0d29c91de7de1e6672db9a41",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "actualDownloadBeforeAudit": false,
+          "actualMetadataOnly": true,
+          "additionalVerifiedDownloadForAudit": false,
+          "compiled": false,
+          "isolatedAuditMetadataOnly": true,
+          "linked": false,
+          "selected": false,
+          "tests": false
+        }
+      }
+    ],
+    "trivy": [
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "36879d586fd8001e84da8787190a11e4f78749e2a81dfe8b9b6931899fff31cf",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.3.0"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "36879d586fd8001e84da8787190a11e4f78749e2a81dfe8b9b6931899fff31cf",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "auditOnlyDownload": false,
+          "buildTool": false,
+          "compiled": false,
+          "downloaded": false,
+          "goToolVendor": false,
+          "presentBeforeExhaustiveAudit": false,
+          "selected": false,
+          "tested": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "6c3c7adf2b0ad7143d913f4698d1908422369a5e6f198620f97f3e52f9a1b8dd",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.3.2"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "6c3c7adf2b0ad7143d913f4698d1908422369a5e6f198620f97f3e52f9a1b8dd",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "auditOnlyDownload": false,
+          "buildTool": false,
+          "compiled": false,
+          "downloaded": false,
+          "goToolVendor": false,
+          "presentBeforeExhaustiveAudit": false,
+          "selected": false,
+          "tested": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.3.3"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "auditOnlyDownload": false,
+          "buildTool": false,
+          "compiled": false,
+          "downloaded": false,
+          "goToolVendor": false,
+          "presentBeforeExhaustiveAudit": false,
+          "selected": false,
+          "tested": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.3.5"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "auditOnlyDownload": false,
+          "buildTool": false,
+          "compiled": false,
+          "downloaded": false,
+          "goToolVendor": false,
+          "presentBeforeExhaustiveAudit": false,
+          "selected": false,
+          "tested": false
+        }
+      },
+      {
+        "beforeMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "coordinate": [
+          "golang.org/x/text",
+          "0.3.6"
+        ],
+        "isolatedAuditMaterialSHA256": {
+          "info": null,
+          "mod": "fbb7a88ed140515e790eca7a10ffd319c9786b11c6a6c7e59f80f7fb37bb4542",
+          "zip": null
+        },
+        "reviewedRole": "HistoricalMetadataOnly",
+        "sourceRoles": {
+          "auditOnlyDownload": false,
+          "buildTool": false,
+          "compiled": false,
+          "downloaded": false,
+          "goToolVendor": false,
+          "presentBeforeExhaustiveAudit": false,
+          "selected": false,
+          "tested": false
+        }
+      }
+    ]
+  },
+  "officialImportScope": "golang.org/x/text/unicode/norm",
+  "officialRecords": {
+    "GHSA-jpjm-c3r5-q96r": {
+      "affectedPackage": "golang.org/x/text",
+      "affectedRanges": [
+        {
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "0.39.0"
+            }
+          ],
+          "type": "SEMVER"
+        }
+      ],
+      "aliases": [
+        "CVE-2026-56852"
+      ],
+      "approvedProviderModified": [
+        "2026-12-30T19:45:04.342112Z",
+        "2026-12-30T20:14:46.122690Z"
+      ],
+      "detailCanonicalExceptModifiedSHA256": "90173f04613df1916c0996b76bf474a0f31a0ab4cf94145adf3b950b00f38fcf",
+      "detailModified": "2026-12-30T19:45:04.342112104Z",
+      "officialReferenceURLs": [
+        "https://nvd.nist.gov/vuln/detail/CVE-2026-56852",
+        "https://go.dev/cl/794100",
+        "https://go.dev/issue/80142",
+        "https://pkg.go.dev/vuln/GO-2026-5970"
+      ],
+      "rawSHA256": "c50f92a33c9c980e0d6ac2cc3baa390fc220392061e7320749b76f7cacf85ce3"
+    },
+    "GO-2026-5970": {
+      "affectedPackage": "golang.org/x/text",
+      "affectedRanges": [
+        {
+          "events": [
+            {
+              "introduced": "0"
+            },
+            {
+              "fixed": "0.39.0"
+            }
+          ],
+          "type": "SEMVER"
+        }
+      ],
+      "aliases": [
+        "CVE-2026-56852"
+      ],
+      "approvedProviderModified": [
+        "2026-12-19T13:12:48.073289Z",
+        "2026-12-30T20:14:46.122690Z"
+      ],
+      "detailCanonicalExceptModifiedSHA256": "d66c1ae70f4a6ae3f1d365fe3ed909d0cdc2095334e6007e62b4d95fff3c3b70",
+      "detailModified": "2026-12-19T13:12:48.073289301Z",
+      "officialReferenceURLs": [
+        "https://go.dev/issue/80142",
+        "https://go.dev/cl/794100"
+      ],
+      "rawSHA256": "95752dc5099d331ff845b70318e9de7f3397641ef89ec1e7aa17a7a15e35d7a7"
+    }
+  },
+  "previousGoVendorScopePolicySHA256": "849dbbea0c38425b66998cf266a6c2d41a3b8719f84ee578dbeea826b9e51c0d",
+  "previousRolePolicySHA256": "d7965c340e525745c1cee81bc72f9807a77a592af7e83a29b85a6c7c80adbd40",
+  "publicObservationReceipts": {
+    "current-official-go-vendor-alias-revision-projection-r2.json": "89caf418e6b1887bf6ee8bc0b592375200c15366a2a8258e1c3c50c0ee1a738c",
+    "current-official-historical-xtext-projection-r1.json": "cd4ccedc2dac3d31984e786d0de3bf470bba0670e1e890bd45352e2aa21e7164"
+  },
+  "sameCVE": "CVE-2026-56852",
+  "schema": "carecontinuo-exact-go-norm-two-official-records-v2",
+  "vendorCoordinate": [
+    "golang.org/x/text",
+    "0.37.0"
+  ]
+}

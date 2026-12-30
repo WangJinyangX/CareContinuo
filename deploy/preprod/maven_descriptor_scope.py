@@ -4,7 +4,7 @@ import hashlib,json,re
 from pathlib import Path
 from reviewed_tool_scope import original_records
 
-POLICY_SHA256="4c0228da1dc82cf09611338de3d675e957c0f3f36b5c74288ce92fb52079533b"
+POLICY_SHA256="1a139e31c4cc55ac659e3b69c8b607e43681825c0c1f058a5a04c9239badaef6"
 POLICY=Path(__file__).with_name("reviewed-maven-descriptor-code-scope-v1.json")
 HEX=re.compile(r"[0-9a-f]{64}")
 IMPLEMENTATION_ROLES={"plexus-utils-implementation","beanutils-deserialization-implementation","commons-io-stream-reader-implementation","snappy-decoder-implementation","commons-io-path-implementation","commons-lang-recursion-implementation","beanutils-implementation","maven-shared-utils-implementation","beanutils-access-implementation"}
@@ -22,7 +22,9 @@ def policy_document():
     if sha(raw)!=POLICY_SHA256:raise ValueError("Changed reviewed Maven descriptor scope")
     d=json.loads(raw)
     if (d.get("schema")!="carecontinuo-exact-maven-descriptor-code-scope-v1" or len(d["officialAdvisories"])!=9 or
-            set(d["scopes"])!={"verify:build","verify:host","preproduction:build","preproduction:host"} or sum(len(x["originalRows"]) for x in d["scopes"].values())!=19):
+            set(d["scopes"])!={"verify:build","verify:host","preproduction:build","preproduction:host"} or sum(len(x["originalRows"]) for x in d["scopes"].values())!=19
+            or d.get("physicalMaterialDigestConventionActualObservationSHA256")!="405e58cd8241dc33c3540f367e3944c8ebd214fb374844826644928c38df23f9"
+            or any(not HEX.fullmatch(x["physicalMaterialSHA256"]) or not HEX.fullmatch(x["physicalMaterialCanonicalMapSHA256"]) for x in d["scopes"].values())):
         raise ValueError("Incomplete reviewed Maven descriptor scope")
     return d
 
@@ -74,7 +76,10 @@ def disposition(scope, preprod, original, archive, physical, realms, realm_recei
         "embeddedOrigins":archive.get("verifiedEmbeddedPublicOrigins")==frozen["verifiedEmbeddedPublicOrigins"],
         "applicationIdentity":app_identity==frozen["application"],
         "physicalMaterialCount":len(physical)==frozen["physicalMaterialCount"],
-        "physicalMaterialDigest":material_digest==frozen["physicalMaterialSHA256"],
+        # Original reviews recorded the complete fingerprint wire (not its
+        # relative canonical map). Actual 528259 independently measures both
+        # for all four scopes; require BOTH, never an either-or match.
+        "physicalMaterialDigest":material_wire_sha==frozen["physicalMaterialSHA256"] and material_digest==frozen["physicalMaterialCanonicalMapSHA256"],
         "realmJarCount":len(realm_jars)==frozen["realmJarCount"]==realms.get("physicalRealmJars"),
         "realmJarIdentity":all(physical.get(k)==v for k,v in realm_jars.items()),
     }
@@ -107,14 +112,14 @@ def disposition(scope, preprod, original, archive, physical, realms, realm_recei
                     reason="required current marker or independently proven origin not queried without current positive"
                 else:
                     resolved.append({**common,"method":"exact-old-POM-descriptor-not-runtime-implementation","officialRawSHA256":o["rawSHA256"],
-                                     "implementationRole":o["implementationRole"],"physicalMaterialSHA256":frozen["physicalMaterialSHA256"],"policySHA256":POLICY_SHA256});continue
+                                     "implementationRole":o["implementationRole"],"physicalMaterialSHA256":frozen["physicalMaterialSHA256"],"physicalMaterialCanonicalMapSHA256":frozen["physicalMaterialCanonicalMapSHA256"],"policySHA256":POLICY_SHA256});continue
         unresolved.append({**common,"reason":reason})
     return {"scope":"Exact old Maven POM-only records; no arbitrary class relocation or blanket Java clearance.","rawOriginalFindings":len(records),"matchedReviewedNotApplicable":len(resolved),"unresolvedFindings":len(unresolved),"actualScopeIdentityMatches":identity,"actualScopeIdentityChecks":identity_checks,
             "actualPhysicalMaterialDigestComparison":{"expectedReviewedSHA256":frozen["physicalMaterialSHA256"],
-                "currentCanonicalMapSHA256":material_digest,"currentFingerprintWireSHA256":material_wire_sha},
+                "expectedCanonicalMapSHA256":frozen["physicalMaterialCanonicalMapSHA256"],"currentCanonicalMapSHA256":material_digest,"currentFingerprintWireSHA256":material_wire_sha},
             "matchedOriginalRows":resolved,"unresolvedOriginalRows":unresolved,"policySHA256":POLICY_SHA256}
 
-# Only fixed booleans, numeric reason buckets and three validated whole-list
+# Only fixed booleans, numeric reason buckets and four validated whole-list
 # digest strings; never export material paths, rows or arbitrary messages.
 IDENTITY_CHECKS = frozenset(("completeArchiveCoverage","executionMode","archiveCounts","embeddedOrigins","applicationIdentity",
                              "physicalMaterialCount","physicalMaterialDigest","realmJarCount","realmJarIdentity"))
@@ -140,7 +145,7 @@ def safe_projection(summary):
         checks=d.get("actualScopeIdentityChecks")
         rows=d.get("unresolvedOriginalRows")
         comparison=d.get("actualPhysicalMaterialDigestComparison")
-        names={"expectedReviewedSHA256","currentCanonicalMapSHA256","currentFingerprintWireSHA256"}
+        names={"expectedReviewedSHA256","expectedCanonicalMapSHA256","currentCanonicalMapSHA256","currentFingerprintWireSHA256"}
         if (type(comparison) is not dict or set(comparison)!=names or
                 any(not isinstance(comparison[k],str) or not HEX.fullmatch(comparison[k]) for k in names-{"currentFingerprintWireSHA256"}) or
                 (comparison["currentFingerprintWireSHA256"] is not None and
@@ -149,7 +154,7 @@ def safe_projection(summary):
         numbers=[d.get(k) for k in ("rawOriginalFindings","matchedReviewedNotApplicable","unresolvedFindings")]
         if (type(checks) is not dict or set(checks)!=IDENTITY_CHECKS or any(type(v) is not bool for v in checks.values()) or
                 type(d.get("actualScopeIdentityMatches")) is not bool or d["actualScopeIdentityMatches"]!=all(checks.values()) or
-                checks["physicalMaterialDigest"]!=(comparison["expectedReviewedSHA256"]==comparison["currentCanonicalMapSHA256"]) or
+                checks["physicalMaterialDigest"]!=(comparison["expectedReviewedSHA256"]==comparison["currentFingerprintWireSHA256"] and comparison["expectedCanonicalMapSHA256"]==comparison["currentCanonicalMapSHA256"]) or
                 any(type(v) is not int or v<0 or v>=2**31 for v in numbers) or numbers[0]!=numbers[1]+numbers[2] or
                 type(rows) is not list or len(rows)!=numbers[2] or any(type(r) is not dict for r in rows)):
             result[scope]={"available":False};continue

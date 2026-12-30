@@ -133,6 +133,33 @@ class AcceptedRiskTests(unittest.TestCase):
             (raw/"test-packages.txt").write_bytes(b"changed")
             self.assertEqual(evaluate()["acceptedRiskFindings"],0)
 
+    def test_same_norm_cve_two_unfixed_original_rows_require_complete_current_alias_policy(self):
+        n=ar.norm;p=copy.deepcopy(self.policy)
+        p["goNormTwoOfficialRecordScopeSHA256"]=n.POLICY_SHA256
+        p["syftMaintenanceGo5970IdentityScopeSHA256"]=ar.syft_maintenance.ACTUAL_IDENTITY_POLICY_SHA256
+        mod="2026-12-30T20:14:46.122690Z";graph=(ar.NORM+"\n").encode();sha=ar.sha(graph)
+        rec={"maintenanceProfile":ar.syft_maintenance.PROFILE,"binarySha256":"a"*64,"resolvedInputs":{"compiled-packages.txt":sha,"test-packages.txt":sha}}
+        wanted={"binarySHA256":"a"*64,"stableRawEvidenceSHA256":{"compiled-packages.txt":sha,"test-packages.txt":sha},
+                "actualObservedFixedRoleFacts":{"compiledExactGoVendorNorm":True,"testedExactGoVendorNorm":True}}
+        rows=[{"coordinate":list(n.VENDOR),"id":i,"modified":mod} for i in sorted(n.IDS)]
+        vs={"matched":True,"normAliasScopeSHA256":n.POLICY_SHA256,"currentNormTwoOriginalRecords":rows}
+        disp={"actualIdentityMatches":True,"goVendorScopeDisposition":vs,"rawOriginalFindings":2,
+              "matchedReviewedNotApplicable":0,"unresolvedFindings":2,"unresolvedOriginalRows":rows}
+        rr=report("Go",[(n.VENDOR[0],n.VENDOR[1],i,mod) for i in sorted(n.IDS)])
+        with TemporaryDirectory() as td,patch.object(ar.syft_maintenance,"reviewed_identity_document",return_value=wanted):
+            d=Path(td);raw=d/"syft-tool";raw.mkdir()
+            for name in ("compiled-packages.txt","test-packages.txt"):(raw/name).write_bytes(graph)
+            def evaluate(policy=p,disposition=disp,record=rec):
+                return ar.tool_risk(policy,self.context,"syft",record,d,rr,"b"*64,disposition,{n.VENDOR})
+            v=evaluate();self.assertEqual((v["rawOriginalFindings"],v["acceptedRiskFindings"],v["unresolvedFindings"]),(2,2,0))
+            self.assertEqual({x["id"] for x in v["acceptedUnremediatedRiskRows"]},n.IDS)
+            self.assertEqual({x["sameCVE"] for x in v["acceptedUnremediatedRiskRows"]},{"CVE-2026-56852"})
+            for kwargs in ({"policy":{k:v for k,v in p.items() if k!="goNormTwoOfficialRecordScopeSHA256"}},
+                           {"disposition":{**disp,"goVendorScopeDisposition":{**vs,"matched":False}}},
+                           {"disposition":{**disp,"goVendorScopeDisposition":{**vs,"currentNormTwoOriginalRecords":rows[:1]}}},
+                           {"record":{**rec,"binarySha256":"0"*64}}):
+                self.assertEqual(evaluate(**kwargs)["acceptedRiskFindings"],0)
+
     def test_exact_legacy_docker_audit_only_preserves_other_unknown(self):
         p=copy.deepcopy(self.policy);p["trivyLegacyDockerAuditRiskScopeSHA256"]=ar.LEGACY_DOCKER_SCOPE_SHA
         wanted=json.loads(ar.LEGACY_DOCKER_SCOPE.read_bytes()); n,v=wanted["coordinate"]

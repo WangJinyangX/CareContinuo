@@ -10,6 +10,7 @@ from tempfile import TemporaryDirectory
 from pathlib import Path
 from build_inputs import verify_saved_layers
 import historical_metadata_scope as m
+import go_norm_alias_scope as norm
 from reviewed_tool_scope import disposition, role_kind
 
 
@@ -47,6 +48,24 @@ class ReviewedHistoricalMetadataTests(unittest.TestCase):
                 bad=disposition(tool,prior,records,scope,True,(),set(),self.policy,set(scope)-{key[:2]});self.assertLess(bad["matchedReviewedNotApplicable"],count)
                 bad=disposition(tool,prior,records,scope,False,(),set(),self.policy,set(scope));self.assertEqual(bad["matchedReviewedNotApplicable"],0)
                 bad=disposition(tool,prior,records,scope,True,{key[0]},set(),self.policy,set(scope));self.assertLess(bad["matchedReviewedNotApplicable"],count)
+
+    def test_precise_norm_two_raw_historical_rows_require_actual_no_source_and_both_ids(self):
+        for tool,count in (("trivy",5),("syft",15)):
+            rows=norm.historical_rows(tool);self.assertEqual(len(rows),count)
+            self.assertTrue(set(rows)<=m.LayerSourceAbsence(tool,self.policy).coordinates)
+            scope={k:actual(v) for k,v in rows.items()}
+            self.assertTrue(all(role_kind(tool,r)=="HistoricalMetadataOnly" for r in scope.values()))
+            pairs=[((*k,i),"2026-12-30T20:14:46.12269Z") for k in rows for i in sorted(norm.IDS)]
+            prior={"reviewedPriorRun":1,"advisories":{},"tools":{tool:{"expectedReviewedCandidateCount":0,"reviewedCoordinateRows":[]}}}
+            def result(p=pairs,s=scope,absent=set(scope),identity=True,replacements=()):
+                return disposition(tool,prior,wire(p),s,identity,replacements,set(),self.policy,absent)
+            self.assertEqual(result()["matchedReviewedNotApplicable"],2*count)
+            k=next(iter(scope));changed=copy.deepcopy(scope);changed[k]["beforeMaterialSHA256"]["mod"]="f"*64
+            for kwargs in ({"absent":set(scope)-{k}},{"s":changed},{"p":[x for x in pairs if x[0]!=(*k,norm.GHSA_ID)]},
+                           {"p":[(a,"unknown") if a==(*k,norm.GO_ID) else (a,b) for a,b in pairs]}):
+                self.assertEqual(result(**kwargs)["matchedReviewedNotApplicable"],2*(count-1))
+            self.assertEqual(result(identity=False)["matchedReviewedNotApplicable"],0)
+            self.assertEqual(result(replacements={k[0]})["matchedReviewedNotApplicable"],0)
 
     def test_changed_role_provider_package_or_physical_hash_never_matches(self):
         for tool in m.STAGES:

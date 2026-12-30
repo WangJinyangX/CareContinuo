@@ -8,6 +8,7 @@ from pathlib import Path
 
 from reviewed_tool_scope import original_records, trivy_rows, role_kind, selected_replacement_paths
 import syft_maintenance
+import go_norm_alias_scope as norm
 
 POLICY_SHA = "489b13f7293a55122c8e393cedfe131f84d926711566c4a1f35e5d6a49c48798"
 POLICY = Path(__file__).with_name("accepted_risk_policy.json")
@@ -34,6 +35,8 @@ def policy_document():
         raise ValueError("Unexpected fixed legacy Docker audit risk scope")
     if "syftMaintenanceGo5970IdentityScopeSHA256" in policy and policy["syftMaintenanceGo5970IdentityScopeSHA256"]!=syft_maintenance.ACTUAL_IDENTITY_POLICY_SHA256:
         raise ValueError("Unexpected exact maintained Syft GO5970 risk identity scope")
+    if "goNormTwoOfficialRecordScopeSHA256" in policy and policy["goNormTwoOfficialRecordScopeSHA256"]!=norm.POLICY_SHA256:
+        raise ValueError("Unexpected exact same-CVE Go norm two-record risk scope")
     return policy
 
 
@@ -173,7 +176,21 @@ def tool_risk(policy,context,tool,record,directory,original,original_sha,disposi
                         "actualCompilationExactVendorPackagePresent":facts["compiledExactGoVendorNorm"],"actualTestExactVendorPackagePresent":facts["testedExactGoVendorNorm"]}
 
         actual=original_records(original)
-        candidates=[v for v in disposition["unresolvedOriginalRows"] if (tuple(v["coordinate"]),v["id"],v["modified"])==(target[:2],target[2],g["providerModified"])]
+        vscope=disposition.get("goVendorScopeDisposition",{})
+        # New two-record same-risk scope only after the actual complete vendor
+        # roster, provenance and exact provider proof passed. Old compiled
+        # and test graph/identity checks remain below. No new external role.
+        current_norm_rows=vscope.get("currentNormTwoOriginalRecords",[])
+        exact_norm_pair=({(tuple(r["coordinate"]),r["id"],r["modified"]) for r in current_norm_rows}
+                         if isinstance(current_norm_rows,list) and all(isinstance(r,dict) and set(r)=={"coordinate","id","modified"} for r in current_norm_rows) else set())
+        alias_key=(*norm.VENDOR,norm.GHSA_ID)
+        active_pair=(policy.get("goNormTwoOfficialRecordScopeSHA256")==norm.POLICY_SHA256
+                     and vscope.get("normAliasScopeSHA256")==norm.POLICY_SHA256 and vscope.get("matched") is True
+                     and target==(*norm.VENDOR,norm.GO_ID)
+                     and len(current_norm_rows)==2 and exact_norm_pair=={(norm.VENDOR,norm.GO_ID,actual.get(target)),(norm.VENDOR,norm.GHSA_ID,actual.get(alias_key))}
+                     and all(norm.provider_time(actual.get(k)) is not None for k in (target,alias_key)))
+        current_go_modified=actual.get(target) if active_pair else g["providerModified"]
+        candidates=[v for v in disposition["unresolvedOriginalRows"] if (tuple(v["coordinate"]),v["id"],v["modified"])==(target[:2],target[2],current_go_modified)]
         raw=directory/(tool+"-tool")
         testname="test-packages.json" if tool=="trivy" else "test-packages.txt"
         compile=(raw/"compiled-packages.txt").read_bytes()
@@ -190,18 +207,30 @@ def tool_risk(policy,context,tool,record,directory,original,original_sha,disposi
         else:
             test_present=NORM in tests.decode("utf8").splitlines()
             vendor_present=actual_syft_vendor is not None and target[:2] in actual_syft_vendor
-        if (current_reviewed_scope and disposition["actualIdentityMatches"] is True and len(candidates)==1 and actual.get(target)==g["providerModified"]
+        if (current_reviewed_scope and disposition["actualIdentityMatches"] is True and len(candidates)==1 and actual.get(target)==current_go_modified
                 and wanted["currentVendorRecord"]==[target[0],target[1],g["providerModified"]]
                 and record["binarySha256"]==wanted["scannerBinarySHA256"]
                 and sha(compile)==record["resolvedInputs"]["compiled-packages.txt"]==wanted["actualCompilationGraphSHA256"]
                 and sha(tests)==record["resolvedInputs"][testname]==wanted["actualTestGraphSHA256"]
                 and NORM in compile.decode("utf8").splitlines() and test_present and vendor_present
                 and wanted["actualCompilationExactVendorPackagePresent"] is True and wanted["actualTestExactVendorPackagePresent"] is True):
-            rows=[{"coordinate":list(target[:2]),"id":target[2],"modified":g["providerModified"],
+            rows=[{"coordinate":list(target[:2]),"id":target[2],"modified":current_go_modified,
                    "officialDetailSHA256":g["officialDetailSHA256"],"officialNoCompatibleGoReleaseSHA256":g["priorOfficialSupportedLineBlockerSHA256"],
                    "binarySHA256":record["binarySha256"],"compileGraphSHA256":sha(compile),"testGraphSHA256":sha(tests),
                    "role":"actual auxiliary scanner build/test graph includes exact Go vendor norm; not a formal runtime waiver",
                    "historicalSameIDOccurrencesRetained":sum(1 for k in actual if k[2]==target[2] and k!=target)}]
+            if active_pair:
+                alias_modified=actual[alias_key]
+                alias_candidates=[v for v in disposition["unresolvedOriginalRows"] if (tuple(v["coordinate"]),v["id"],v["modified"])==(norm.VENDOR,norm.GHSA_ID,alias_modified)]
+                if len(alias_candidates)==1:
+                    official=norm.policy_document()
+                    # Keep the independent two original records as two risk
+                    # rows, not two distinct CVEs, and never deduplicate raw.
+                    rows[0].update({"sameCVE":official["sameCVE"],"normAliasScopeSHA256":norm.POLICY_SHA256})
+                    rows.append({**rows[0],"id":norm.GHSA_ID,"modified":alias_modified,
+                                 "officialDetailSHA256":official["officialRecords"][norm.GHSA_ID]["rawSHA256"],
+                                 "sameOfficialGoRecord":norm.GO_ID,
+                                 "historicalSameIDOccurrencesRetained":sum(1 for k in actual if k[2]==norm.GHSA_ID and k!=alias_key)})
     legacy=legacy_docker_candidates(policy,context,tool,record,directory,actual,disposition,trivy_roles_raw) if tool=="trivy" and context else []
     rows.extend(legacy)
     raw_count=disposition["rawOriginalFindings"]

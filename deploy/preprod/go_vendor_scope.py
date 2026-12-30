@@ -10,6 +10,7 @@ import hashlib
 import json
 from pathlib import Path, PurePosixPath
 import re
+import go_norm_alias_scope as norm
 
 POLICY_SHA = "849dbbea0c38425b66998cf266a6c2d41a3b8719f84ee578dbeea826b9e51c0d"
 POLICY = Path(__file__).with_name("go-vendor-reviewed-scope-v1.json")
@@ -129,8 +130,8 @@ def role_matches(tool, row):
             and row["beforeMaterialSHA256"] == row["isolatedAuditMaterialSHA256"] == NO_MATERIALS)
 
 
-def apply_scope(tool, disposition, records, actual_rows, replacements, actual_vendor, official_vendor, stage, proof, measured):
-    """Require entire current 19-row provider snapshot and physical role scope.
+def apply_scope(tool, disposition, records, actual_rows, replacements, actual_vendor, official_vendor, stage, proof, measured, norm_provider_proof=None):
+    """Require entire current 20-row provider snapshot and physical role scope.
 
     Do not alter original evidence. Any extra/new vendor record, missing/changed
     revision, external copy, graph/replacement or physical mismatch retains all
@@ -139,12 +140,18 @@ def apply_scope(tool, disposition, records, actual_rows, replacements, actual_ve
     policy = policy_document()
     rows = policy["onlyExactReviewedToolVendorCoordinates"]
     expected = {(*r["coordinate"], r["id"]): r["providerModified"] for r in rows}
+    norm_provider_proof=norm.provider_proof(records,tool) if norm_provider_proof is None else norm_provider_proof
     current = {key: value for key, value in records.items() if key[:2] in official_vendor}
+    target=(*norm.VENDOR,norm.GHSA_ID)
+    required_keys=set(expected)|{target}
+    fixed_keys={k for k in expected if k!=(*norm.VENDOR,norm.GO_ID)}
     unexplained = {(*r["coordinate"], r["id"]): r["modified"] for r in disposition["unresolvedOriginalRows"]}
     result = deepcopy(disposition)
     physical_match = proof_matches(tool, stage, proof, measured)
-    coordinate_match = actual_vendor == official_vendor and current == expected and all(unexplained.get(k) == v for k, v in expected.items())
-    roles_match = coordinate_match and all(role_matches(tool, actual_rows.get(k[:2])) for k in expected)
+    coordinate_match = (actual_vendor == official_vendor and set(current)==required_keys and
+                        all(current[k]==expected[k] for k in fixed_keys) and norm.exact_pair(current,norm_provider_proof,norm.VENDOR)
+                        and all(unexplained.get(k)==v for k,v in current.items()))
+    roles_match = coordinate_match and all(role_matches(tool, actual_rows.get(k[:2])) for k in required_keys)
     names = {name for name, _ in official_vendor}
     no_replacement = not any(n == k or n.startswith(k + "/") or k.startswith(n + "/") for n in names for k in replacements)
     matched = disposition["actualIdentityMatches"] is True and physical_match and coordinate_match and roles_match and no_replacement
@@ -174,7 +181,10 @@ def apply_scope(tool, disposition, records, actual_rows, replacements, actual_ve
         "rawVendorOriginalFindings": len(current), "matchedAbsentImplementation": sum(r["method"] == "absent-vendor-implementation" for r in classified),
         "matchedOfficialGoPatchedScope": sum(r["method"] != "absent-vendor-implementation" for r in classified),
         "unresolvedVendorOriginalFindings": len(current) - len(classified), "matchedRows": classified,
-        "unfixedGO5970NotDisposedByThisRule": True}
+        "unfixedGO5970NotDisposedByThisRule": True,"normAliasScopeSHA256":norm.POLICY_SHA256,
+        "currentNormTwoOriginalRecords":[{"coordinate":list(norm.VENDOR),"id":i,"modified":current.get((*norm.VENDOR,i))}
+                                         for i in sorted(norm.IDS)] if matched else [],
+        "currentNormLiveDetailEvidence":norm_provider_proof["liveDetailEvidence"]}
     return result
 
 

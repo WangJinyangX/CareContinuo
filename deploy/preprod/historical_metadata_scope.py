@@ -5,6 +5,7 @@ linked, replacement, compiler/vendor, or unproven physical source coordinate.
 """
 import hashlib,json,posixpath,re
 from pathlib import Path, PurePosixPath
+import go_norm_alias_scope as norm
 
 POLICY_SHA256 = "e0926e6e89a854af2ccd8110f8a02f61c84d7eef8d8c45c670c085b826c0c35a"
 POLICY = Path(__file__).with_name("reviewed-tool-historical-metadata-scope-v1.json")
@@ -45,7 +46,7 @@ class LayerSourceAbsence:
     complete compiler/test/link and vendor/replace roles remain separate checks.
     """
     def __init__(self,tool,doc):
-        self.tool=tool;self.coordinates={k[:2] for k in entries(doc,tool)};self.roots={};self.ancestors={};self.observed=set()
+        self.tool=tool;self.coordinates={k[:2] for k in entries(doc,tool)}|set(norm.historical_rows(tool));self.roots={};self.ancestors={};self.observed=set()
         if tool=="trivy":
             for path in ("mods","work"):self.roots[path]=set(self.coordinates)
         else:
@@ -90,19 +91,19 @@ class LayerSourceAbsence:
 
     def receipt(self,obj,packed):
         if not obj["layers"] or len(packed)!=len(obj["layers"]):raise ValueError("Incomplete historical source path layer chain")
-        return {"policySHA256":POLICY_SHA256,"tool":self.tool,"configDigest":obj["configDigest"],"verifiedDiffIDs":obj["layers"],"verifiedPackedDigests":packed,
+        return {"policySHA256":POLICY_SHA256,"normAliasSourceScopeSHA256":norm.POLICY_SHA256,"tool":self.tool,"configDigest":obj["configDigest"],"verifiedDiffIDs":obj["layers"],"verifiedPackedDigests":packed,
                 "checkedCoordinates":[list(c) for c in sorted(self.coordinates)],"absentInEverySelectedLayer":[list(c) for c in sorted(self.coordinates-self.observed)]}
 
 
 def current_absent(tool,doc,stage,measurement):
     if not measurement or measurement.get("status")!="measured" or measurement.get("consumers")!=[tool+":"+STAGES[tool]]:return set()
     image=measurement.get("image",{});arc=image.get("archiveCoverage",{});proof=arc.get("historicalMetadataSourceAbsence",{})
-    coords={k[:2] for k in entries(doc,tool)};checked=[list(c) for c in sorted(coords)]
+    coords={k[:2] for k in entries(doc,tool)}|set(norm.historical_rows(tool));checked=[list(c) for c in sorted(coords)]
     if (image.get("configDigest")!=stage.get("configDigest") or image.get("layers")!=stage.get("layers") or not image.get("layers") or
             proof.get("configDigest")!=image["configDigest"] or proof.get("verifiedDiffIDs")!=image["layers"] or arc.get("verifiedDiffIDs")!=image["layers"] or
             proof.get("verifiedPackedDigests")!=arc.get("packedLayerDigests") or not isinstance(proof.get("verifiedPackedDigests"),list) or len(proof["verifiedPackedDigests"])!=len(image["layers"]) or
             any(type(x) is not str or not re.fullmatch(r"sha256:[0-9a-f]{64}",x) for x in (*image["layers"],*proof["verifiedPackedDigests"])) or
-            proof.get("tool")!=tool or proof.get("policySHA256")!=POLICY_SHA256 or proof.get("checkedCoordinates")!=checked):return set()
+            proof.get("tool")!=tool or proof.get("policySHA256")!=POLICY_SHA256 or proof.get("normAliasSourceScopeSHA256")!=norm.POLICY_SHA256 or proof.get("checkedCoordinates")!=checked):return set()
     raw=proof.get("absentInEverySelectedLayer")
     if not isinstance(raw,list) or any(not isinstance(c,list) or len(c)!=2 or any(type(x) is not str for x in c) for c in raw):return set()
     absent={tuple(c) for c in raw}
