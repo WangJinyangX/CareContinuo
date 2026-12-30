@@ -118,6 +118,58 @@ class ActualMavenArchiveScopeTests(unittest.TestCase):
             self.assertIsNone(validate_verify_application_receipt({"mode":"resolve","commandExit":0},"resolve"))
             with self.assertRaises(ValueError):validate_verify_application_receipt(record|{"mode":"resolve"},"resolve")
 
+    def test_legacy_zero_directory_only_exact_archive_member_and_attributes(self):
+        directory="META-INF/maven/synthetic.public/group/"
+        def legacy_zip(path=directory,data=b"",attr=0xffff0010):
+            member=ZipInfo(path);member.create_system=3;member.external_attr=attr
+            return jar([(member,data),("safe.class",b"synthetic")])
+        raw=legacy_zip();digest=scope.sha(raw);path_hash=scope.sha(directory.rstrip("/").encode())
+        expected={digest:{"bytes":len(raw),"pathSHA256":[path_hash]}}
+        self.assertEqual(inspect(raw)["status"],"unresolved")
+        with patch.dict(scope.LEGACY_EMPTY_DIRECTORY_ARCHIVES,expected,clear=True):
+            row=inspect(raw);self.assertEqual(row["status"],"inspected")
+            self.assertEqual(row["inspection"]["legacyEmptyDirectories"],[{"pathSHA256":path_hash,"createSystem":3,"externalAttrHex":"ffff0010","bytes":0,"compressedBytes":0,"CRC32":0,"flagBits":0,"extraBytes":0}])
+            changed=legacy_zip(path=directory.replace("group","other"))
+            # A caller claiming the reviewed archive SHA for different bytes
+            # must not gain the literal legacy exception.
+            self.assertEqual(scope.archive_row(io.BytesIO(changed),len(changed),digest)["status"],"unresolved")
+            repo=self.repo|{"synthetic-legacy.jar":row};expected_repo=self.expected_repo|{"synthetic-legacy.jar":digest}
+            result=self.report(repo=repo,expected=expected_repo)
+            self.assertEqual(result["counts"]["reviewedLegacyEmptyDirectories"],1)
+            forged=copy.deepcopy(row);forged["inspection"]["legacyEmptyDirectories"]=[]
+            with self.assertRaises(ValueError):self.report(repo=self.repo|{"synthetic-legacy.jar":forged},expected=expected_repo)
+        # Even an independently named synthetic archive identity may not turn
+        # a non-empty, linked or differently encoded entry into a directory.
+        for b in (legacy_zip(data=b"unexpected"),legacy_zip(attr=(stat.S_IFLNK|0o777)<<16),legacy_zip(attr=0xffff0000),legacy_zip(path="unreviewed/")):
+            with patch.dict(scope.LEGACY_EMPTY_DIRECTORY_ARCHIVES,{scope.sha(b):{"bytes":len(b),"pathSHA256":[path_hash]}},clear=True):
+                self.assertEqual(inspect(b)["status"],"unresolved")
+
+    def test_fixed_mother_nested_public_origins_are_exact_and_add_queries(self):
+        children={"META-INF/loader/synthetic.jar":jar([("public/Loader.class",b"synthetic Loader")]),
+                  "META-INF/jarmode/synthetic.jar":jar([("public/Jarmode.class",b"synthetic Jarmode")])}
+        mother_bytes=jar(list(children.items()));mother=inspect(mother_bytes);repo=self.repo|{"synthetic-mother.jar":mother};expected=self.expected_repo|{"synthetic-mother.jar":mother["sha256"]}
+        unreviewed=self.report(repo=repo,expected=expected);self.assertEqual(unreviewed["counts"]["unboundNestedArchives"],2)
+        pins={}
+        for i,(path,raw) in enumerate(sorted(children.items())):
+            child=inspect(raw);pins[scope.sha(path.encode())]={"coordinate":"example.org:tool-"+str(i),"version":"1.0","path":path,"bytes":len(raw),"sha256":scope.sha(raw),"memberSetSHA256":child["inspection"]["memberSetSHA256"],"standaloneSHA256":scope.sha(raw),"identityKind":"synthetic exact origin","licenseAndNoticeSHA256":{}}
+        with patch.object(scope,"EMBEDDED_PUBLIC_MOTHER_SHA256",mother["sha256"]),patch.object(scope,"EMBEDDED_PUBLIC_MOTHER_BYTES",len(mother_bytes)),patch.dict(scope.EMBEDDED_PUBLIC_ORIGINS,pins,clear=True):
+            valid=self.report(repo=repo,expected=expected);self.assertTrue(valid["physicalArchiveCoverageComplete"]);self.assertEqual(valid["counts"]["unboundNestedArchives"],0)
+            self.assertEqual(scope.embedded_coordinates(valid),{("example.org:tool-0","1.0"),("example.org:tool-1","1.0")})
+            self.assertTrue(valid["advisoryDisposition"].startswith("none;"))
+            # Same child bytes may be found in another archive only after the
+            # actual exact reviewed mother/children were present in this scope.
+            app=inspect(jar([("BOOT-INF/lib/another.jar",next(iter(children.values())))]))
+            self.assertTrue(self.report(app=app,repo=repo,expected=expected)["physicalArchiveCoverageComplete"])
+            self.assertFalse(self.report(app=app)["physicalArchiveCoverageComplete"])
+            for change in ("missing","hash","members","path","size"):
+                bad=copy.deepcopy(mother);nested=bad["inspection"]["nested"]
+                if change=="missing":nested.pop()
+                elif change=="hash":nested[0]["sha256"]="f"*64
+                elif change=="members":nested[0]["inspection"]["memberSetSHA256"]="f"*64
+                elif change=="path":nested[0]["pathSHA256"]="f"*64
+                else:nested[0]["bytes"]+=1
+                with self.assertRaises(ValueError):self.report(repo=self.repo|{"synthetic-mother.jar":bad},expected=expected)
+
     def test_actual_expected_archive_set_and_mode_are_strict(self):
         with self.assertRaises(ValueError):self.report(expected={})
         with self.assertRaises(ValueError):self.report(repo={"other.jar":self.row})

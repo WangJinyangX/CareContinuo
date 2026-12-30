@@ -1365,6 +1365,7 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
         expected_repository={k:v for k,v in physical.items() if k.endswith(".jar")},expected_launcher=expected_jars,
         application_sha=api_build["mavenApplicationArchiveSHA256"],binding=archive_binding)
     if stage_scope!=actual_stage_scope:raise ValueError("Actual same-stage Maven archive scope changed")
+    queries["maven-build"]=dependency_queries("Maven",set(maven_inventory(raw_maven,repo_path))|maven_scope.embedded_coordinates(actual_stage_scope))
     archive_gaps=int(not stage_scope["physicalArchiveCoverageComplete"]);ci_archive_scope=None
     lock=Path("web/package-lock.json")
     npm=checked_npm(directory/"web-resolved-inputs.json",directory/"web-npm-platform.json",
@@ -1460,6 +1461,7 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
             binding={"mode":"resolve" if preprod else "verify","revision":build_record["revision"],"mavenReceiptSHA256":digest(ci_file),
                      "actualVerifyApplication":app_proof,"repositoryFingerprintSHA256":maven_artifact_map_digest(ci_artifacts)})
         archive_gaps+=int(not ci_archive_scope["physicalArchiveCoverageComplete"])
+        queries["maven-ci"]=dependency_queries("Maven",set(maven_inventory(ci_artifact_lines,ci_repository.as_posix()))|maven_scope.embedded_coordinates(ci_archive_scope))
         # Query the exactly identical verified launcher artifact once; its host
         # and builder physical evidence remain separate. Realm scans stay separate.
         if not preprod:
@@ -1503,6 +1505,7 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
         if scope=="maven-build":
             result[scope]["physicalArchiveScope"]={"sha256":maven_scope.sha(maven_scope.canonical(stage_scope)),
                 "counts":stage_scope["counts"],"physicalArchiveCoverageComplete":stage_scope["physicalArchiveCoverageComplete"],
+                "verifiedEmbeddedPublicCoordinates":sorted(maven_scope.embedded_coordinates(stage_scope)),
                 "advisoryDisposition":stage_scope["advisoryDisposition"]}
         if scope=="maven-ci" and ci_archive_scope is not None:
             result[scope]["physicalArchiveScope"]=ci_archive_scope
