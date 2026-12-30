@@ -1762,6 +1762,7 @@ def scan(directory, compose, preprod):
             try:
                 projection=go_vendor_scope.safe_gate_projection(source_findings,dependency_findings,incomplete_native,incomplete_maven_archives,incomplete_vendor_scope,incomplete_gosu,expired_risk_window,base_dispositions,all_results,json.loads((reports/"resolved-advisories-summary.json").read_bytes()),
                     hosted=os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY")=="WangJinyangX/CareContinuo",preprod=preprod)
+                projection["gosuScope"] = gosu_scope.safe_projection(gosu_collection)
             except (OSError,ValueError,TypeError,KeyError,AttributeError):
                 projection={"projectionUnavailable":True}
             print("Stage scan aggregate blocked: "+json.dumps(projection,sort_keys=True,separators=(",",":")),flush=True)

@@ -71,19 +71,34 @@ def proof(raw, *, source_locks, before, after, builder, final, build_info):
     # nm -size may fail for a stripped binary. Never infer absence from failed
     # or empty/structurally ambiguous output. Unrecognised rows are a gap.
     names = []
+    undefined_names = []
     verified_nm = int(status) == 0
     if verified_nm:
         for line in raw["gosu-nm.txt"].decode("utf-8", errors="strict").splitlines():
+            # Go 1.27.5 cmd/nm/nm.go L150-158 prints an empty %8s
+            # address for U, then one space and %10d size. Only its exact
+            # zero-size undefined shape is a non-definition; anything else
+            # must not prove absence. Never ignore an undefined norm reference.
+            undefined = re.fullmatch(r" {18}0 U (\S(?:.*\S)?)", line)
+            if undefined:
+                undefined_names.append(undefined[1])
+                continue
             m = re.fullmatch(r"\s*([0-9a-fA-F]+)\s+([0-9]+)\s+([A-Za-z?])\s+(\S(?:.*\S)?)\s*", line)
-            if not m:
+            if not m or m[3].upper() == "U":
                 verified_nm = False
                 break
-            if int(m[2]) > 0 and m[3].upper() != "U":
+            if int(m[2]) > 0:
                 names.append(m[4])
         verified_nm = verified_nm and "main.main" in names and "runtime.main" in names
-    norm_symbols = [n for n in names if NORM + "." in n or NORM + "/" in n] if verified_nm else []
+    def norm_name(n):
+        return NORM + "." in n or NORM + "/" in n or n == NORM
+    norm_symbols = [n for n in names if norm_name(n)] if verified_nm else []
+    undefined_norm = [n for n in undefined_names if norm_name(n)] if verified_nm else []
     observed = bool(norm_packages or norm_symbols)
-    state = "actual-norm-observed" if observed else ("not-observed-in-complete-graph-and-nm" if verified_nm else "unknown-nm-unavailable-or-ambiguous")
+    state = ("actual-norm-observed" if observed else
+             "unknown-norm-undefined-symbol" if undefined_norm else
+             "not-observed-in-complete-graph-and-nm" if verified_nm else
+             "unknown-nm-unavailable-or-ambiguous")
     return {"schema": 1, "goToolchain": ENV["GOVERSION"], "builderConfigDigest": builder["configDigest"],
             "builderOrderedDiffIDs": builder["layers"], "finalConfigDigest": final["configDigest"],
             "finalOrderedDiffIDs": final["layers"], "actualCopiedBinarySHA256": binary_sha,
@@ -91,7 +106,25 @@ def proof(raw, *, source_locks, before, after, builder, final, build_info):
             "captureSHA256": {k: sha(v) for k,v in raw.items()}, "actualCompileGraphPackages": len(lines),
             "actualNormPackageRows": len(norm_packages), "nmExit": int(status),
             "nmDefinedNonzeroSymbols": len(names) if verified_nm else None,
-            "nmExactNormSymbols": len(norm_symbols) if verified_nm else None, "state": state,
+            "nmExactNormSymbols": len(norm_symbols) if verified_nm else None,
+            "nmUndefinedSymbols": len(undefined_names) if verified_nm else None,
+            "nmUndefinedNormSymbols": len(undefined_norm) if verified_nm else None, "state": state,
             "actualVulnerabilityDisposition": "not-assessed; independent formal-runtime scope review required",
             "scopeCompleteForCollection": verified_nm,
             "rawSymbolAndGraphBytes": "not exported; fixed digest/count only"}
+
+
+def safe_projection(receipt):
+    """Only the existing Gosu collector's bounded fixed state/counts."""
+    states = {"actual-norm-observed", "unknown-norm-undefined-symbol",
+              "not-observed-in-complete-graph-and-nm", "unknown-nm-unavailable-or-ambiguous"}
+    fields = {"nmExit": 255, "actualCompileGraphPackages": 16 * 1024 * 1024,
+              "actualNormPackageRows": 16 * 1024 * 1024, "nmDefinedNonzeroSymbols": 16 * 1024 * 1024,
+              "nmExactNormSymbols": 16 * 1024 * 1024, "nmUndefinedSymbols": 16 * 1024 * 1024,
+              "nmUndefinedNormSymbols": 16 * 1024 * 1024}
+    if type(receipt) is not dict or type(receipt.get("state")) is not str or receipt["state"] not in states:
+        return {"state": "unavailable", **dict.fromkeys(fields)}
+    def safe_number(key, maximum):
+        v = receipt.get(key)
+        return v if type(v) is int and 0 <= v <= maximum else None
+    return {"state": receipt["state"], **{k: safe_number(k, m) for k, m in fields.items()}}

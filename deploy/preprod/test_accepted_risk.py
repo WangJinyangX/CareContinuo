@@ -183,6 +183,35 @@ class GosuScopeTests(unittest.TestCase):
                 self.assertEqual(p["state"],"unknown-nm-unavailable-or-ambiguous")
                 self.assertFalse(p["scopeCompleteForCollection"]);self.assertIsNone(p["nmExactNormSymbols"])
 
+    def test_gosu_official_undefined_nm_shape_never_proves_a_norm_reference_absent(self):
+        raw,kw=self.fixture()
+        official=lambda name,size=0:f"{'':>8} {size:>10d} U {name}\n".encode()
+        normal=gs.proof({**raw,"gosu-nm.txt":raw["gosu-nm.txt"]+official("externally_undefined")},**kw)
+        self.assertEqual(normal["state"],"not-observed-in-complete-graph-and-nm")
+        self.assertEqual((normal["nmDefinedNonzeroSymbols"],normal["nmUndefinedSymbols"],normal["nmUndefinedNormSymbols"]),(2,1,0))
+        self.assertTrue(normal["scopeCompleteForCollection"])
+        norm=gs.proof({**raw,"gosu-nm.txt":raw["gosu-nm.txt"]+official(gs.NORM+".Form.method")},**kw)
+        self.assertEqual(norm["state"],"unknown-norm-undefined-symbol")
+        self.assertEqual(norm["nmUndefinedNormSymbols"],1)
+        for malformed in (official("external",1),b" 1234 0 U external\n",b" 0 U external\n"):
+            with self.subTest(malformed=malformed):
+                proof=gs.proof({**raw,"gosu-nm.txt":raw["gosu-nm.txt"]+malformed},**kw)
+                self.assertEqual(proof["state"],"unknown-nm-unavailable-or-ambiguous")
+                self.assertFalse(proof["scopeCompleteForCollection"])
+
+    def test_gosu_projection_never_emits_unknown_raw_values(self):
+        raw,kw=self.fixture();proof=gs.proof(raw,**kw)
+        projected=gs.safe_projection(proof)
+        self.assertEqual(projected["state"],"not-observed-in-complete-graph-and-nm")
+        self.assertEqual(projected["nmDefinedNonzeroSymbols"],2)
+        marker="ARBITRARY_PRIVATE_VALUE"
+        invalid=gs.safe_projection({**proof,"state":marker})
+        self.assertEqual(invalid["state"],"unavailable")
+        self.assertIsNone(invalid["nmExit"])
+        malformed=gs.safe_projection({**proof,"nmExit":True,"nmExactNormSymbols":marker})
+        self.assertIsNone(malformed["nmExit"]);self.assertIsNone(malformed["nmExactNormSymbols"])
+        self.assertNotIn(marker,json.dumps(malformed))
+
     def test_gosu_official_goenv_effective_empty_offline_exact(self):
         raw,kw=self.fixture()
         self.assertEqual(gs.ENV["GOENV"],"")
