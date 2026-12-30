@@ -167,42 +167,51 @@ class StageEvidenceTests(unittest.TestCase):
             def put(n,x):(raw/n).write_text(x,encoding="utf8")
             put("official-source.json",json.dumps({"Path":"github.com/anchore/syft","Version":"v1.58.0","Sum":"h1:5kkSfVrbJLKl0KjjgPnGNVFN7JLdXM//ACTHuzucBjk=","Origin":{"Hash":"0849d9ac0695f61ecbfa508ae7371db90d35ddea"}}))
             put("xnet-source.json",json.dumps({"Path":"golang.org/x/net","Version":"v0.64.0","Sum":"h1:53ifrhEzp+ONK30skBCpjs0ucZyn/eIpWUhqQQjrFNM="}))
+            import syft_maintenance as sm
+            pins=sm.read_pins()
             original={"Module":{"Path":"github.com/anchore/syft"},"Require":[{"Path":"golang.org/x/net","Version":"v0.63.0"},{"Path":"golang.org/x/crypto","Version":"v0.59.0"}]}
-            updated={**original,"Require":[{"Path":"golang.org/x/net","Version":"v0.64.0"},{"Path":"golang.org/x/crypto","Version":"v0.60.0"}]}
+            updated={**original,"Require":[{"Path":"golang.org/x/net","Version":"v0.64.0"},{"Path":"golang.org/x/crypto","Version":"v0.60.0"}]+[{"Path":n,"Version":v["version"],"Indirect":True} for n,v in pins.items()]}
             put("original-go-mod.json",json.dumps(original));put("patched-go-mod.json",json.dumps(updated))
-            selected={"Path":"golang.org/x/net","Version":"v0.64.0","Sum":"h1:fixture","GoModSum":"h1:fixture"}
-            put("selected-modules.json",json.dumps(selected));put("module-downloads.json",json.dumps(selected))
+            selected=[{"Path":n,"Version":v,"Sum":"h1:fixture","GoModSum":"h1:fixture"} for n,v in (("golang.org/x/net","v0.64.0"),("golang.org/x/crypto","v0.60.0"))]
+            selected += [{"Path":n,"Version":v["version"],"Sum":v["sum"],"GoModSum":v["goModSum"]} for n,v in pins.items()]
+            put("selected-modules.json","\n".join(json.dumps(row) for row in selected));put("module-downloads.json","\n".join(json.dumps(row) for row in selected))
+            put("module-graph.txt","".join("github.com/anchore/syft "+row["Path"]+"@"+row["Version"]+"\n" for row in selected))
+            put("version.txt","Version: "+sm.PROFILE+"\n")
             put("compiled-packages.txt","net/http\nmain\tgithub.com/anchore/syft\t\nx/net\tgolang.org/x/net\tv0.64.0\n")
             put("test-packages.txt","example [test fixture]\tgolang.org/x/net\tv0.64.0\n")
             put("actual-module-zips.txt","./golang.org/x/net/@v/v0.64.0.zip\n./github.com/anchore/syft/@v/v1.58.0.zip\n")
             material="".join("a"*64+"  ./"+path+"\n" for path in (
                 "golang.org/x/net/@v/v0.64.0.zip","golang.org/x/net/@v/v0.64.0.mod","golang.org/x/net/@v/v0.64.0.info","github.com/anchore/syft/@v/v1.58.0.zip"))
-            for name in ("actual-module-materials.txt","actual-module-materials-after-audit.txt","audit-module-materials.txt"):
-                put(name,material)
+            audited=material+"".join("a"*64+"  ./golang.org/x/crypto/@v/v0.60.0."+kind+"\n" for kind in ("zip","mod","info"))
+            audited+="".join(h+"  ./"+n+"/@v/"+v["version"]+"."+kind+"\n" for n,v in pins.items() for kind,h in v["materials"].items())
+            for name in ("actual-module-materials.txt","actual-module-materials-after-audit.txt"):put(name,material)
+            put("audit-module-materials.txt",audited)
             put("build-info.txt","binary: go1.27.5\n\tdep\tgolang.org/x/net\tv0.64.0\th1:fixture\n")
             binary="a"*64;put("binary.sha256",binary+"  /opt/syft/bin/syft\n")
             def freeze():
-                sums={name:hashlib.sha256((raw/name).read_bytes()).hexdigest() for name in SYFT_RAW_FILES};(d/"build-inputs.json").write_text(json.dumps({"tools":{"syft":{"resolvedInputs":sums,"binarySha256":binary}}}),encoding="utf8")
-            freeze();self.assertEqual(set(syft_tool_coordinates(d,reports)),{("github.com/anchore/syft","1.58.0"),("golang.org/x/net","0.64.0"),("stdlib","1.27.5")})
+                sums={name:hashlib.sha256((raw/name).read_bytes()).hexdigest() for name in SYFT_RAW_FILES}
+                helpers={n:hashlib.sha256((sm.RECIPE_ROOT/n).read_bytes()).hexdigest() for n in sm.SOURCE_HELPER_NAMES}
+                (d/"build-inputs.json").write_text(json.dumps({"tools":{"syft":{"resolvedInputs":sums,"binarySha256":binary,"sourceHelpers":helpers,"maintenanceProfile":sm.PROFILE}}}),encoding="utf8")
+            freeze();self.assertEqual(set(syft_tool_coordinates(d,reports)),{("github.com/anchore/syft","1.58.0"),("stdlib","1.27.5"),*( (row["Path"],row["Version"].removeprefix("v")) for row in selected)})
             # The actual module resolver traversed an old unselected .mod
             # descriptor. It belongs to raw advisory coverage even though
             # neither its ZIP, tests nor compiled binary uses it.
             previous=material+"f"*64+"  ./example.org/old-metadata/@v/v0.9.0.mod\n"
-            for name in ("actual-module-materials.txt","actual-module-materials-after-audit.txt","audit-module-materials.txt"):
-                put(name,previous)
+            for name in ("actual-module-materials.txt","actual-module-materials-after-audit.txt"):put(name,previous)
+            put("audit-module-materials.txt",audited+previous[len(material):])
             freeze();self.assertIn(("example.org/old-metadata","0.9.0"),syft_tool_coordinates(d,reports))
             role=json.loads((reports/"syft-tool-coverage.json").read_bytes())
             self.assertIn(["example.org/old-metadata","0.9.0"],role["actualMetadataOnly"])
             self.assertNotIn(["example.org/old-metadata","0.9.0"],role["compiled"])
             self.assertNotIn(["example.org/old-metadata","0.9.0"],role["selected"])
-            for name in ("actual-module-materials.txt","actual-module-materials-after-audit.txt","audit-module-materials.txt"):
-                put(name,material)
+            for name in ("actual-module-materials.txt","actual-module-materials-after-audit.txt"):put(name,material)
+            put("audit-module-materials.txt",audited)
             put("actual-module-materials-after-audit.txt",material.replace("a"*64,"b"*64,1));freeze()
             with self.assertRaises(ValueError):syft_tool_coordinates(d,reports)
             put("actual-module-materials-after-audit.txt",material)
-            put("audit-module-materials.txt",material.replace(".info\n",".missing\n"));freeze()
+            put("audit-module-materials.txt",audited.replace(".info\n",".missing\n"));freeze()
             with self.assertRaises(ValueError):syft_tool_coordinates(d,reports)
-            put("audit-module-materials.txt",material)
+            put("audit-module-materials.txt",audited)
             # Replacing an actual tool with another binary changes the gate
             # even if a mutually consistent forged raw receipt is attempted.
             put("binary.sha256","b"*64+"  /opt/syft/bin/syft\n");freeze()

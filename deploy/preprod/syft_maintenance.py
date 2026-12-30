@@ -1,0 +1,164 @@
+"""Exact public Syft maintenance input pins and candidate-only graph evidence.
+
+The official Go resolver creates the actual selected graph. This module never
+extends an older role/identity disposition to the new binary; independent
+current scope review is still required. No raw tool report is made public.
+"""
+import base64
+import hashlib
+import json
+from pathlib import Path
+import re
+
+RECIPE_ROOT=Path(__file__).resolve().parents[1]/"docker/syft"
+MANIFEST=RECIPE_ROOT/"maintenance-inputs-v2.tsv"
+MANIFEST_SHA256="c6a17deb4eedbf15b7b8e9224f829b04c24d5f173c9f7414d4ea09873505ebbe"
+PROFILE="1.58.0-carecontinuo.2"
+HEX=re.compile(r"[a-f0-9]{64}")
+VERSION=re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?")
+MODULE=re.compile(r"[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)+")
+BASE_PATCH={"golang.org/x/net":("v0.63.0","v0.64.0"),"golang.org/x/crypto":("v0.59.0","v0.60.0")}
+SOURCE_HELPER_NAMES=frozenset(("build-syft.sh","maintenance-inputs-v2.tsv"))
+RAW_DIGEST_NAMES=frozenset(("official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json",
+    "patched-go-mod.json","LICENSE","module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt",
+    "module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt",
+    "actual-module-materials.txt","actual-module-materials-after-audit.txt","audit-module-materials.txt"))
+
+
+def sha(data):return hashlib.sha256(data).hexdigest()
+
+
+def validate_h1(s):
+    if not isinstance(s,str) or not s.startswith("h1:"):return False
+    try:b=base64.b64decode(s[3:],validate=True)
+    except (ValueError,TypeError):return False
+    return len(b)==32 and s=="h1:"+base64.b64encode(b).decode("ascii")
+
+
+def semver(v):
+    m=VERSION.fullmatch(v)
+    if not m:raise ValueError("Unexpected actual Go module version")
+    pre=m[4]
+    if pre is not None and (any(not x for x in pre.split(".")) or any(x.isdigit() and len(x)>1 and x.startswith("0") for x in pre.split("."))):
+        raise ValueError("Unexpected Go semantic prerelease")
+    return tuple(map(int,m.group(1,2,3)))+((1,) if pre is None else (0,)+tuple((0,int(x)) if x.isdigit() else (1,x) for x in pre.split(".")),)
+
+
+def read_pins():
+    data=MANIFEST.read_bytes()
+    if sha(data)!=MANIFEST_SHA256:raise ValueError("Changed reviewed Syft maintenance input manifest")
+    pins={}
+    for line in data.decode("ascii").splitlines():
+        m,v,h,g,zip_sha,mod_sha,info_sha=line.split("\t")
+        if (not MODULE.fullmatch(m) or any(x in (".","..") for x in m.split("/")) or m in pins or
+                not VERSION.fullmatch(v) or not validate_h1(h) or not validate_h1(g) or
+                not all(HEX.fullmatch(x) for x in (zip_sha,mod_sha,info_sha))):
+            raise ValueError("Invalid exact public Syft maintenance pin")
+        pins[m]={"version":v,"sum":h,"goModSum":g,"materials":{"zip":zip_sha,"mod":mod_sha,"info":info_sha}}
+    if len(pins)!=11 or list(pins)!=sorted(pins):raise ValueError("Incomplete exact public Syft maintenance pins")
+    return pins
+
+
+def verify_helpers(record):
+    current=record.get("sourceHelpers")
+    expected={n:sha((RECIPE_ROOT/n).read_bytes()) for n in SOURCE_HELPER_NAMES}
+    if current!=expected or expected["maintenance-inputs-v2.tsv"]!=MANIFEST_SHA256 or record.get("maintenanceProfile")!=PROFILE:
+        raise ValueError("Actual same-stage Syft maintenance helper/profile changed")
+
+
+def require_map(doc):
+    if not isinstance(doc,dict) or not isinstance(doc.get("Require"),list):raise ValueError("Missing actual Syft requirement graph")
+    rows={}
+    for r in doc["Require"]:
+        if (not isinstance(r,dict) or set(r)-{"Path","Version","Indirect"} or not isinstance(r.get("Path"),str) or
+                not MODULE.fullmatch(r["Path"]) or r["Path"] in rows or not isinstance(r.get("Version"),str) or
+                ("Indirect" in r and type(r["Indirect"]) is not bool)):
+            raise ValueError("Invalid actual Syft requirement")
+        semver(r["Version"]);rows[r["Path"]]=r
+    return rows
+
+
+def validate_requirements(original,maintained,selected,graph,pins):
+    """Constrain changed declarations; a true new MVS graph is checked later."""
+    before,after=require_map(original),require_map(maintained)
+    if ({k:v for k,v in original.items() if k!="Require"}!={k:v for k,v in maintained.items() if k!="Require"}
+            or original.get("Replace") or maintained.get("Replace") or not set(before)<=set(after)):
+        raise ValueError("Syft maintenance changed the original module or removed requirements")
+    for name,old in before.items():
+        new=after[name]
+        if ({k:v for k,v in old.items() if k!="Version"}!={k:v for k,v in new.items() if k!="Version"}
+                or semver(new["Version"])<semver(old["Version"])):
+            raise ValueError("Syft maintenance changed an original dependency role or downgraded it")
+    for n,(previous,current) in BASE_PATCH.items():
+        if before.get(n,{}).get("Version")!=previous or after.get(n,{}).get("Version")!=current:
+            raise ValueError("Existing reviewed Syft base repair changed")
+    needed={n:row["version"] for n,row in pins.items()}
+    if any(after.get(n,{}).get("Version")!=v for n,v in needed.items()):
+        raise ValueError("Incomplete exact new Syft maintenance declarations")
+    selected_map={}
+    for n,v in selected:
+        if n in selected_map:raise ValueError("Duplicate actual Syft module selection")
+        selected_map[n]="v"+v
+        semver(selected_map[n])
+    if any(selected_map.get(n)!=v for n,v in needed.items()) or any(selected_map.get(n)!=v[1] for n,v in BASE_PATCH.items()):
+        raise ValueError("Actual Syft MVS did not select each exact approved repair")
+    changed={n:row["Version"] for n,row in after.items() if n not in before or before[n]!=row}
+    # Other root upgrades/additions must have an actual module-graph dependency
+    # edge and selected version at least as high; not an arbitrary new root.
+    # No edge/unknown coordinate is treated as a compatibility decision.
+    genuine_edges=set()
+    for line in graph.splitlines():
+        parts=line.split()
+        if len(parts)!=2:raise ValueError("Unexpected actual Go module graph row")
+        source,target=parts
+        if source==original["Module"]["Path"]:continue
+        n,sep,v=target.rpartition("@")
+        if sep and MODULE.fullmatch(n) and VERSION.fullmatch(v):genuine_edges.add((n,v))
+    for n,v in changed.items():
+        if n not in selected_map or semver(selected_map[n])<semver(v):
+            raise ValueError("Changed Syft root declaration not in actual MVS")
+        if n not in needed and n not in BASE_PATCH and (n,v) not in genuine_edges:
+            raise ValueError("Unexplained additional Syft root dependency change")
+    return {"originalRootRequirements":len(before),"maintainedRootRequirements":len(after),
+            "changedRootRequirements":len(changed),"addedRootRequirements":len(set(after)-set(before)),
+            "approvedPinnedCoordinateCount":len(needed),"originalRolesAndMinimumVersionsRetained":True,
+            "actualNewScopeIndependentlyReviewed":False}
+
+
+def validate_download_pins(download_rows,before,audit,pins):
+    downloads={}
+    for row in download_rows:
+        n,v=row.get("Path"),row.get("Version")
+        if not isinstance(n,str) or not isinstance(v,str) or row.get("Replace") or (n,v) in downloads:
+            raise ValueError("Unexpected actual Syft selected official material")
+        downloads[n,v]=row
+    for n,wanted in pins.items():
+        v=wanted["version"];row=downloads.get((n,v),{})
+        if row.get("Sum")!=wanted["sum"] or row.get("GoModSum")!=wanted["goModSum"]:
+            raise ValueError("Current selected official Syft H1 differs")
+        for k,expected in wanted["materials"].items():
+            key=(n,v.removeprefix("v"),k)
+            if audit.get(key)!=expected or (key in before and before[key]!=expected):
+                raise ValueError("Current exact Syft maintenance material differs")
+    return True
+
+
+def safe_projection(summary):
+    item=summary.get("syft-tool",{})
+    disposition=item.get("reviewedScopeDisposition") if type(item) is dict else None
+    v=disposition.get("maintenanceCandidateProjection") if type(disposition) is dict else None
+    if type(v) is not dict:return {"available":False}
+    identities=v.get("publicIdentity")
+    counts=v.get("counts")
+    facts=v.get("fixedRoleFacts")
+    names=frozenset(("selected","compiled","tested","linked","preAuditZIP","isolatedAuditAdditionalZIP","rawOriginal",
+                     "priorReviewedRowsExactRole","priorReviewedRowsProviderMatches","priorMetadataRowsCurrentMatch"))
+    if (type(identities) is not dict or set(identities)!={"binarySHA256","recipeSHA256","sourceHelpers","rawEvidenceSHA256","maintenanceManifestSHA256"} or
+            type(identities.get("sourceHelpers")) is not dict or set(identities["sourceHelpers"])!=SOURCE_HELPER_NAMES or
+            type(identities.get("rawEvidenceSHA256")) is not dict or set(identities["rawEvidenceSHA256"])!=RAW_DIGEST_NAMES or
+            identities.get("maintenanceManifestSHA256")!=MANIFEST_SHA256 or identities["sourceHelpers"]["maintenance-inputs-v2.tsv"]!=MANIFEST_SHA256 or
+            type(facts) is not dict or set(facts)!={"compiledExactGoVendorNorm","testedExactGoVendorNorm","officialGoVendorScopeMatched"} or any(type(x) is not bool for x in facts.values()) or
+            any(not isinstance(x,str) or not HEX.fullmatch(x) for x in (identities.get("binarySHA256"),identities.get("recipeSHA256"),*identities["sourceHelpers"].values(),*identities["rawEvidenceSHA256"].values())) or
+            type(counts) is not dict or set(counts)!=names or any(type(x) is not int or not 0<=x<2**31 for x in counts.values())):
+        return {"available":False}
+    return {"available":True,"publicIdentity":identities,"counts":counts,"fixedRoleFacts":facts,"candidateOnly":True,"independentNewIdentityReviewed":False}

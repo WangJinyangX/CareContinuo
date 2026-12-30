@@ -26,6 +26,7 @@ import maven_archive_scope as maven_scope
 import maven_descriptor_scope
 import gosu_scope
 import historical_metadata_scope
+import syft_maintenance
 import accepted_risk
 import go_vendor_scope
 import realm_generation
@@ -753,6 +754,16 @@ def build(directory, compose, project):
             if list(original_binary)!=["."] or original_binary["."][0]!="file":raise ValueError("Unexpected actual Syft binary")
             row["binarySha256"]=original_binary["."][2]
             row["copiedLicense"]=compare_payload(export_inventory(stage["ref"],"/opt/syft/provenance/LICENSE"),export_inventory(row["final"]["ref"],"/usr/share/licenses/syft/LICENSE"))
+            row["maintenanceProfile"]=syft_maintenance.PROFILE
+            row["sourceHelpers"]={}
+            for name,location in (("build-syft.sh","/usr/local/bin/build-syft.sh"),
+                                  ("maintenance-inputs-v2.tsv","/usr/local/share/carecontinuo-syft-maintenance-v2.tsv")):
+                actual=export_inventory(stage["ref"],location,expected_image=stage)
+                expected=digest(Path("deploy/docker/syft")/name)
+                if set(actual)!={"."} or actual["."][0]!="file" or actual["."][2]!=expected:
+                    raise ValueError("Actual same-stage Syft maintenance source helper differs")
+                row["sourceHelpers"][name]=expected
+            syft_maintenance.verify_helpers(row)
             raw=directory/"syft-tool";raw.mkdir()
             for name in SYFT_RAW_FILES:
                 extract_report(stage["ref"],"/opt/syft/provenance/"+name,raw/name)
@@ -1265,26 +1276,27 @@ def syft_tool_coordinates(directory,reports):
     source=json.loads((raw/"official-source.json").read_bytes());patch=json.loads((raw/"xnet-source.json").read_bytes())
     if (source.get("Path"),source.get("Version"),source.get("Sum"),source.get("Origin",{}).get("Hash"))!=("github.com/anchore/syft","v1.58.0","h1:5kkSfVrbJLKl0KjjgPnGNVFN7JLdXM//ACTHuzucBjk=","0849d9ac0695f61ecbfa508ae7371db90d35ddea") or (patch.get("Path"),patch.get("Version"),patch.get("Sum"))!=("golang.org/x/net","v0.64.0","h1:53ifrhEzp+ONK30skBCpjs0ucZyn/eIpWUhqQQjrFNM="):
         raise ValueError("Syft official source/patch identity differs")
+    syft_maintenance.verify_helpers(record)
+    pins=syft_maintenance.read_pins()
+    version_bytes=(raw/"version.txt").read_text(encoding="utf8")
+    if not re.search(r"(?<![A-Za-z0-9.-])"+re.escape(syft_maintenance.PROFILE)+r"(?![A-Za-z0-9.-])",version_bytes):
+        raise ValueError("Actual Syft maintenance executable profile differs")
     original=json.loads((raw/"original-go-mod.json").read_bytes());patched=json.loads((raw/"patched-go-mod.json").read_bytes())
-    before={v["Path"]:v for v in original["Require"]};after={v["Path"]:v for v in patched["Require"]}
-    if ({k:v for k,v in original.items() if k!="Require"}!={k:v for k,v in patched.items() if k!="Require"} or
-        set(before)!=set(after) or {k for k in before if before[k]!=after[k]}!={"golang.org/x/net","golang.org/x/crypto"}):
-        raise ValueError("Syft source maintenance changed unexpected module metadata")
-    expected_versions={"golang.org/x/net":("v0.63.0","v0.64.0"),"golang.org/x/crypto":("v0.59.0","v0.60.0")}
-    for name,(previous,current) in expected_versions.items():
-        if before[name]["Version"]!=previous or after[name]!={**before[name],"Version":current}:
-            raise ValueError("Unexpected Syft official dependency update scope")
     def selected_module(row):
         if row.get("Main"):return None
-        resolved=row.get("Replace",row)
+        if row.get("Replace"):raise ValueError("Unexpected actual Syft selected module replacement")
+        resolved=row
         if resolved.get("Error") or not resolved.get("Path") or not resolved.get("Version"):
             raise ValueError("Unbound Syft dependency")
         return (resolved["Path"],resolved["Version"].removeprefix("v"))
-    selected={p for row in parse_json_records((raw/"selected-modules.json").read_text(encoding="utf8")) if (p:=selected_module(row))}
+    selected_list=[p for row in parse_json_records((raw/"selected-modules.json").read_text(encoding="utf8")) if (p:=selected_module(row))]
     download_rows=parse_json_records((raw/"module-downloads.json").read_text(encoding="utf8"))
-    downloads={p for row in download_rows if (p:=selected_module(row))}
-    if not selected or selected!=downloads or any(not row.get("Sum") or not row.get("GoModSum") or row.get("Error") for row in download_rows):
+    download_list=[p for row in download_rows if (p:=selected_module(row))]
+    selected,downloads=set(selected_list),set(download_list)
+    if (len(selected_list)!=len(selected) or len(download_list)!=len(downloads) or not selected or selected!=downloads or
+            any(not row.get("Sum") or not row.get("GoModSum") or row.get("Error") for row in download_rows)):
         raise ValueError("Incomplete selected Syft download identity")
+    maintenance=syft_maintenance.validate_requirements(original,patched,selected,(raw/"module-graph.txt").read_text(encoding="utf8"),pins)
     def package_modules(name):
         modules=set()
         for line in (raw/name).read_text(encoding="utf8").splitlines():
@@ -1332,6 +1344,8 @@ def syft_tool_coordinates(directory,reports):
             {key[:2] for key in actual_before if key[2]=="zip"}!=physical or
             any((module,version,kind) not in audit_material for module,version in downloads for kind in ("zip","mod","info"))):
         raise ValueError("Actual Syft compiler cache changed or exhaustive publisher audit lacks physical inputs")
+    if syft_maintenance.validate_download_pins(download_rows,actual_before,audit_material,pins) is not True:
+        raise ValueError("Incomplete actual Syft maintenance pin verification")
     origins={("github.com/anchore/syft","1.58.0")}
     if not linked<=physical or not physical<=selected|origins:
         # Never hide an earlier downloaded old/nonselected component. It stays
@@ -1354,6 +1368,7 @@ def syft_tool_coordinates(directory,reports):
              "isolatedAuditMetadataCoordinates":sorted(audit_metadata),"isolatedAuditMetadataOnly":sorted(audit_material_coordinates-audit_zips),
              "actualModuleFiles":len(actual_before),"isolatedAuditModuleFiles":len(audit_material),
              "actualCacheUnchangedByIndependentAudit":True,
+             "maintenanceCandidate":{**maintenance,"manifestSHA256":syft_maintenance.MANIFEST_SHA256,"actualPinArchiveModInfoVerified":True},
              "allAdvisoryCoordinates":sorted(combined),"rawSha256":record["resolvedInputs"]}
     dump(reports/"syft-tool-coverage.json",summary)
     return sorted(combined)
@@ -1780,6 +1795,7 @@ def scan(directory, compose, preprod):
                 projection["gosuScope"] = gosu_scope.safe_projection(gosu_collection)
                 projection["mavenDescriptorScopes"] = maven_descriptor_scope.safe_projection(advisory_summary)
                 projection["reviewedBaseRootComponents"] = safe_root_component_projection(base_dispositions)
+                projection["syftMaintenanceCandidate"] = syft_maintenance.safe_projection(advisory_summary)
             except (OSError,ValueError,TypeError,KeyError,AttributeError):
                 projection={"projectionUnavailable":True}
             print("Stage scan aggregate blocked: "+json.dumps(projection,sort_keys=True,separators=(",",":")),flush=True)

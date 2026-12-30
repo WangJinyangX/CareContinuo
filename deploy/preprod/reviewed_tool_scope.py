@@ -11,6 +11,7 @@ from pathlib import Path
 import re
 import go_vendor_scope
 import historical_metadata_scope
+import syft_maintenance
 
 POLICY_SHA = "d7965c340e525745c1cee81bc72f9807a77a592af7e83a29b85a6c7c80adbd40"
 POLICY = Path(__file__).with_name("reviewed-tool-code-scope-v1.json")
@@ -441,5 +442,40 @@ def current_tool_disposition(tool, directory, reports, build, project_root, vend
     metadata_policy=historical_metadata_scope.policy_document()
     metadata_absent=historical_metadata_scope.current_absent(tool,metadata_policy,stage,measurements[0] if len(measurements)==1 else None)
     prior=disposition(tool,policy,original,rows,actual_identity_matches,replacements,vendor_coords,metadata_policy,metadata_absent)
-    return go_vendor_scope.apply_scope(tool, prior, original_records(original), rows, replacements, actual_vendor, official_vendor,
+    records=original_records(original)
+    result=go_vendor_scope.apply_scope(tool, prior, records, rows, replacements, actual_vendor, official_vendor,
                                       stage, record.get("officialGoVendorPhysicalProof"), measurements[0] if len(measurements) == 1 else None)
+    if tool=="syft" and record.get("maintenanceProfile")==syft_maintenance.PROFILE:
+        syft_maintenance.verify_helpers(record)
+        if coverage.get("maintenanceCandidate",{}).get("actualPinArchiveModInfoVerified") is not True:
+            raise ValueError("Missing actual Syft maintenance candidate source proof")
+        # Compare old exact role/material identities only as a public numeric
+        # candidate observation. Never supply a fabricated identity match to
+        # disposition(), nor transfer any old reviewed outcome to a new binary.
+        role_matches=0;provider_matches=0
+        for old in frozen["reviewedCoordinateRows"]:
+            n,v=old["coordinate"];row=rows.get((n,v))
+            for finding in old["findings"]:
+                key=(n,v,finding["id"])
+                if key not in records:continue
+                prior_role={k:old[k] for k in ("sourceRoles","beforeMaterialSHA256","isolatedAuditMaterialSHA256")}
+                if row==prior_role and role_kind(tool,row)==old["reviewedRole"]:role_matches+=1
+                if current_detail(policy,key,records) is not None:provider_matches+=1
+        metadata_matches=0
+        for key,item in historical_metadata_scope.entries(metadata_policy,tool).items():
+            if key not in records:continue
+            current=rows.get(key[:2])
+            if historical_metadata_scope.exact_code_scope(metadata_policy,key,records[key],current,role_kind(tool,current) if current is not None else None,metadata_absent,item) is not None:
+                metadata_matches+=1
+        result["maintenanceCandidateProjection"]={"publicIdentity":{
+            "binarySHA256":record["binarySha256"],"recipeSHA256":record["recipeSha256"],"sourceHelpers":record["sourceHelpers"],
+            "rawEvidenceSHA256":record["resolvedInputs"],"maintenanceManifestSHA256":syft_maintenance.MANIFEST_SHA256},
+            "fixedRoleFacts":{"compiledExactGoVendorNorm":"vendor/golang.org/x/text/unicode/norm" in (raw/"compiled-packages.txt").read_text(encoding="utf8").splitlines(),
+                              "testedExactGoVendorNorm":"vendor/golang.org/x/text/unicode/norm" in (raw/"test-packages.txt").read_text(encoding="utf8").splitlines(),
+                              "officialGoVendorScopeMatched":result.get("goVendorScopeDisposition",{}).get("matched") is True},
+            "counts":{"selected":len(coverage["selected"]),"compiled":len(coverage["compiled"]),"tested":len(coverage["tests"]),
+                      "linked":len(coverage["linked"]),"preAuditZIP":len(coverage["actualDownloadBeforeAudit"]),
+                      "isolatedAuditAdditionalZIP":len(coverage["additionalVerifiedDownloadForAudit"]),"rawOriginal":len(records),
+                      "priorReviewedRowsExactRole":role_matches,"priorReviewedRowsProviderMatches":provider_matches,
+                      "priorMetadataRowsCurrentMatch":metadata_matches}}
+    return result
