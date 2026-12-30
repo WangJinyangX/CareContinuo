@@ -26,6 +26,33 @@ class TrivyEvidenceTests(unittest.TestCase):
         self.assertTrue(allowed("stage-reports/trivy-tool-osv.json"))
         self.assertTrue(allowed("stage-reports/trivy-tool-coverage.json"))
 
+    def test_current_seal_pins_exact_public_certificate_and_version(self):
+        import seal_evidence as evidence
+        path=Path(evidence.__file__).resolve().parent
+        current=path/'evidence-recipient-v0.3.0-r2.pem'
+        evidence.verify_new_receipt_recipient(current,'0.3.0')
+        with self.assertRaises(ValueError):evidence.verify_new_receipt_recipient(current,'0.3.1')
+        with self.assertRaises(ValueError):evidence.verify_new_receipt_recipient(path/'evidence-recipient-v0.3.0.pem','0.3.0')
+        with TemporaryDirectory() as target:
+            other=Path(target)/current.name;other.write_bytes(current.read_bytes())
+            with self.assertRaises(ValueError):evidence.verify_new_receipt_recipient(other,'0.3.0')
+        with patch.object(evidence,'digest',return_value='0'*64):
+            with self.assertRaises(ValueError):evidence.verify_new_receipt_recipient(current,'0.3.0')
+
+    def test_otel_fixed_release_requires_real_selected_and_both_hashes(self):
+        self.assertEqual(len(tool.OTEL_FIXED_INPUTS),14)
+        selected={n:{'Path':n,'Version':v} for n,(v,h,m) in tool.OTEL_FIXED_INPUTS.items()}
+        solved={(n,v):{'Path':n,'Version':v,'Sum':h,'GoModSum':m} for n,(v,h,m) in tool.OTEL_FIXED_INPUTS.items()}
+        ledger=''.join(f'{n} {v} {h}\n{n} {v}/go.mod {m}\n' for n,(v,h,m) in tool.OTEL_FIXED_INPUTS.items()).encode()
+        tool.validate_otel_fixed_inputs(selected,solved,ledger)
+        target='go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc';v=selected[target]['Version']
+        for invalid in ({**selected,target:{'Path':target,'Version':'v1.47.0'}}, {n:x for n,x in selected.items() if n!=target},
+                        {**selected,target:{**selected[target],'Replace':{'Path':target,'Version':v}}}):
+            with self.assertRaises(ValueError):tool.validate_otel_fixed_inputs(invalid,solved,ledger)
+        for field in ('Sum','GoModSum'):
+            with self.assertRaises(ValueError):tool.validate_otel_fixed_inputs(selected,{**solved,(target,v):{**solved[(target,v)],field:'h1:'+'A'*43+'='}},ledger)
+        with self.assertRaises(ValueError):tool.validate_otel_fixed_inputs(selected,solved,ledger.replace(f'{target} {v}/go.mod '.encode(),b'not-the-module '))
+
     def test_go_cache_material_includes_metadata_only_and_tool_vendor(self):
         row=lambda name,version,ext,sha='a'*64:f"{sha}  ./{name}/@v/{version}.{ext}\n"
         selected=[{"Path":"github.com/example/module-"+str(i),"Version":"v1.0.0"} for i in range(101)]

@@ -42,7 +42,14 @@ go get golang.org/x/net@v0.64.0 \
     github.com/yuin/goldmark@v1.7.17 \
     go.etcd.io/etcd/api/v3@v3.7.5 go.etcd.io/etcd/client/pkg/v3@v3.7.5 \
     go.etcd.io/etcd/client/v3@v3.7.5 go.etcd.io/etcd/pkg/v3@v3.7.5 go.etcd.io/etcd/server/v3@v3.7.5 \
-    go.opentelemetry.io/otel/sdk/log@v1.47.0
+    go.opentelemetry.io/otel/sdk/log@v1.48.0 \
+    go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc@v0.24.0 \
+    go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp@v0.24.0 \
+    go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc@v1.48.0 \
+    go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp@v1.48.0 \
+    go.opentelemetry.io/otel/exporters/otlp/otlptrace@v1.48.0 \
+    go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc@v1.48.0 \
+    go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp@v1.48.0
 go mod graph > "$out/module-graph.txt"
 # First run the actual compiler/test tool in the ordinary Go dependency workflow.
 # The later exhaustive advisory materialization is retained, but never called a compiled dependency.

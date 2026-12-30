@@ -191,12 +191,28 @@ def append_api_reports(source,original):
     dest=source/"legacy-api";dest.mkdir()
     for name in names:shutil.copyfile(original/name,dest/name)
 
+# The historical v0.3.0 recipient and encrypted receipts are immutable. A new
+# candidate binds a separately authorized local custodian; only this exact
+# reviewed PUBLIC certificate may receive new v0.3.0 envelopes. The unseal
+# route below still checks an existing receipt against its own certificate.
+CURRENT_RECIPIENT = {"0.3.0": ("evidence-recipient-v0.3.0-r2.pem", "1590f0a54ab791514ac4d96afb74167240875cee7b4294bfa909a9957cde8153")}
+
+
+def verify_new_receipt_recipient(cert,version):
+    expected=CURRENT_RECIPIENT.get(version)
+    if expected is None:raise ValueError("A separately reviewed version recipient is required")
+    name,sha=expected
+    canonical=Path(__file__).resolve().with_name(name)
+    if cert.is_symlink() or not cert.is_file() or cert.resolve()!=canonical or digest(cert)!=sha:
+        raise ValueError("New evidence recipient identity differs")
+
+
 def seal(source,out,cert):
     source=source.resolve();out=out.resolve()
     if source==out or out.is_relative_to(source):raise ValueError("Sealed output must be a separate directory")
     version=ElementTree.parse("pom.xml").getroot().find("{http://maven.apache.org/POM/4.0.0}version").text
     if not re.fullmatch(r"[0-9]+\.[0-9]+\.[0-9]+",version):raise ValueError("Invalid release version")
-    if cert.name!="evidence-recipient-v"+version+".pem":raise ValueError("Rotate the dedicated recipient when the project version changes")
+    verify_new_receipt_recipient(cert,version)
     rows=inventory(source)
     out.mkdir(parents=True,exist_ok=False)
     with TemporaryDirectory(dir=source.parent) as scratch:

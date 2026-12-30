@@ -24,8 +24,26 @@ PATCHED = {
  'go.etcd.io/etcd/client/v3': ('v3.7.5','h1:ihR+iurgyFfgkOTJmpPONl2eVB8k0O8DTkyyVZbYGbQ='),
  'go.etcd.io/etcd/pkg/v3': ('v3.7.5','h1:MV5J/VQ5iCLlbR9Sz2UzbMLnbIwARwKjowNNczj4RFk='),
  'go.etcd.io/etcd/server/v3': ('v3.7.5','h1:lmyMIiRN/hSz7PP89g1JvT+rDD77jh/LzZsSEbGDLHM='),
- 'go.opentelemetry.io/otel/sdk/log': ('v1.47.0','h1:W4N/ZfgpkRRnmARnqYoQ6BrWA0mrj8IzVDNLlpmUJZY='),
 }
+# Official sum.golang.org records for the seven changed OTel exporters and
+# their matching core/log/metric/sdk/trace modules; original reports remain.
+OTEL_FIXED_INPUTS = {
+ 'go.opentelemetry.io/otel': ('v1.48.0', 'h1:+B+p9J2Mt8jNFzbQddQzBt5dcwIzjYZVeRE1pPaTI6Y=', 'h1:eZOWPvdtyhR+5xJ4z53+JXD94Kb6ulSVbRYF5s3Ez9s='),
+ 'go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploggrpc': ('v0.24.0', 'h1:KVZbqtAf5shQAfbcWZsxCRiUhxfLuTfGpwhrn9HoFuE=', 'h1:YmUDdPAnRg3rWqxuBAzokISBEbqzWpavtn25Cpw3OGM='),
+ 'go.opentelemetry.io/otel/exporters/otlp/otlplog/otlploghttp': ('v0.24.0', 'h1:nU6KeHUhxNGvgMS51MRmfJRQibbE/BL60NG7TxKLeZU=', 'h1:z35lW3UxqaqpPkgc3ghOr4Ha2aminOj5bRs1xmzyapg='),
+ 'go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetricgrpc': ('v1.48.0', 'h1:CKd9RVqqmcLGld85lD3Din44N924BVhSqfChCRhT0N0=', 'h1:qUGkqTDVgaij20bHNImxin2i6N2lGtaJmEtFKrOSRkM='),
+ 'go.opentelemetry.io/otel/exporters/otlp/otlpmetric/otlpmetrichttp': ('v1.48.0', 'h1:00w9xOQRiXJHmWbFf1Dzff0PrEln/xzKllXGQszKkkU=', 'h1:6cidiC3kozfzjGSrqmP5e3+E98gukxseRiMD4+IZUWU='),
+ 'go.opentelemetry.io/otel/exporters/otlp/otlptrace': ('v1.48.0', 'h1:CuXLX0J8TrokZ6C1XmBYlJgQzVl2GTtMcY5jE23t/hg=', 'h1:OyW2/YjD4TPITIypYuWhLzJ7ko8A9NBPWfxUp36FPr8='),
+ 'go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracegrpc': ('v1.48.0', 'h1:/OfvskqWS/gpFk8Uoj9uY1eUS3Ib39LR7CXOxp1RS5E=', 'h1:Az3TuNq1sgPO6CMdWq0jyHloxQmWuou1gHr/JV8ieJU='),
+ 'go.opentelemetry.io/otel/exporters/otlp/otlptrace/otlptracehttp': ('v1.48.0', 'h1:VU+LgQ5ZCS4JUr8xFjkSDRHVGgtbP8uKDG1XiQvwFFg=', 'h1:/XhwmD+kqbGuJZrNYKdkuP6ysLv9FBVfps7XEb4hPCc='),
+ 'go.opentelemetry.io/otel/log': ('v1.48.0', 'h1:End7kfHjTOT7m2aQxasIeXyk03VkGja8OLy/z11DzOw=', 'h1:J2AqJn5ckRJ/7/gAyI1tvhuy/kjMuKrbnDZ7mkkHPE8='),
+ 'go.opentelemetry.io/otel/metric': ('v1.48.0', 'h1:cnE2xH39/AzZLwuCs5Z8f0y92kdskuAz25cSU+tCXiA=', 'h1:sgzQ/mqhJzbrA2xUtO3Bh7bqoDwZxtuE1tXBJfS9Lhw='),
+ 'go.opentelemetry.io/otel/sdk': ('v1.48.0', 'h1:qlsDCB0xHG2Fp0MRlPAIoK/I7aMKKJJJCbLfY7U7uQI=', 'h1:FrKDqW0po4chr9XJ48sR8borRbMZ/ym10xrMWQETzFM='),
+ 'go.opentelemetry.io/otel/sdk/log': ('v1.48.0', 'h1:sZtoUKejhc8aGvNw1xpxA81XP5OP7wCMHHKnbpo7Lo4=', 'h1:sK0GNDLXMhBcYaSVBJ4wxCMcBO+bvO4OyARi9zxLPSw='),
+ 'go.opentelemetry.io/otel/sdk/metric': ('v1.48.0', 'h1:zu7cDV8E+M/ZMSHuG4xXp+mJerzJZ9Gvd9PVqzPPa4s=', 'h1:QuH0bjjuGpdityXBrF3+JmVRvyvKRJeCk3NxBgiQzCo='),
+ 'go.opentelemetry.io/otel/trace': ('v1.48.0', 'h1:iHfNaHEbGEuR+KbEI9A53POz65oqZN4Et+QcRma2iGk=', 'h1:bwi5DwkYvU0t4AhGnAkfZ4YJDQosiB0zKnba7+bxvTU='),
+}
+PATCHED.update({name:(version,checksum) for name,(version,checksum,_) in OTEL_FIXED_INPUTS.items()})
 REMOVED_UNUSED_INDIRECT = {'golang.org/x/crypto/openpgp':'v0.1.0-deprecated'}
 BUILD = 'scanner-tools'
 RUNTIME = 'scanner-runtime'
@@ -53,6 +71,17 @@ def json_stream(raw):
         out.append(item); i=end
     require(out,'Go module evidence absent')
     return out
+
+
+def validate_otel_fixed_inputs(by_path,downloaded,go_sum):
+    lines=set(go_sum.decode('utf-8').splitlines())
+    for name,(version,checksum,modsum) in OTEL_FIXED_INPUTS.items():
+        chosen=by_path.get(name,{})
+        actual=downloaded.get((name,version),{})
+        require(chosen.get('Version')==version and not chosen.get('Replace') and
+                actual.get('Sum')==checksum and actual.get('GoModSum')==modsum and
+                f'{name} {version} {checksum}' in lines and f'{name} {version}/go.mod {modsum}' in lines,
+                'reviewed OTel release or module checksum differs')
 
 
 def validate_raw(raw, built_binary_SHA256, runtime_binary_SHA256):
@@ -100,6 +129,7 @@ def validate_raw(raw, built_binary_SHA256, runtime_binary_SHA256):
     for path,(version,checksum) in PATCHED.items():
         selected_row=by_path.get(path,{})
         require(selected_row.get('Version')==version and not selected_row.get('Replace') and downloaded.get((path,version),{}).get('Sum')==checksum,'reviewed official dependency repair version or checksum differs')
+    validate_otel_fixed_inputs(by_path,downloaded,raw['go.sum'])
     require(all(h1.fullmatch(row.get('Sum','')) and h1.fullmatch(row.get('GoModSum','')) for row in downloaded.values()),'downloaded module content or go.mod checksum absent')
     for row in selected:
         if row.get('Main'): continue
@@ -165,7 +195,7 @@ def validate_raw(raw, built_binary_SHA256, runtime_binary_SHA256):
     return {'identity':ORIGINAL,'goVersion':'go1.27.5','binarySHA256':built_binary_SHA256,
             'files':{k:digest(v) for k,v in sorted(raw.items())},'selectedModules':len(selected),'compiledModules':len(compiled),'compiledPackages':len(packages),
             'testPackages':len(test_packages),'testModules':len(test_modules),'advisoryCoordinateCount':len(coordinates),
-            'advisoryCoordinatesSHA256':coordinate_digest(coordinates),'compiledCoordinatesSHA256':coordinate_digest(compiled_coordinates),'fixedModuleInputs':{name:{'version':v,'sum':h} for name,(v,h) in sorted(PATCHED.items())},'removedUnusedIndirect':REMOVED_UNUSED_INDIRECT,'moduleRolesSHA256':digest(module_roles_bytes(raw))}
+            'advisoryCoordinatesSHA256':coordinate_digest(coordinates),'compiledCoordinatesSHA256':coordinate_digest(compiled_coordinates),'fixedModuleInputs':{name:{'version':v,'sum':h,**({'goModSum':OTEL_FIXED_INPUTS[name][2]} if name in OTEL_FIXED_INPUTS else {})} for name,(v,h) in sorted(PATCHED.items())},'removedUnusedIndirect':REMOVED_UNUSED_INDIRECT,'moduleRolesSHA256':digest(module_roles_bytes(raw))}
 
 
 def coordinate_digest(rows):
