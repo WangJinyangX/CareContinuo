@@ -1,7 +1,7 @@
 {
   "baseSHA": "9a74b94c2b3d8070b9afb37dbbd7ad7eb4246642",
-  "candidateParentSHA": "0dd5ba43fb507085cadf1bcfb2da9830da0c0461",
-  "currentOfficialMaintenancePreverificationReceiptSHA256": "839f9f80b7d82c040f44db19d14b8cfd1645f8cb063bb125fa4751e359d1bd56",
+  "candidateParentSHA": "7939ddead3085700318838c768b525dbaa49e87b",
+  "currentOfficialMaintenancePreverificationReceiptSHA256": "2a9bc6cea1d5fdc467f734525f92067cc1961a3184d34f7a4be305a6340f6e3b",
   "expiresAt": "2026-12-30T22:00:22Z",
   "go5970": {
     "jobs": {
@@ -2148,6 +2148,7 @@
   "reviewedPriorRun": 52673432346,
   "reviewedScopeReceiptSHA256": "6997e46c3d16e21bea634c0f05ca6e81b2d32e159898f6681c05980a81cf59fc",
   "schema": 1,
+  "syftMaintenanceGo5970IdentityScopeSHA256": "4ed18bea7f02ee3dfaa71c3d57e973310f680265d5ec5b5a77037008e66d4fb7",
   "trivyLegacyDockerAuditRiskScopeSHA256": "60befd0e1904eae1ff09c203ebed06b90a155e4f8eb777b3b06a33e45ab9ed02",
   "userAuthorization": "2026-12-30T04:36:37Z; only independent actual no-compatible-supported-fix risks accepted; unknown, changed, and fixable findings excluded",
   "validFrom": "2026-12-30T04:36:37Z"

@@ -9,7 +9,7 @@ from pathlib import Path
 from reviewed_tool_scope import original_records, trivy_rows, role_kind, selected_replacement_paths
 import syft_maintenance
 
-POLICY_SHA = "9d3c6042932ce4559d9276f70db0728f19e3bba6b41e256b573e47512ad3b9ef"
+POLICY_SHA = "489b13f7293a55122c8e393cedfe131f84d926711566c4a1f35e5d6a49c48798"
 POLICY = Path(__file__).with_name("accepted_risk_policy.json")
 LEGACY_DOCKER_SCOPE = Path(__file__).with_name("trivy-legacy-docker-audit-risk-v1.json")
 LEGACY_DOCKER_SCOPE_SHA = "60befd0e1904eae1ff09c203ebed06b90a155e4f8eb777b3b06a33e45ab9ed02"
