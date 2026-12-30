@@ -14,6 +14,7 @@ import re
 import stat
 from tempfile import SpooledTemporaryFile
 from zipfile import BadZipFile, ZipFile
+from xml.etree import ElementTree
 
 
 MAX_ARCHIVE = 192 * 1024 * 1024
@@ -30,7 +31,7 @@ PUBLIC_TARGETS = {
     "org.codehaus.plexus:plexus-utils": "org/codehaus/plexus/util/",
     "org.iq80.snappy:snappy": "org/iq80/snappy/",
 }
-SCHEMA = "actual-maven-archive-scope-v2"
+SCHEMA = "actual-maven-archive-scope-v3"
 # Narrow compatibility for five exact public vendor JARs, verified against the
 # actual run 52664057972 bytes and full CRC. The 15 entries are zero-byte ZIP
 # directory records from an old writer with a precise malformed Unix type mask.
@@ -142,6 +143,60 @@ def metadata_version(raw, coordinate):
     raise ValueError("Missing exact public Maven embedded version")
 
 
+def metadata_pom_version(raw, coordinate):
+    # This is a bounded declaration check, not an effective Maven model or
+    # an arbitrary remote XML/parser invocation. Only the existing six public
+    # coordinates may leave the physical archive as an advisory input.
+    require(0<len(raw)<=65536 and b"\x00" not in raw and b"<!DOCTYPE" not in raw.upper()
+            and b"<!ENTITY" not in raw.upper(),"Unsupported public Maven XML metadata")
+    try:
+        doc=ElementTree.fromstring(raw)
+    except ElementTree.ParseError as exc:
+        raise ValueError("Invalid public Maven XML metadata") from exc
+    namespace="{http://maven.apache.org/POM/4.0.0}" if doc.tag=="{http://maven.apache.org/POM/4.0.0}project" else ""
+    require(doc.tag==namespace+"project","Unexpected public Maven XML root")
+    def literal(node, key):
+        if node is None:return None
+        children=node.findall(namespace+key)
+        require(len(children)<=1,"Ambiguous public Maven XML declaration")
+        if not children:return None
+        child=children[0];value=(child.text or "").strip()
+        require(not list(child) and re.fullmatch(r"[A-Za-z0-9_.+-]{1,120}",value),"Nonliteral public Maven XML identity")
+        return value
+    parents=doc.findall(namespace+"parent");require(len(parents)<=1,"Ambiguous public Maven XML parent")
+    parent=parents[0] if parents else None
+    group=literal(doc,"groupId") or literal(parent,"groupId")
+    artifact=literal(doc,"artifactId")
+    version=literal(doc,"version") or literal(parent,"version")
+    require(group is not None and artifact is not None and group+":"+artifact==coordinate and version is not None,
+            "Different or incomplete public Maven XML identity")
+    return version
+
+
+def declared_metadata_pairs(rows):
+    # Same physical archive and same exact metadata parent. Two versions in
+    # separate archives are legitimate independent declared inputs; ambiguous
+    # duplicates or an unmatched pair within one archive stay a hard gap.
+    by_target={}
+    for m in rows:
+        target=m.get("publicTarget")
+        if target is None:continue
+        require(target in PUBLIC_TARGETS and m.get("kind") in {"pom.xml","pom.properties"}
+                and re.fullmatch(r"[A-Za-z0-9_.+-]{1,120}",m.get("version",""))
+                and HEX.fullmatch(m.get("publicParentSHA256","")),"Incomplete public Maven metadata pair")
+        group=by_target.setdefault(target,{})
+        require(m["kind"] not in group,"Duplicate public Maven metadata declaration")
+        group[m["kind"]]=m
+    result=set()
+    for target,group in by_target.items():
+        require(set(group)=={"pom.properties","pom.xml"},"Unpaired public Maven metadata declaration")
+        props,pom=group["pom.properties"],group["pom.xml"]
+        require(props["version"]==pom["version"] and props["publicParentSHA256"]==pom["publicParentSHA256"],
+                "Conflicting public Maven metadata declarations")
+        result.add((target,props["version"]))
+    return result
+
+
 def inspect_archive(stream, size, depth=0, budget=None, archive_sha=None):
     require(type(size) is int and 0 < size <= MAX_ARCHIVE and depth <= MAX_DEPTH,
             "Maven archive size or depth outside review limits")
@@ -190,7 +245,7 @@ def inspect_archive(stream, size, depth=0, budget=None, archive_sha=None):
                 first = f.read(4); h = hashlib.sha256(first); count = len(first)
                 child = name.lower().endswith((".jar", ".zip", ".war", ".ear")) or first in ZIP_MAGIC
                 meta = metadata_identity(name)
-                need_body = child or (meta is not None and meta[0] == "pom.properties" and meta[1] is not None)
+                need_body = child or (meta is not None and meta[1] is not None)
                 if need_body:
                     require(child or entry.file_size <= 65536, "Unexpected embedded Maven properties size")
                 with SpooledTemporaryFile(max_size=4 * 1024 * 1024) as capture:
@@ -208,14 +263,17 @@ def inspect_archive(stream, size, depth=0, budget=None, archive_sha=None):
                     elif meta is not None:
                         kind, coordinate = meta
                         row = {"pathSHA256":path_hash,"sha256":digest,"bytes":count,"kind":kind,"publicTarget":coordinate}
-                        if kind == "pom.properties" and coordinate is not None:
-                            capture.seek(0); row["version"] = metadata_version(capture.read(), coordinate)
+                        if coordinate is not None:
+                            capture.seek(0); body=capture.read()
+                            row["version"]=(metadata_version(body,coordinate) if kind=="pom.properties" else metadata_pom_version(body,coordinate))
+                            row["publicParentSHA256"]=sha(PurePosixPath(name).parent.as_posix().encode())
                         metadata.append(row)
                     if name.endswith(".class"):
                         classes += 1
                         for coordinate, prefix in PUBLIC_TARGETS.items():
                             if name.startswith(prefix) or "/"+prefix in name:
                                 marker_rows[coordinate].append([path_hash,digest,count])
+    declared_metadata_pairs(metadata)
     return {"entries":len(members),"classEntries":classes,"memberSetSHA256":sha(canonical(sorted(members))),
             "metadata":sorted(metadata,key=lambda x:x["pathSHA256"]),
             "publicNamespaceMarkers":{k:{"count":len(v),"identitySHA256":sha(canonical(sorted(v)))} for k,v in sorted(marker_rows.items())},
@@ -290,6 +348,7 @@ def scope_report(repository, launcher, app, *, expected_repository, expected_lau
                                 "publicFormatProofSHA256":PUBLIC_FORMAT_PROOF_SHA256}
     origins.update(x["sha256"] for x in embedded.values())
     summary = Counter()
+    declared_coordinates=set()
     def visit(row, depth=0):
         summary["archives"] += 1
         require(HEX.fullmatch(row["sha256"]) and type(row["bytes"]) is int and row["bytes"] >= 0 and depth<=MAX_DEPTH,
@@ -317,10 +376,12 @@ def scope_report(repository, launcher, app, *, expected_repository, expected_lau
         for m in x["metadata"]:
             keys={"pathSHA256","sha256","bytes","kind","publicTarget"}
             target=m["publicTarget"]
-            if m["kind"]=="pom.properties" and target is not None:
-                keys.add("version");require(re.fullmatch(r"[A-Za-z0-9_.+-]{1,120}",m["version"]),"Invalid public embedded Maven version")
+            if target is not None:
+                keys.update(("version","publicParentSHA256"));require(re.fullmatch(r"[A-Za-z0-9_.+-]{1,120}",m["version"])
+                    and HEX.fullmatch(m["publicParentSHA256"]),"Invalid public embedded Maven version")
             require(set(m)==keys and m["kind"] in ("pom.properties","pom.xml") and target in {*PUBLIC_TARGETS,None}
                     and HEX.fullmatch(m["sha256"]) and type(m["bytes"]) is int and 0<=m["bytes"]<=MAX_ARCHIVE,"Invalid Maven embedded metadata identity")
+        declared_coordinates.update(declared_metadata_pairs(x["metadata"]))
         summary["classEntries"]+=x["classEntries"];summary["embeddedMetadata"]+=len(x["metadata"])
         for child in x["nested"]:
             require(set(child)=={"pathSHA256","sha256","bytes","inspection"},"Invalid nested archive identity")
@@ -331,6 +392,8 @@ def scope_report(repository, launcher, app, *, expected_repository, expected_lau
     counts={key:summary[key] for key in ("archives","classEntries","embeddedMetadata","nestedArchives","unboundNestedArchives","uninspectedArchives","reviewedLegacyEmptyDirectories")}
     return {"schema":SCHEMA,"binding":binding,"repositoryArchives":repository,"launcherArchives":launcher,"application":app,
             "counts":counts,"verifiedEmbeddedPublicOrigins":[embedded[k] for k in sorted(embedded)],
+            "declaredPublicMetadataCoordinates":[list(x) for x in sorted(declared_coordinates)],
+            "publicMetadataCoordinateRole":"same-archive POM/properties declaration only; not executable ownership or advisory clearance",
             "physicalArchiveCoverageComplete":not (counts["unboundNestedArchives"] or counts["uninspectedArchives"]),
             "advisoryDisposition":"none; all original findings remain in the original advisory reports; arbitrary class relocation requires independent review"}
 
@@ -339,3 +402,24 @@ def embedded_coordinates(report):
     # The caller revalidates this report against the physical archive scope.
     # These additional actual public GAVs are audited, not treated as clearance.
     return {(x["coordinate"],x["version"]) for x in report["verifiedEmbeddedPublicOrigins"]}
+
+
+def advisory_coordinates(physical_coordinates, report):
+    # The original repository coordinates, exact publisher/repackage origins,
+    # and narrowly allowed recursive declared metadata all go to the same
+    # stage's full advisory query. Never relabel declarations as verified code.
+    require(report.get("schema")==SCHEMA,"Different Maven archive coverage schema")
+    declared=report.get("declaredPublicMetadataCoordinates")
+    require(type(declared) is list and all(type(x) is list and len(x)==2 and x[0] in PUBLIC_TARGETS
+            and isinstance(x[1],str) and re.fullmatch(r"[A-Za-z0-9_.+-]{1,120}",x[1]) for x in declared),
+            "Invalid declared public metadata coordinates")
+    require(declared==sorted([list(x) for x in set(map(tuple,declared))]),"Ambiguous declared metadata coordinate set")
+    actual=set()
+    def visit(row):
+        if row.get("status")=="unresolved":return  # existing physical-coverage hard gate retains this gap
+        inspection=row["inspection"]
+        actual.update(declared_metadata_pairs(inspection["metadata"]))
+        for child in inspection["nested"]:visit(child)
+    for row in [*report["repositoryArchives"].values(),*report["launcherArchives"].values()]+([report["application"]] if report["application"] is not None else []):visit(row)
+    require(declared==[list(x) for x in sorted(actual)],"Public metadata query coordinates differ from actual recursive archive declarations")
+    return set(physical_coordinates)|embedded_coordinates(report)|actual

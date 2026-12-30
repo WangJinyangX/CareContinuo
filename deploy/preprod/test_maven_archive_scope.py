@@ -31,7 +31,8 @@ def inspect(body):
 class ActualMavenArchiveScopeTests(unittest.TestCase):
     def setUp(self):
         self.lib=jar([("org/apache/commons/io/Synthetic.class",b"synthetic class bytes"),
-                      ("META-INF/maven/commons-io/commons-io/pom.properties",b"groupId=commons-io\nartifactId=commons-io\nversion=2.22.0\n")])
+                      ("META-INF/maven/commons-io/commons-io/pom.properties",b"groupId=commons-io\nartifactId=commons-io\nversion=2.22.0\n"),
+                      ("META-INF/maven/commons-io/commons-io/pom.xml",b"<project><groupId>commons-io</groupId><artifactId>commons-io</artifactId><version>2.22.0</version></project>")])
         self.row=inspect(self.lib)
         self.repo={"commons-io/commons-io/2.22.0/commons-io-2.22.0.jar":self.row}
         self.launcher={"lib/synthetic-"+str(i)+".jar":self.row for i in range(51)}
@@ -93,6 +94,51 @@ class ActualMavenArchiveScopeTests(unittest.TestCase):
             b"# comment\rversion=2.5\n"+canonical):
             with self.subTest(identity=scope.sha(changed)),self.assertRaises(ValueError):
                 scope.metadata_version(changed,"commons-io:commons-io")
+
+    def test_recursive_public_metadata_pairs_are_additional_query_inputs_not_clearance(self):
+        def component(group,artifact,version):
+            root=f"META-INF/maven/{group}/{artifact}"
+            return [(root+"/pom.properties",f"groupId={group}\nartifactId={artifact}\nversion={version}\n".encode()),
+                    (root+"/pom.xml",f'<project xmlns="http://maven.apache.org/POM/4.0.0"><groupId>{group}</groupId><artifactId>{artifact}</artifactId><version>{version}</version></project>'.encode())]
+        child=jar(component("commons-io","commons-io","2.21.0")+[("synthetic/relocated/Runtime.class",b"synthetic bytes")])
+        container=jar(component("org.apache.maven.shared","maven-shared-utils","3.3.4")+[("private/inner.data",child)])
+        repo=self.repo|{"synthetic-parent.jar":inspect(container),"synthetic-child.jar":inspect(child)}
+        expected={k:v["sha256"] for k,v in repo.items()}
+        result=self.report(repo=repo,expected=expected)
+        self.assertTrue(result["physicalArchiveCoverageComplete"])
+        declared={("commons-io:commons-io","2.21.0"),("commons-io:commons-io","2.22.0"),("org.apache.maven.shared:maven-shared-utils","3.3.4")}
+        self.assertEqual(set(map(tuple,result["declaredPublicMetadataCoordinates"])),declared)
+        self.assertEqual(scope.embedded_coordinates(result),set())
+        old={('commons-io:commons-io','2.5')}
+        self.assertEqual(scope.advisory_coordinates(old,result),old|declared)
+        self.assertIn("declaration only",result["publicMetadataCoordinateRole"])
+        self.assertTrue(result["advisoryDisposition"].startswith("none;"))
+        for change in ([],result["declaredPublicMetadataCoordinates"][:-1],result["declaredPublicMetadataCoordinates"]+[["private:component","1.0"]],list(reversed(result["declaredPublicMetadataCoordinates"]))):
+            with self.assertRaises(ValueError):scope.advisory_coordinates(old,result|{"declaredPublicMetadataCoordinates":change})
+        incomplete=self.report(inspect(jar([("missing-origin.jar",child)])))
+        self.assertFalse(incomplete["physicalArchiveCoverageComplete"])
+        self.assertIn(("commons-io:commons-io","2.21.0"),scope.advisory_coordinates(old,incomplete))
+
+    def test_public_metadata_pair_requires_same_parent_and_exact_xml_gav(self):
+        root="META-INF/maven/commons-io/commons-io"
+        props=b"groupId=commons-io\nartifactId=commons-io\nversion=2.22.0\n"
+        pom=b"<project><groupId>commons-io</groupId><artifactId>commons-io</artifactId><version>2.22.0</version></project>"
+        # An inherited literal version/group is allowed, arbitrary model evaluation isn't.
+        inherited=b'<project xmlns="http://maven.apache.org/POM/4.0.0"><parent><groupId>commons-io</groupId><artifactId>public-parent</artifactId><version>2.22.0</version></parent><artifactId>commons-io</artifactId></project>'
+        self.assertEqual(scope.metadata_pom_version(inherited,"commons-io:commons-io"),"2.22.0")
+        for items in (
+            [(root+"/pom.properties",props)],[(root+"/pom.xml",pom)],
+            [(root+"/pom.properties",props),("another/"+root+"/pom.xml",pom)],
+            [(root+"/pom.properties",props),(root+"/pom.xml",pom.replace(b"2.22.0",b"2.5"))],
+            [(root+"/pom.properties",props),(root+"/pom.xml",pom.replace(b"<artifactId>commons-io",b"<artifactId>other"))],
+            [(root+"/pom.properties",props),(root+"/pom.xml",pom.replace(b"2.22.0",b"${public.version}"))],
+            [(root+"/pom.properties",props),(root+"/pom.xml",pom.replace(b"</version>",b"</version><version>2.5</version>"))],
+            [(root+"/pom.properties",props),(root+"/pom.xml",b"<!DOCTYPE project>"+pom)],
+            [(root+"/pom.properties",props),(root+"/pom.xml",pom),("another/"+root+"/pom.properties",props),("another/"+root+"/pom.xml",pom)],
+        ):
+            with self.subTest(entries=len(items)):
+                row=inspect(jar(items));self.assertEqual(row["status"],"unresolved")
+                self.assertFalse(self.report(row)["physicalArchiveCoverageComplete"])
 
     def test_actual_verify_new_application_command_end_identity_and_replacement(self):
         from maven_tool import fresh_verify_application,actual_verify_application,validate_verify_application_receipt
