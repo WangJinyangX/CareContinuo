@@ -36,7 +36,7 @@ from maven_tool import (SPEC as MAVEN_SPEC, archive_identity as maven_archive_id
                         wrapper_home as maven_wrapper_home, launcher_jars as physical_maven_jars,
                         launcher_and_notices as actual_maven_legal, checked_version as verified_maven_version,
                         coordinate_set as maven_tool_coordinates, verify_realm_receipt as verify_maven_realms,
-                        actual_surefire_summary, SUREFIRE_DIRECTORY)
+                        actual_surefire_summary, SUREFIRE_DIRECTORY, actual_verify_application, validate_verify_application_receipt)
 
 from trivy_tool import PROVENANCE as TRIVY_RAW_FILES, validate_raw as validate_trivy_raw, module_coordinates as trivy_module_coordinates, module_roles_bytes as trivy_module_roles
 
@@ -679,6 +679,9 @@ def build(directory, compose, project):
         spec,expected_jars,coords=actual_maven_launcher(maven,home,(maven_work/"repository").resolve(),mode)
         if mode=="verify" and actual_surefire_summary(SUREFIRE_DIRECTORY)!=maven.get("surefireEvidence"):
             raise ValueError("Hosted actual Surefire reports differ from current Maven execution receipt")
+        application=validate_verify_application_receipt(maven,mode)
+        if mode=="verify" and application!=actual_verify_application():
+            raise ValueError("Hosted actual verify application differs from Maven command-end receipt")
         verified_maven_version(evidence["ciToolVersions"]["maven"],home,spec)
         physical=physical_maven_jars(home,spec)
         archive=maven_archive_identity(maven_work/("apache-maven-"+spec["version"]+"-bin.zip"),spec)
@@ -1448,11 +1451,14 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
         # class bytes are retained. Resolve-only preproduction has no host app.
         ci_repository_archives={name:maven_scope.host_archive(ci_repository/name,ci_repository,sha) for name,sha in ci_jars.items()}
         ci_launcher_archives={name:maven_scope.host_archive(ci_home/name,ci_home,sha) for name,sha in ci_expected.items()}
-        ci_app=None if preprod else maven_scope.host_archive(Path.cwd()/"target/carecontinuo-api.jar",Path.cwd()/"target")
+        app_proof=validate_verify_application_receipt(ci_receipt,"resolve" if preprod else "verify")
+        ci_app=None if preprod else maven_scope.host_archive(Path.cwd()/app_proof["path"],Path.cwd()/"target",app_proof["sha256"])
+        if not preprod and ci_app["bytes"]!=app_proof["bytes"]:
+            raise ValueError("Actual host verify archive length differs from Maven command-end receipt")
         ci_archive_scope=maven_scope.scope_report(ci_repository_archives,ci_launcher_archives,ci_app,expected_repository=ci_jars,
-            expected_launcher=ci_expected,application_sha=None if preprod else ci_app["sha256"],
+            expected_launcher=ci_expected,application_sha=None if preprod else app_proof["sha256"],
             binding={"mode":"resolve" if preprod else "verify","revision":build_record["revision"],"mavenReceiptSHA256":digest(ci_file),
-                     "repositoryFingerprintSHA256":maven_artifact_map_digest(ci_artifacts)})
+                     "actualVerifyApplication":app_proof,"repositoryFingerprintSHA256":maven_artifact_map_digest(ci_artifacts)})
         archive_gaps+=int(not ci_archive_scope["physicalArchiveCoverageComplete"])
         # Query the exactly identical verified launcher artifact once; its host
         # and builder physical evidence remain separate. Realm scans stay separate.

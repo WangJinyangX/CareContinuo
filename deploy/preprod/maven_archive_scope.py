@@ -68,15 +68,18 @@ def metadata_version(raw, coordinate):
     # Only a fixed public target's small literal properties are interpreted.
     # Unknown Java properties syntax is not treated as an exact identity.
     values = {}
-    for line in raw.decode("latin-1").splitlines():
-        line = line.strip()
+    text=raw.decode("latin-1").replace("\r\n","\n")
+    require("\r" not in text,"Ambiguous Maven embedded metadata line endings")
+    for line in text.split("\n"):
+        line = line.lstrip(" \t")
         if not line or line.startswith(("#", "!")):
             continue
-        key, sep, value = line.partition("=")
-        if key in ("groupId", "artifactId", "version"):
-            require(sep and key not in values and "\\" not in value,
-                    "Ambiguous Maven embedded metadata")
-            values[key] = value.strip()
+        # We do not implement or guess Java escaped keys, colon/whitespace
+        # delimiters or continued values. Exact metadata is granted only for
+        # canonical publisher literals; any alternative syntax stays unresolved.
+        match=re.fullmatch(r"(groupId|artifactId|version)=([A-Za-z0-9_.+-]{1,120})",line)
+        require(match is not None and match[1] not in values,"Ambiguous Maven embedded metadata syntax")
+        values[match[1]]=match[2]
     if (set(values) == {"groupId", "artifactId", "version"}
             and values["groupId"] + ":" + values["artifactId"] == coordinate
             and re.fullmatch(r"[A-Za-z0-9_.+-]{1,120}", values["version"])):

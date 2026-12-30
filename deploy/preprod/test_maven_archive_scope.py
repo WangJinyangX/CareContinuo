@@ -83,6 +83,41 @@ class ActualMavenArchiveScopeTests(unittest.TestCase):
         body=jar([("META-INF/maven/commons-io/commons-io/pom.properties",b"groupId=commons-io\nartifactId=commons-io\nversion=2.5\nversion=2.22.0\n")])
         self.assertEqual(inspect(body)["status"],"unresolved")
 
+    def test_public_metadata_rejects_java_alternate_or_ambiguous_syntax(self):
+        exact=b"# synthetic publisher metadata\r\ngroupId=commons-io\r\nartifactId=commons-io\r\nversion=2.22.0\r\n"
+        self.assertEqual(scope.metadata_version(exact,"commons-io:commons-io"),"2.22.0")
+        canonical=b"groupId=commons-io\nartifactId=commons-io\nversion=2.22.0\n"
+        for changed in (canonical.replace(b"groupId=",b"groupId:"),canonical.replace(b"groupId=",b"groupId "),
+            canonical.replace(b"groupId=",b"grou\\u0070Id="),canonical.replace(b"version=2.22.0",b"version=2.\\\n22.0"),
+            canonical+b"version:2.5\n",canonical+b"version\t2.5\n",canonical+b"unknown=value\n",canonical.replace(b"version=2.22.0",b"version=2.22.0 "),
+            b"# comment\rversion=2.5\n"+canonical):
+            with self.subTest(identity=scope.sha(changed)),self.assertRaises(ValueError):
+                scope.metadata_version(changed,"commons-io:commons-io")
+
+    def test_actual_verify_new_application_command_end_identity_and_replacement(self):
+        from maven_tool import fresh_verify_application,actual_verify_application,validate_verify_application_receipt
+        with TemporaryDirectory() as tmp:
+            root=Path(tmp);target=root/"target";p=target/"carecontinuo-api.jar"
+            fresh_verify_application(p);target.mkdir();fresh_verify_application(p)
+            p.write_bytes(self.lib)
+            with self.assertRaises(ValueError):fresh_verify_application(p)
+            self.assertEqual(p.read_bytes(),self.lib)
+            proof=actual_verify_application(p)
+            record={"mode":"verify","commandExit":0,"actualVerifyApplication":proof}
+            self.assertEqual(validate_verify_application_receipt(record,"verify"),proof)
+            self.assertEqual(proof,{"path":"target/carecontinuo-api.jar","bytes":len(self.lib),"sha256":scope.sha(self.lib)})
+            self.assertEqual(scope.host_archive(p,target,proof["sha256"]),self.row)
+            altered=self.lib.replace(b"synthetic class bytes",b"replacement jar bytes")
+            self.assertNotEqual(altered,self.lib)
+            p.write_bytes(altered)
+            with self.assertRaises(ValueError):scope.host_archive(p,target,proof["sha256"])
+            self.assertNotEqual(actual_verify_application(p),proof)
+            for bad in ({"mode":"verify","commandExit":0},record|{"commandExit":1},record|{"commandExit":False},record|{"actualVerifyApplication":proof|{"path":"target/other.jar"}},
+                        record|{"actualVerifyApplication":proof|{"bytes":0}},record|{"actualVerifyApplication":proof|{"sha256":"wrong"}}):
+                with self.assertRaises(ValueError):validate_verify_application_receipt(bad,"verify")
+            self.assertIsNone(validate_verify_application_receipt({"mode":"resolve","commandExit":0},"resolve"))
+            with self.assertRaises(ValueError):validate_verify_application_receipt(record|{"mode":"resolve"},"resolve")
+
     def test_actual_expected_archive_set_and_mode_are_strict(self):
         with self.assertRaises(ValueError):self.report(expected={})
         with self.assertRaises(ValueError):self.report(repo={"other.jar":self.row})

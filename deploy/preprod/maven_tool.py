@@ -35,6 +35,8 @@ COMMANDS = {
 }
 MAVEN_POM=Path("pom.xml")
 SUREFIRE_DIRECTORY=Path("target/surefire-reports")
+VERIFY_APPLICATION=Path("target/carecontinuo-api.jar")
+VERIFY_APPLICATION_MAX_BYTES=192*1024*1024
 # Six tracked suites, 17 tests in the actual previous verify job 52606997592.
 # Additional actual passing suites are supported; an old source result cannot
 # replace current Surefire reports or silently lose one of these tests.
@@ -400,9 +402,52 @@ def coordinate_set(record, spec, *, home, repository, mode):
     return sorted({(row["package"],row["version"]) for row in spec["jars"]})
 
 
+def fresh_verify_application(path=VERIFY_APPLICATION):
+    # Never remove or reuse a pre-existing artifact. Controlled verify needs
+    # this fixed path to be absent immediately before the original command.
+    if (path.name!=VERIFY_APPLICATION.name or path.parent.name!=VERIFY_APPLICATION.parent.name or
+            path.parent.is_symlink() or (path.parent.exists() and not path.parent.is_dir()) or
+            path.is_symlink() or path.exists()):
+        raise ValueError("Actual new verify cannot reuse a pre-existing or linked application JAR")
+
+
+def actual_verify_application(path=VERIFY_APPLICATION):
+    if (path.name!=VERIFY_APPLICATION.name or path.parent.name!=VERIFY_APPLICATION.parent.name or
+            path.parent.is_symlink() or not path.parent.is_dir() or path.is_symlink() or not path.is_file() or
+            not path.resolve().is_relative_to(path.parent.resolve())):
+        raise ValueError("Missing actual verify application JAR")
+    with path.open("rb") as source:
+        before=os.fstat(source.fileno());size=0;hasher=hashlib.sha256()
+        if not 0<before.st_size<=VERIFY_APPLICATION_MAX_BYTES:raise ValueError("Unexpected actual verify JAR size")
+        for data in iter(lambda:source.read(1024*1024),b""):
+            size+=len(data);hasher.update(data)
+            if size>VERIFY_APPLICATION_MAX_BYTES:raise ValueError("Actual verify JAR exceeds review limit")
+        after=os.fstat(source.fileno());current=path.stat()
+        def identity(info):return info.st_dev,info.st_ino,info.st_size,info.st_mtime_ns
+        if not identity(before)==identity(after)==identity(current) or size!=after.st_size or path.is_symlink():
+            raise ValueError("Actual verify application changed while reading")
+    return {"path":VERIFY_APPLICATION.as_posix(),"bytes":size,"sha256":hasher.hexdigest()}
+
+
+def validate_verify_application_receipt(record, mode):
+    if (record.get("mode")!=mode or mode not in ("verify","resolve","package") or
+            type(record.get("commandExit")) is not int or record["commandExit"]!=0):
+        raise ValueError("Maven application evidence mode differs")
+    if mode!="verify":
+        if "actualVerifyApplication" in record:raise ValueError("Unexpected verify application evidence in another Maven mode")
+        return None
+    proof=record.get("actualVerifyApplication")
+    if (not isinstance(proof,dict) or set(proof)!={"path","bytes","sha256"} or proof["path"]!=VERIFY_APPLICATION.as_posix() or
+            type(proof["bytes"]) is not int or not 0<proof["bytes"]<=VERIFY_APPLICATION_MAX_BYTES or
+            not isinstance(proof["sha256"],str) or not re.fullmatch(r"[a-f0-9]{64}",proof["sha256"])):
+        raise ValueError("Missing exact application identity from successful verify command")
+    return proof
+
+
 def execute(work, mode):
     if sys.platform != "linux" or work.exists() or work.is_symlink():
         raise ValueError("Use a new private Linux build/CI Maven evidence directory")
+    if mode=="verify":fresh_verify_application()
     spec = json.loads(SPEC.read_bytes())
     wrapper_properties(PROPERTIES, spec)
     work.mkdir(parents=True, exist_ok=False)
@@ -434,8 +479,10 @@ def execute(work, mode):
             return raw
         record["versionBefore"] = actual_version()
         record["pomSHA256"]=sha(MAVEN_POM)
-        if mode=="verify" and (SUREFIRE_DIRECTORY.is_symlink() or (SUREFIRE_DIRECTORY.exists() and list(SUREFIRE_DIRECTORY.glob("TEST-*.xml")))):
-            raise ValueError("Actual new verify cannot reuse pre-existing Surefire XML reports")
+        if mode=="verify":
+            if SUREFIRE_DIRECTORY.is_symlink() or (SUREFIRE_DIRECTORY.exists() and list(SUREFIRE_DIRECTORY.glob("TEST-*.xml"))):
+                raise ValueError("Actual new verify cannot reuse pre-existing Surefire XML reports")
+            fresh_verify_application()
         with TemporaryFile(mode="w+b",dir=work) as debug:
             result=subprocess.run(record["command"],env=environment,check=False,stdout=debug,stderr=subprocess.STDOUT)
             debug.flush();size=debug.tell();debug.seek(0)
@@ -454,6 +501,7 @@ def execute(work, mode):
                 record["failedGoalCoordinates"]=sorted(failures)
                 print("Actual Maven",mode,"failed with exit",result.returncode,"goal coordinates",sorted(failures),flush=True)
                 raise SystemExit(result.returncode)
+            if mode=="verify":record["actualVerifyApplication"]=actual_verify_application()
             record["actualPluginRealms"]=classrealm_projection((line.decode("utf8",errors="replace") for line in debug),mode)
         physical={}
         for relative in maven_jars_for_realms(record["actualPluginRealms"]):
@@ -471,6 +519,9 @@ def execute(work, mode):
         record["actualJarsAfter"]=launcher_jars(home,spec)
         if record["actualJarsAfter"]!=record["actualJarsBefore"] or launcher_and_notices(home,spec)!=record["launcherAndNotices"]:
             raise ValueError("Actual Maven launcher or legal files changed during the real lifecycle")
+        application=validate_verify_application_receipt(record,mode)
+        if mode=="verify" and application!=actual_verify_application():
+            raise ValueError("Actual successful verify application changed before receipt completion")
         record["status"]="complete"
     finally:
         (work/"maven-tool.json").write_text(json.dumps(record,indent=2)+"\n",encoding="utf8")
