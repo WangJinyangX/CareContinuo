@@ -447,7 +447,8 @@ def current_tool_disposition(tool, directory, reports, build, project_root, vend
                                       stage, record.get("officialGoVendorPhysicalProof"), measurements[0] if len(measurements) == 1 else None)
     if tool=="syft" and record.get("maintenanceProfile")==syft_maintenance.PROFILE:
         syft_maintenance.verify_helpers(record)
-        if coverage.get("maintenanceCandidate",{}).get("actualPinArchiveModInfoVerified") is not True:
+        if (coverage.get("maintenanceCandidate",{}).get("actualPinArchiveModInfoVerified") is not True or
+                coverage.get("maintenanceCandidate",{}).get("actualReviewedPackageClosureLockRetained") is not True):
             raise ValueError("Missing actual Syft maintenance candidate source proof")
         # Compare old exact role/material identities only as a public numeric
         # candidate observation. Never supply a fabricated identity match to

@@ -106,6 +106,50 @@ class AcceptedRiskTests(unittest.TestCase):
             (raw/"test-packages.txt").write_bytes(b"bad graph\n")
             self.assertEqual(eval()["unresolvedFindings"],2)
 
+    def test_exact_legacy_docker_audit_only_preserves_other_unknown(self):
+        p=copy.deepcopy(self.policy);p["trivyLegacyDockerAuditRiskScopeSHA256"]=ar.LEGACY_DOCKER_SCOPE_SHA
+        wanted=json.loads(ar.LEGACY_DOCKER_SCOPE.read_bytes()); n,v=wanted["coordinate"]
+        role=wanted["actualPreviousRole"]
+        source_row={"path":n,"version":"v"+v,**role["sourceRoles"],"actualPhysicalMetadataAndContentSHA256":role["beforeMaterialSHA256"],"isolatedAuditMaterialSHA256":role["isolatedAuditMaterialSHA256"]}
+        raw_roles=json.dumps({"modules":[source_row]}).encode(); rows=[(n,v,x["id"],x["modified"]) for x in wanted["officialRecords"]]
+        raw_records=rows+[("example.org/unknown","1.0.0","NEW","new")]
+        rr=report("Go",raw_records)
+        disp={"actualIdentityMatches":True,"rawOriginalFindings":13,"matchedReviewedNotApplicable":0,"unresolvedFindings":13,
+              "unresolvedOriginalRows":[{"coordinate":[a,b],"id":i,"modified":m} for a,b,i,m in raw_records]}
+        with TemporaryDirectory() as tmp:
+            d=Path(tmp);raw=d/"trivy-tool";raw.mkdir()
+            selected=json.dumps({"Path":n,"Version":"v"+v}).encode();linked=b"\tdep\texample.org/other\tv1.0.0\th1:example\n"
+            (raw/"selected-modules.json").write_bytes(selected);(raw/"build-info.txt").write_bytes(linked)
+            (raw/"compiled-packages.txt").write_bytes(b"example.org/other\n");(raw/"test-packages.json").write_bytes(b"{}\n")
+            rec={"binarySha256":wanted["actualTrivyBinarySHA256"],"recipeSha256":wanted["actualTrivyRecipeSHA256"],
+                 "toolSourceProof":{"binarySHA256":wanted["actualTrivyBinarySHA256"],"moduleRolesSHA256":ar.sha(raw_roles)},
+                 "resolvedInputs":{"selected-modules.json":ar.sha(selected),"build-info.txt":ar.sha(linked)}}
+            def evaluate(*,policy=p,context=self.context,record=rec,disposition=disp,report=rr,roles=raw_roles):
+                return ar.tool_risk(policy,context,"trivy",record,d,report,"a"*64,disposition,None,roles)
+            result=evaluate(); self.assertEqual((13,0,12,1),tuple(result[k] for k in ("rawOriginalFindings","previouslyReviewedNotApplicable","acceptedRiskFindings","unresolvedFindings")))
+            self.assertEqual({(x["id"],x["modified"]) for x in result["acceptedUnremediatedRiskRows"]},{(i,m) for _,_,i,m in rows})
+            self.assertEqual(ar.expire(result)["unresolvedFindings"],13)
+            for params in ({"context":None},{"policy":self.policy},{"record":{**rec,"binarySha256":"0"*64}},
+                           {"record":{**rec,"recipeSha256":"1"*64}},{"roles":b"{}"},{"disposition":{**disp,"actualIdentityMatches":False}},
+                           {"report":report("Go",[(*rows[0][:3],"changed"),*rows[1:],raw_records[-1]])},
+                           {"report":report("Go",raw_records+[(n,v,"new-advisory","new")])}):
+                with self.subTest(keys=sorted(params)):self.assertEqual(evaluate(**params)["acceptedRiskFindings"],0)
+            # Even when the role receipt is honestly rebound, active or changed
+            # material is not the reviewed isolated source scope.
+            for field,value in (("compiled",True),("tested",True),("goToolVendor",True),("buildTool",True),
+                                 ("actualPhysicalMetadataAndContentSHA256",{**role["beforeMaterialSHA256"],"zip":"0"*64}),
+                                 ("isolatedAuditMaterialSHA256",{**role["isolatedAuditMaterialSHA256"],"zip":"1"*64})):
+                wrong=json.dumps({"modules":[{**source_row,field:value}]}).encode()
+                rebound={**rec,"toolSourceProof":{**rec["toolSourceProof"],"moduleRolesSHA256":ar.sha(wrong)}}
+                with self.subTest(role=field):self.assertEqual(evaluate(record=rebound,roles=wrong)["acceptedRiskFindings"],0)
+            linked_bad=linked+("\tdep\t"+n+"\tv"+v+"\th1:example\n").encode();(raw/"build-info.txt").write_bytes(linked_bad)
+            rebound={**rec,"resolvedInputs":{**rec["resolvedInputs"],"build-info.txt":ar.sha(linked_bad)}}
+            self.assertEqual(evaluate(record=rebound)["acceptedRiskFindings"],0)
+            (raw/"build-info.txt").write_bytes(linked)
+            replace=json.dumps({"Path":n,"Version":"v"+v,"Replace":{"Path":"example.org/other","Version":"v1.0.0"}}).encode();(raw/"selected-modules.json").write_bytes(replace)
+            rebound={**rec,"resolvedInputs":{**rec["resolvedInputs"],"selected-modules.json":ar.sha(replace)}}
+            self.assertEqual(evaluate(record=rebound)["acceptedRiskFindings"],0)
+
     def keycloak_fixture(self):
         p=self.policy["keycloak"];groups={}
         for i,w in enumerate(p["rpmRaw62"]+[p["javaRaw1"]]):

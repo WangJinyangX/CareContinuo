@@ -13,12 +13,18 @@ import re
 RECIPE_ROOT=Path(__file__).resolve().parents[1]/"docker/syft"
 MANIFEST=RECIPE_ROOT/"maintenance-inputs-v2.tsv"
 MANIFEST_SHA256="c6a17deb4eedbf15b7b8e9224f829b04c24d5f173c9f7414d4ea09873505ebbe"
+CLOSURE_MOD=RECIPE_ROOT/"maintenance-package-closure-v2.go.mod"
+CLOSURE_SUM=RECIPE_ROOT/"maintenance-package-closure-v2.go.sum"
+CLOSURE_MOD_SHA256="bcb3258ef5714251ae0f7a870f3f657a734f4dc44eaf1a43e4ab8d55ba545a4d"
+CLOSURE_SUM_SHA256="d90cdcb214e3adddb72c56a15890664e8571cc97374fc1fca31064a42a653a4d"
 PROFILE="1.58.0-carecontinuo.2"
 HEX=re.compile(r"[a-f0-9]{64}")
 VERSION=re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?")
-MODULE=re.compile(r"[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)+")
+# The official Go CheckPath first element is a domain and the slash
+# is optional (e.g. actual official go4.org and go.opencensus.io).
+MODULE=re.compile(r"(?:[A-Za-z0-9._~-]+(?:/[A-Za-z0-9._~-]+)+|(?!con\.|prn\.|aux\.|nul\.|com[1-9]\.|lpt[1-9]\.)[a-z0-9](?:[a-z0-9-]*[a-z0-9])?(?:\.[a-z0-9](?:[a-z0-9-]*[a-z0-9])?)+)")
 BASE_PATCH={"golang.org/x/net":("v0.63.0","v0.64.0"),"golang.org/x/crypto":("v0.59.0","v0.60.0")}
-SOURCE_HELPER_NAMES=frozenset(("build-syft.sh","maintenance-inputs-v2.tsv"))
+SOURCE_HELPER_NAMES=frozenset(("build-syft.sh","maintenance-inputs-v2.tsv","maintenance-package-closure-v2.go.mod","maintenance-package-closure-v2.go.sum"))
 RAW_DIGEST_NAMES=frozenset(("official-source.json","xnet-source.json","original-go.mod","original-go.sum","original-go-mod.json",
     "patched-go-mod.json","LICENSE","module-graph.txt","compiled-packages.txt","test-packages.txt","test-result.txt","actual-module-zips.txt",
     "module-downloads.json","selected-modules.json","go.mod","go.sum","build-info.txt","binary.sha256","version.txt",
@@ -62,8 +68,29 @@ def read_pins():
 def verify_helpers(record):
     current=record.get("sourceHelpers")
     expected={n:sha((RECIPE_ROOT/n).read_bytes()) for n in SOURCE_HELPER_NAMES}
-    if current!=expected or expected["maintenance-inputs-v2.tsv"]!=MANIFEST_SHA256 or record.get("maintenanceProfile")!=PROFILE:
+    if current!=expected or expected["maintenance-inputs-v2.tsv"]!=MANIFEST_SHA256 or expected["maintenance-package-closure-v2.go.mod"]!=CLOSURE_MOD_SHA256 or expected["maintenance-package-closure-v2.go.sum"]!=CLOSURE_SUM_SHA256 or record.get("maintenanceProfile")!=PROFILE:
         raise ValueError("Actual same-stage Syft maintenance helper/profile changed")
+
+
+def sum_rows(data):
+    rows={}
+    for line in data.decode("ascii").splitlines():
+        n,v,h=line.split(" ")
+        if (not MODULE.fullmatch(n) or not validate_h1(h) or (n,v) in rows):
+            raise ValueError("Invalid exact Syft closure checksum row")
+        semver(v.removesuffix("/go.mod"));rows[n,v]=h
+    if not rows:raise ValueError("Empty Syft checksum closure")
+    return rows
+
+
+def validate_package_closure(actual_mod,actual_sum,original_sum):
+    expected_mod=CLOSURE_MOD.read_bytes();expected_sum=CLOSURE_SUM.read_bytes()
+    if (sha(expected_mod)!=CLOSURE_MOD_SHA256 or sha(expected_sum)!=CLOSURE_SUM_SHA256 or actual_mod!=expected_mod):
+        raise ValueError("Actual Syft maintained package closure module differs")
+    expected=sum_rows(expected_sum);original=sum_rows(original_sum);current=sum_rows(actual_sum)
+    if len(expected)!=1699 or original.items()-expected.items() or expected.items()-current.items():
+        raise ValueError("Actual Syft original/complete package checksum closure was lost")
+    return True
 
 
 def require_map(doc):
@@ -157,6 +184,7 @@ def safe_projection(summary):
             type(identities.get("sourceHelpers")) is not dict or set(identities["sourceHelpers"])!=SOURCE_HELPER_NAMES or
             type(identities.get("rawEvidenceSHA256")) is not dict or set(identities["rawEvidenceSHA256"])!=RAW_DIGEST_NAMES or
             identities.get("maintenanceManifestSHA256")!=MANIFEST_SHA256 or identities["sourceHelpers"]["maintenance-inputs-v2.tsv"]!=MANIFEST_SHA256 or
+            identities["sourceHelpers"]["maintenance-package-closure-v2.go.mod"]!=CLOSURE_MOD_SHA256 or identities["sourceHelpers"]["maintenance-package-closure-v2.go.sum"]!=CLOSURE_SUM_SHA256 or
             type(facts) is not dict or set(facts)!={"compiledExactGoVendorNorm","testedExactGoVendorNorm","officialGoVendorScopeMatched"} or any(type(x) is not bool for x in facts.values()) or
             any(not isinstance(x,str) or not HEX.fullmatch(x) for x in (identities.get("binarySHA256"),identities.get("recipeSHA256"),*identities["sourceHelpers"].values(),*identities["rawEvidenceSHA256"].values())) or
             type(counts) is not dict or set(counts)!=names or any(type(x) is not int or not 0<=x<2**31 for x in counts.values())):

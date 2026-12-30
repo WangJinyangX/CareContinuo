@@ -169,6 +169,9 @@ class StageEvidenceTests(unittest.TestCase):
             put("xnet-source.json",json.dumps({"Path":"golang.org/x/net","Version":"v0.64.0","Sum":"h1:53ifrhEzp+ONK30skBCpjs0ucZyn/eIpWUhqQQjrFNM="}))
             import syft_maintenance as sm
             pins=sm.read_pins()
+            (raw/"go.mod").write_bytes(sm.CLOSURE_MOD.read_bytes())
+            (raw/"go.sum").write_bytes(sm.CLOSURE_SUM.read_bytes())
+            (raw/"original-go.sum").write_bytes(sm.CLOSURE_SUM.read_bytes().splitlines(keepends=True)[0])
             original={"Module":{"Path":"github.com/anchore/syft"},"Require":[{"Path":"golang.org/x/net","Version":"v0.63.0"},{"Path":"golang.org/x/crypto","Version":"v0.59.0"}]}
             updated={**original,"Require":[{"Path":"golang.org/x/net","Version":"v0.64.0"},{"Path":"golang.org/x/crypto","Version":"v0.60.0"}]+[{"Path":n,"Version":v["version"],"Indirect":True} for n,v in pins.items()]}
             put("original-go-mod.json",json.dumps(original));put("patched-go-mod.json",json.dumps(updated))

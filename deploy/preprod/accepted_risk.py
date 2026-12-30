@@ -6,10 +6,13 @@ from collections import Counter
 from datetime import datetime, timezone
 from pathlib import Path
 
-from reviewed_tool_scope import original_records
+from reviewed_tool_scope import original_records, trivy_rows, role_kind, selected_replacement_paths
 
 POLICY_SHA = "68449cb881d0e78f307cafaf55ad560f72219362ed5e2747eb99412415dadedd"
 POLICY = Path(__file__).with_name("accepted_risk_policy.json")
+LEGACY_DOCKER_SCOPE = Path(__file__).with_name("trivy-legacy-docker-audit-risk-v1.json")
+LEGACY_DOCKER_SCOPE_SHA = "60befd0e1904eae1ff09c203ebed06b90a155e4f8eb777b3b06a33e45ab9ed02"
+LEGACY_DOCKER_COORDINATE = ("github.com/docker/docker", "28.5.2+incompatible")
 NORM = "vendor/golang.org/x/text/unicode/norm"
 TRIVY_TUPLE = ("VulnerabilityID","PkgName","InstalledVersion","FixedVersion","Severity","LastModifiedDate","Status")
 
@@ -26,6 +29,8 @@ def policy_document():
     if (policy["schema"]!=1 or type(receipt) is not str or not re.fullmatch(r"[0-9a-f]{64}",receipt)
             or any(len(policy["host"]["jobs"][j]["rows"])!=7 for j in ("verify","preproduction")) or len(policy["keycloak"]["rpmRaw62"])!=62):
         raise ValueError("Unexpected fixed risk policy scope")
+    if "trivyLegacyDockerAuditRiskScopeSHA256" in policy and policy["trivyLegacyDockerAuditRiskScopeSHA256"]!=LEGACY_DOCKER_SCOPE_SHA:
+        raise ValueError("Unexpected fixed legacy Docker audit risk scope")
     return policy
 
 
@@ -100,7 +105,51 @@ def host_risks(policy, context, actual, original, original_sha, findings):
     return result(findings,rows,context,reason="actual hosted runner no compatible source patch; disposable CI Node tool only" if rows else "host current role, raw IDs, window, or physical source differs",original_sha=original_sha)
 
 
-def tool_risk(policy,context,tool,record,directory,original,original_sha,disposition,actual_syft_vendor):
+def legacy_docker_candidates(policy, context, tool, record, directory, original, disposition, roles_raw):
+    """Only current exact non-consumed, isolated vulnerable source; not a remediation or runtime exemption."""
+    if (tool!="trivy" or not context or policy.get("trivyLegacyDockerAuditRiskScopeSHA256")!=LEGACY_DOCKER_SCOPE_SHA
+            or disposition.get("actualIdentityMatches") is not True or type(roles_raw) is not bytes):
+        return []
+    data=LEGACY_DOCKER_SCOPE.read_bytes()
+    if sha(data)!=LEGACY_DOCKER_SCOPE_SHA:raise ValueError("Unreviewed legacy Docker audit risk scope")
+    scope=json.loads(data)
+    target=LEGACY_DOCKER_COORDINATE
+    wanted={(*target,x["id"]):x["modified"] for x in scope["officialRecords"]}
+    if (tuple(scope["coordinate"])!=target or len(scope["officialRecords"])!=12 or len(wanted)!=12
+            or scope["currentOfficialSamePathCompatibleFixAvailable"] is not False
+            or scope["officialLatest"]["version"]!="v"+target[1] or scope["currentOfficialOSV"]["complete"] is not True):
+        raise ValueError("Unexpected exact legacy Docker risk scope")
+    # No current unknown, new, missing, duplicated or changed finding at this
+    # coordinate may inherit the old approval. Other coordinates stay untouched.
+    actual={k:v for k,v in original.items() if k[:2]==target}
+    remaining=[row for row in disposition["unresolvedOriginalRows"] if tuple(row["coordinate"])==target]
+    if (actual!=wanted or len(remaining)!=12 or {(*target,x["id"]):x["modified"] for x in remaining}!=wanted):
+        return []
+    if (record.get("binarySha256")!=scope["actualTrivyBinarySHA256"] or record.get("recipeSha256")!=scope["actualTrivyRecipeSHA256"]
+            or record.get("toolSourceProof",{}).get("binarySHA256")!=record.get("binarySha256")
+            or record.get("toolSourceProof",{}).get("moduleRolesSHA256")!=sha(roles_raw)):
+        return []
+    current=trivy_rows(json.loads(roles_raw)).get(target)
+    if current!=scope["actualPreviousRole"] or role_kind(tool,current)!="selectedPostAuditZIPOnly":return []
+    raw=directory/"trivy-tool"
+    selected=(raw/"selected-modules.json").read_bytes(); linked=(raw/"build-info.txt").read_bytes()
+    if any(record["resolvedInputs"].get(n)!=sha(b) for n,b in (("selected-modules.json",selected),("build-info.txt",linked))):return []
+    def intersects(name):return name==target[0] or name.startswith(target[0]+"/") or target[0].startswith(name+"/")
+    if any(intersects(x) for x in selected_replacement_paths(selected)):return []
+    # The actual executable's build-info is independently bound and checked by
+    # Trivy's existing raw validator; this explicit module/replace namespace
+    # check distinguishes post-build source audit from actual linked code.
+    deps=[line.split() for line in linked.decode("utf8").splitlines() if line.strip().startswith(("dep\t","=>\t"))]
+    if not deps or any(len(x)<3 or intersects(x[1]) for x in deps):return []
+    return [{"coordinate":list(target),"id":x["id"],"modified":x["modified"],
+             "officialDetailSHA256":x["officialRawSHA256"],"officialSamePathLatestSHA256":scope["officialLatest"]["sha256"],
+             "officialCurrentOSVResponseSHA256":scope["currentOfficialOSV"]["responseSHA256"],
+             "independentlyReviewedPublicScopeSHA256":scope["priorIndependentPublicScopeSHA256"],
+             "actualRole":current,"actualModuleRoleSHA256":sha(roles_raw),"linkedBuildInfoSHA256":sha(linked),
+             "binarySHA256":record["binarySha256"],"role":"real vulnerable selected ZIP only in isolated post-build audit; no compiled/tested/linked/build-tool/vendor use and no compatible published same-path fix; original raw retained"} for x in scope["officialRecords"]]
+
+
+def tool_risk(policy,context,tool,record,directory,original,original_sha,disposition,actual_syft_vendor,trivy_roles_raw=None):
     rows=[]
     count=disposition["unresolvedFindings"]
     if context and tool in ("trivy","syft"):
@@ -137,10 +186,12 @@ def tool_risk(policy,context,tool,record,directory,original,original_sha,disposi
                    "binarySHA256":record["binarySha256"],"compileGraphSHA256":sha(compile),"testGraphSHA256":sha(tests),
                    "role":"actual auxiliary scanner build/test graph includes exact Go vendor norm; not a formal runtime waiver",
                    "historicalSameIDOccurrencesRetained":sum(1 for k in actual if k[2]==target[2] and k!=target)}]
+    legacy=legacy_docker_candidates(policy,context,tool,record,directory,actual,disposition,trivy_roles_raw) if tool=="trivy" and context else []
+    rows.extend(legacy)
     raw_count=disposition["rawOriginalFindings"]
     prior=disposition["matchedReviewedNotApplicable"]
     if raw_count!=count+prior:raise ValueError("Unreconciled original tool risk counts")
-    return result(raw_count,rows,context,reason="current exact auxiliary Go vendor unresolved row; no supported compatible Go backport" if rows else "auxiliary actual compiler/source/vendor/risk identity not matched",original_sha=original_sha,previously_reviewed=prior)
+    return result(raw_count,rows,context,reason=("current exact auxiliary no-compatible-fix risk; isolated audit-only vulnerable source retained" if legacy else "current exact auxiliary Go vendor unresolved row; no supported compatible Go backport" if rows else "auxiliary actual compiler/source/vendor/risk identity not matched"),original_sha=original_sha,previously_reviewed=prior)
 
 
 def image_risks(policy,context,entry,report,report_sha,source_hashes,live,findings):

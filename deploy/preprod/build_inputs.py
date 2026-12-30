@@ -757,7 +757,9 @@ def build(directory, compose, project):
             row["maintenanceProfile"]=syft_maintenance.PROFILE
             row["sourceHelpers"]={}
             for name,location in (("build-syft.sh","/usr/local/bin/build-syft.sh"),
-                                  ("maintenance-inputs-v2.tsv","/usr/local/share/carecontinuo-syft-maintenance-v2.tsv")):
+                                  ("maintenance-inputs-v2.tsv","/usr/local/share/carecontinuo-syft-maintenance-v2.tsv"),
+                                  ("maintenance-package-closure-v2.go.mod","/usr/local/share/maintenance-package-closure-v2.go.mod"),
+                                  ("maintenance-package-closure-v2.go.sum","/usr/local/share/maintenance-package-closure-v2.go.sum")):
                 actual=export_inventory(stage["ref"],location,expected_image=stage)
                 expected=digest(Path("deploy/docker/syft")/name)
                 if set(actual)!={"."} or actual["."][0]!="file" or actual["."][2]!=expected:
@@ -1278,6 +1280,8 @@ def syft_tool_coordinates(directory,reports):
         raise ValueError("Syft official source/patch identity differs")
     syft_maintenance.verify_helpers(record)
     pins=syft_maintenance.read_pins()
+    if syft_maintenance.validate_package_closure((raw/"go.mod").read_bytes(),(raw/"go.sum").read_bytes(),(raw/"original-go.sum").read_bytes()) is not True:
+        raise ValueError("Actual complete Syft package lock not retained")
     version_bytes=(raw/"version.txt").read_text(encoding="utf8")
     if not re.search(r"(?<![A-Za-z0-9.-])"+re.escape(syft_maintenance.PROFILE)+r"(?![A-Za-z0-9.-])",version_bytes):
         raise ValueError("Actual Syft maintenance executable profile differs")
@@ -1368,7 +1372,7 @@ def syft_tool_coordinates(directory,reports):
              "isolatedAuditMetadataCoordinates":sorted(audit_metadata),"isolatedAuditMetadataOnly":sorted(audit_material_coordinates-audit_zips),
              "actualModuleFiles":len(actual_before),"isolatedAuditModuleFiles":len(audit_material),
              "actualCacheUnchangedByIndependentAudit":True,
-             "maintenanceCandidate":{**maintenance,"manifestSHA256":syft_maintenance.MANIFEST_SHA256,"actualPinArchiveModInfoVerified":True},
+             "maintenanceCandidate":{**maintenance,"manifestSHA256":syft_maintenance.MANIFEST_SHA256,"actualPinArchiveModInfoVerified":True,"actualReviewedPackageClosureLockRetained":True},
              "allAdvisoryCoordinates":sorted(combined),"rawSha256":record["resolvedInputs"]}
     dump(reports/"syft-tool-coverage.json",summary)
     return sorted(combined)
@@ -1643,7 +1647,8 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
             accepted=accepted_risk.tool_risk(risk_policy,risk_context,scope.removesuffix("-tool"),
                 build_record["tools"][scope.removesuffix("-tool")],directory,
                 json.loads((reports/(scope+"-osv.json")).read_bytes()),digest(reports/(scope+"-osv.json")),
-                disposition,actual_syft_vendor_coordinates if scope=="syft-tool" else None)
+                disposition,actual_syft_vendor_coordinates if scope=="syft-tool" else None,
+                (reports/"trivy-tool-roles.json").read_bytes() if scope=="trivy-tool" else None)
             result[scope]["acceptedRiskDisposition"]=accepted
             result[scope]["unresolvedFindings"]=accepted["unresolvedFindings"]
         if scope=="node-host-os":

@@ -1,0 +1,433 @@
+{
+  "actualCurrentRoleRebindingRequired": true,
+  "actualPreviousRole": {
+    "beforeMaterialSHA256": {
+      "info": "2b6e631e69df7fb00d2f72e4784953926dd639fdde516db1ab0750deb065f81e",
+      "mod": "91fd0ed2743da47a21157d0f6b7685932f54a8c363217e6c5bc67cf223ffd822",
+      "zip": null
+    },
+    "isolatedAuditMaterialSHA256": {
+      "info": "2b6e631e69df7fb00d2f72e4784953926dd639fdde516db1ab0750deb065f81e",
+      "mod": "91fd0ed2743da47a21157d0f6b7685932f54a8c363217e6c5bc67cf223ffd822",
+      "zip": "eb2091e8336c55b1996489eccbc01c06b1b9fed028b5b38e0499b49c9fa0d468"
+    },
+    "sourceRoles": {
+      "auditOnlyDownload": true,
+      "buildTool": false,
+      "compiled": false,
+      "downloaded": true,
+      "goToolVendor": false,
+      "presentBeforeExhaustiveAudit": false,
+      "selected": true,
+      "tested": false
+    }
+  },
+  "actualTrivyBinarySHA256": "46af8d7b0ecfcd274103e29e90a935e862bf9707159f8faee8219e4763021e52",
+  "actualTrivyRecipeSHA256": "71b5a28d591f9bf1d6289858e3544d65cae1dfbd50098c061a4bc7d1343195de",
+  "coordinate": [
+    "github.com/docker/docker",
+    "28.5.2+incompatible"
+  ],
+  "currentOfficialOSV": {
+    "complete": true,
+    "raw12ExactPriorIdAndModified": true,
+    "requestBytes": 110,
+    "requestSHA256": "98781d1701a2136c526ce6ee43af3c3b28d1102c1965a5f07978f6e6b3a46de1",
+    "responseBytes": 823,
+    "responseSHA256": "087b09aff02d0364399f0fc0b626a25c596302776e8e65e2498d225343947754"
+  },
+  "currentOfficialSamePathCompatibleFixAvailable": false,
+  "observedUTC": "2026-12-30T16:59:02.558704+00:00",
+  "officialLatest": {
+    "bytes": 204,
+    "endpoint": "https://proxy.golang.org/github.com/docker/docker/@latest",
+    "published": "2025-11-05T14:19:32Z",
+    "sha256": "2b6e631e69df7fb00d2f72e4784953926dd639fdde516db1ab0750deb065f81e",
+    "version": "v28.5.2+incompatible"
+  },
+  "officialRecords": [
+    {
+      "id": "GHSA-6m9p-4h64-m6vh",
+      "modified": "2026-12-10T22:10:38.130362Z",
+      "officialAffectedRows": [
+        {
+          "affectedImportPaths": [],
+          "explicitVersions": [],
+          "officialRow": 1,
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/docker/docker"
+          },
+          "ranges": [
+            {
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "25.0.19-0.20260930191804-250d0dd1b699"
+                }
+              ],
+              "type": "SEMVER"
+            }
+          ]
+        },
+        {
+          "affectedImportPaths": [],
+          "explicitVersions": [],
+          "officialRow": 2,
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/docker/docker"
+          },
+          "ranges": [
+            {
+              "events": [
+                {
+                  "introduced": "26.0.0-rc1"
+                },
+                {
+                  "last_affected": "28.5.2"
+                }
+              ],
+              "type": "SEMVER"
+            }
+          ]
+        }
+      ],
+      "officialRawSHA256": "b63ccec4e6757c28901d37ea0133cd36cb2f49418682c4b83e26e67784faf46d",
+      "officialSource": "actual public official OSV GET"
+    },
+    {
+      "id": "GHSA-7cfq-22r6-qp73",
+      "modified": "2026-12-21T22:45:04.840001Z",
+      "officialAffectedRows": [
+        {
+          "affectedImportPaths": [],
+          "explicitVersions": [],
+          "officialRow": 1,
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/docker/docker"
+          },
+          "ranges": [
+            {
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "last_affected": "28.5.2"
+                }
+              ],
+              "type": "SEMVER"
+            }
+          ]
+        }
+      ],
+      "officialRawSHA256": "bbdd57f9ef5e5dc7639d5ae632cd8aae251e7baae24c4cb1e4ab9cd9b31110e8",
+      "officialSource": "actual public official OSV GET"
+    },
+    {
+      "id": "GHSA-pxq6-2prw-chj9",
+      "modified": "2026-09-10T03:50:40.571293Z",
+      "officialAffectedRows": [
+        {
+          "affectedImportPaths": [],
+          "explicitVersions": [],
+          "officialRow": 0,
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/docker/docker"
+          },
+          "ranges": [
+            {
+              "events": [
+                {
+                  "introduced": "0"
+                }
+              ],
+              "type": "SEMVER"
+            }
+          ]
+        }
+      ],
+      "officialRawSHA256": "5d8d16cc0f1b657b06fbe153bc57bb8b0ee3ff3115a5adc94e62b1d78b379966",
+      "officialSource": "actual public official OSV GET"
+    },
+    {
+      "id": "GHSA-rg2x-37c3-w2rh",
+      "modified": "2026-09-10T03:50:47.528575Z",
+      "officialAffectedRows": [
+        {
+          "affectedImportPaths": [],
+          "explicitVersions": [],
+          "officialRow": 0,
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/docker/docker"
+          },
+          "ranges": [
+            {
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "last_affected": "28.5.2"
+                }
+              ],
+              "type": "SEMVER"
+            }
+          ]
+        }
+      ],
+      "officialRawSHA256": "fb33143b5f76af6aa24fb81acc287469767d1323f77f1d45fae673e450bba210",
+      "officialSource": "actual public official OSV GET"
+    },
+    {
+      "id": "GHSA-vp62-88p7-qqf5",
+      "modified": "2026-09-10T03:51:07.017544Z",
+      "officialAffectedRows": [
+        {
+          "affectedImportPaths": [],
+          "explicitVersions": [],
+          "officialRow": 0,
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/docker/docker"
+          },
+          "ranges": [
+            {
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "last_affected": "28.5.2"
+                }
+              ],
+              "type": "SEMVER"
+            }
+          ]
+        }
+      ],
+      "officialRawSHA256": "d8d8067b3444c2449da12c21ed47e79286f35fa23d2bca7454ba78f1df2077d0",
+      "officialSource": "actual public official OSV GET"
+    },
+    {
+      "id": "GHSA-x86f-5xw2-fm2r",
+      "modified": "2026-09-10T03:50:47.998689Z",
+      "officialAffectedRows": [
+        {
+          "affectedImportPaths": [],
+          "explicitVersions": [],
+          "officialRow": 1,
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/docker/docker"
+          },
+          "ranges": [
+            {
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "last_affected": "28.5.2"
+                }
+              ],
+              "type": "SEMVER"
+            }
+          ]
+        }
+      ],
+      "officialRawSHA256": "48e2db0d1232f209692a0b55b94863f815f2b3f93ed9a1736927a9798eb84a0a",
+      "officialSource": "actual public official OSV GET"
+    },
+    {
+      "id": "GO-2026-4883",
+      "modified": "2026-11-23T20:30:07.967334Z",
+      "officialAffectedRows": [
+        {
+          "affectedImportPaths": [
+            "github.com/docker/docker/plugin"
+          ],
+          "explicitVersions": [],
+          "officialRow": 0,
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/docker/docker"
+          },
+          "ranges": [
+            {
+              "events": [
+                {
+                  "introduced": "0"
+                }
+              ],
+              "type": "SEMVER"
+            }
+          ]
+        }
+      ],
+      "officialRawSHA256": "e6e3fe2b0c9e92a3ed727cb0484df887392ad4811ee82feeae43666c730dd008",
+      "officialSource": "actual public official OSV GET"
+    },
+    {
+      "id": "GO-2026-4887",
+      "modified": "2026-11-23T20:30:07.958815Z",
+      "officialAffectedRows": [
+        {
+          "affectedImportPaths": [
+            "github.com/docker/docker/pkg/authorization"
+          ],
+          "explicitVersions": [],
+          "officialRow": 0,
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/docker/docker"
+          },
+          "ranges": [
+            {
+              "events": [
+                {
+                  "introduced": "0"
+                }
+              ],
+              "type": "SEMVER"
+            }
+          ]
+        }
+      ],
+      "officialRawSHA256": "d8c7eef00d84b07d11c3727e5424037d928b5be54bb2b1337c17d0fd00f80f7d",
+      "officialSource": "actual public official OSV GET"
+    },
+    {
+      "id": "GO-2026-5617",
+      "modified": "2026-07-28T16:30:26.475155Z",
+      "officialAffectedRows": [
+        {
+          "affectedImportPaths": [
+            "github.com/docker/docker/daemon"
+          ],
+          "explicitVersions": [],
+          "officialRow": 0,
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/docker/docker"
+          },
+          "ranges": [
+            {
+              "events": [
+                {
+                  "introduced": "0"
+                }
+              ],
+              "type": "SEMVER"
+            }
+          ]
+        }
+      ],
+      "officialRawSHA256": "14e939eb4ab6f8db83898532af02b5d4d9497d18472bb408702d1dba3be1530e",
+      "officialSource": "actual public official OSV GET"
+    },
+    {
+      "id": "GO-2026-5668",
+      "modified": "2026-08-11T23:45:11.206486Z",
+      "officialAffectedRows": [
+        {
+          "affectedImportPaths": [
+            "github.com/docker/docker/daemon"
+          ],
+          "explicitVersions": [],
+          "officialRow": 0,
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/docker/docker"
+          },
+          "ranges": [
+            {
+              "events": [
+                {
+                  "introduced": "0"
+                }
+              ],
+              "type": "SEMVER"
+            }
+          ]
+        }
+      ],
+      "officialRawSHA256": "8ef9e0752eb275983b03d1da6a1311aab10e2429e270536e3a70fadb51850c93",
+      "officialSource": "actual public official OSV GET"
+    },
+    {
+      "id": "GO-2026-5746",
+      "modified": "2026-07-23T17:45:22.600659Z",
+      "officialAffectedRows": [
+        {
+          "affectedImportPaths": [
+            "github.com/docker/docker/daemon"
+          ],
+          "explicitVersions": [],
+          "officialRow": 0,
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/docker/docker"
+          },
+          "ranges": [
+            {
+              "events": [
+                {
+                  "introduced": "0"
+                }
+              ],
+              "type": "SEMVER"
+            }
+          ]
+        }
+      ],
+      "officialRawSHA256": "ba4081645be3f947991ce6f87bdebd4dea033a9d6ad2d837b908f8f84483b1f9",
+      "officialSource": "actual public official OSV GET"
+    },
+    {
+      "id": "GO-2026-7067",
+      "modified": "2026-12-16T22:00:12.722056Z",
+      "officialAffectedRows": [
+        {
+          "affectedImportPaths": [
+            "github.com/docker/docker/libnetwork/drivers/overlay"
+          ],
+          "explicitVersions": [],
+          "officialRow": 0,
+          "package": {
+            "ecosystem": "Go",
+            "name": "github.com/docker/docker"
+          },
+          "ranges": [
+            {
+              "events": [
+                {
+                  "introduced": "0"
+                },
+                {
+                  "fixed": "25.0.19-0.20260930191804-250d0dd1b699+incompatible"
+                },
+                {
+                  "introduced": "26.0.0-rc1+incompatible"
+                }
+              ],
+              "type": "SEMVER"
+            }
+          ]
+        }
+      ],
+      "officialRawSHA256": "edde35ff01490c3ee7dd42cfbe0b7fc62ecbe92877ee9d9749dd10b5e3223c44",
+      "officialSource": "actual public official OSV GET"
+    }
+  ],
+  "oldActualSafeRoleSHA256": "070b5f975405c570a3648bcd5cb48a2f47578bafe920f79356431a37e2a0b179",
+  "priorIndependentPublicScopeSHA256": "1b834f6ba0758d6f77db46ad74275e5153ceaab87e09eb6b6d901db7d195f513",
+  "riskScope": "actual selected full source ZIP in isolated post-build publisher audit only; not consumed by compiler/tests/link/build tool; preserve original 12 and actual physical material, separate acceptance only on current exact role",
+  "schema": "carecontinuo-trivy-exact-audit-only-legacy-docker-unremediated-risk-r1"
+}

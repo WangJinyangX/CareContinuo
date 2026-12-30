@@ -26,6 +26,18 @@ class SyftMaintenanceTests(unittest.TestCase):
         graph+=m+"@"+ref["version"]+" example.org/new@v1.2.3\n"
         self.assertEqual(s.validate_requirements(old,new,selected,graph,pins)["addedRootRequirements"],12)
 
+    def test_go_domain_only_module_and_fixed_actual_closure_lock(self):
+        a=list(self.fixture());old,new,selected,graph,pins=a
+        domain={"Path":"go4.org","Version":"v0.0.0-20230225012048-214862532bf5","Indirect":True}
+        old["Require"].append(domain);new["Require"].append(domain.copy());selected.add((domain["Path"],domain["Version"].removeprefix("v")))
+        self.assertTrue(s.validate_requirements(old,new,selected,graph,pins)["originalRolesAndMinimumVersionsRetained"])
+        for n in ("plain","-bad.org",".bad.org","bad.org.","a..b","con.org","GO4.org"):
+            with self.subTest(module=n):self.assertFalse(s.MODULE.fullmatch(n))
+        mod=s.CLOSURE_MOD.read_bytes();lock=s.CLOSURE_SUM.read_bytes();prior=lock.splitlines(keepends=True)[0]
+        self.assertTrue(s.validate_package_closure(mod,lock,prior))
+        for m,actual,original in ((mod+b"\n",lock,prior),(mod,b"".join(lock.splitlines(keepends=True)[1:]),prior),(mod,lock+prior,prior),(mod,lock,b"example.org/old v1.0.0 h1:"+b"A"*43+b"=\n")):
+            with self.assertRaises(ValueError):s.validate_package_closure(m,actual,original)
+
     def test_missing_pins_unexplained_downgrade_or_replacement_refused(self):
         for case in ("missing","version","selected","removed","downgrade","direct-role","replacement"):
             a=list(self.fixture());old,new,selected,graph,pins=a
@@ -55,6 +67,8 @@ class SyftMaintenanceTests(unittest.TestCase):
         hashes={"binarySHA256":"a"*64,"recipeSHA256":"b"*64,"sourceHelpers":dict.fromkeys(s.SOURCE_HELPER_NAMES,"c"*64),
                 "rawEvidenceSHA256":dict.fromkeys(s.RAW_DIGEST_NAMES,"d"*64),"maintenanceManifestSHA256":s.MANIFEST_SHA256}
         hashes["sourceHelpers"]["maintenance-inputs-v2.tsv"]=s.MANIFEST_SHA256
+        hashes["sourceHelpers"]["maintenance-package-closure-v2.go.mod"]=s.CLOSURE_MOD_SHA256
+        hashes["sourceHelpers"]["maintenance-package-closure-v2.go.sum"]=s.CLOSURE_SUM_SHA256
         counts=dict.fromkeys(("selected","compiled","tested","linked","preAuditZIP","isolatedAuditAdditionalZIP","rawOriginal",
                              "priorReviewedRowsExactRole","priorReviewedRowsProviderMatches","priorMetadataRowsCurrentMatch"),1)
         facts={"compiledExactGoVendorNorm":True,"testedExactGoVendorNorm":True,"officialGoVendorScopeMatched":False}
