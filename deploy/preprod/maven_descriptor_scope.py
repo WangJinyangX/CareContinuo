@@ -64,10 +64,18 @@ def disposition(scope, preprod, original, archive, physical, realms, realm_recei
     mode="package" if scope=="maven-build" else "resolve" if preprod else "verify"
     app=archive.get("application");app_identity={"bytes":app["bytes"],"sha256":app["sha256"]} if app is not None else None
     realm_jars=realm_receipt.get("actualPluginRealmJars",{})
-    identity=(archive.get("physicalArchiveCoverageComplete") is True and archive.get("binding",{}).get("mode")==mode and archive.get("counts")==frozen["archiveScopeCounts"] and
-              archive.get("verifiedEmbeddedPublicOrigins")==frozen["verifiedEmbeddedPublicOrigins"] and app_identity==frozen["application"] and
-              len(physical)==frozen["physicalMaterialCount"] and sha(canonical(physical))==frozen["physicalMaterialSHA256"] and
-              len(realm_jars)==frozen["realmJarCount"]==realms.get("physicalRealmJars") and all(physical.get(k)==v for k,v in realm_jars.items()))
+    identity_checks={
+        "completeArchiveCoverage":archive.get("physicalArchiveCoverageComplete") is True,
+        "executionMode":archive.get("binding",{}).get("mode")==mode,
+        "archiveCounts":archive.get("counts")==frozen["archiveScopeCounts"],
+        "embeddedOrigins":archive.get("verifiedEmbeddedPublicOrigins")==frozen["verifiedEmbeddedPublicOrigins"],
+        "applicationIdentity":app_identity==frozen["application"],
+        "physicalMaterialCount":len(physical)==frozen["physicalMaterialCount"],
+        "physicalMaterialDigest":sha(canonical(physical))==frozen["physicalMaterialSHA256"],
+        "realmJarCount":len(realm_jars)==frozen["realmJarCount"]==realms.get("physicalRealmJars"),
+        "realmJarIdentity":all(physical.get(k)==v for k,v in realm_jars.items()),
+    }
+    identity=all(identity_checks.values())
     marker_cache={};resolved=[];unresolved=[]
     for key,modified in sorted(records.items()):
         n,v,ident=key;common={"coordinate":[n,v],"id":ident,"modified":modified};r=expected.get(key);reason="unreviewed original Maven finding"
@@ -98,4 +106,47 @@ def disposition(scope, preprod, original, archive, physical, realms, realm_recei
                     resolved.append({**common,"method":"exact-old-POM-descriptor-not-runtime-implementation","officialRawSHA256":o["rawSHA256"],
                                      "implementationRole":o["implementationRole"],"physicalMaterialSHA256":frozen["physicalMaterialSHA256"],"policySHA256":POLICY_SHA256});continue
         unresolved.append({**common,"reason":reason})
-    return {"scope":"Exact old Maven POM-only records; no arbitrary class relocation or blanket Java clearance.","rawOriginalFindings":len(records),"matchedReviewedNotApplicable":len(resolved),"unresolvedFindings":len(unresolved),"actualScopeIdentityMatches":identity,"matchedOriginalRows":resolved,"unresolvedOriginalRows":unresolved,"policySHA256":POLICY_SHA256}
+    return {"scope":"Exact old Maven POM-only records; no arbitrary class relocation or blanket Java clearance.","rawOriginalFindings":len(records),"matchedReviewedNotApplicable":len(resolved),"unresolvedFindings":len(unresolved),"actualScopeIdentityMatches":identity,"actualScopeIdentityChecks":identity_checks,
+            "matchedOriginalRows":resolved,"unresolvedOriginalRows":unresolved,"policySHA256":POLICY_SHA256}
+
+# Only fixed booleans and numeric reason buckets: never export identities,
+# artifacts, raw advisory rows or an arbitrary failure message.
+IDENTITY_CHECKS = frozenset(("completeArchiveCoverage","executionMode","archiveCounts","embeddedOrigins","applicationIdentity",
+                             "physicalMaterialCount","physicalMaterialDigest","realmJarCount","realmJarIdentity"))
+REASON_KEYS = {
+    "unreviewed original Maven finding":"unreviewedOriginal",
+    "actual complete archive, application, physical material or realm identity differs":"scopeIdentityMismatch",
+    "official fixed runtime implementation scope or original provider revision differs":"officialScopeOrRevisionMismatch",
+    "original descriptor not exact POM-only or old implementation in actual realm":"descriptorRoleMismatch",
+    "additional officially affected artifact now in actual scope":"alternateActualCoordinate",
+    "current exact archive markers, old embedded metadata or known origin differs":"markerOrOriginMismatch",
+    "exact separately verified Plexus XML origin not in current physical repository":"plexusOriginMismatch",
+    "required current marker or independently proven origin not queried without current positive":"requiredCoordinateOrPositive",
+}
+
+
+def safe_projection(summary):
+    """Maven-specific missing evidence stays unavailable, not numeric zero."""
+    result={}
+    for scope in ("maven-build","maven-ci"):
+        item=summary.get(scope,{});d=item.get("reviewedDescriptorScopeDisposition") if type(item) is dict else None
+        if type(d) is not dict:
+            result[scope]={"available":False};continue
+        checks=d.get("actualScopeIdentityChecks")
+        rows=d.get("unresolvedOriginalRows")
+        numbers=[d.get(k) for k in ("rawOriginalFindings","matchedReviewedNotApplicable","unresolvedFindings")]
+        if (type(checks) is not dict or set(checks)!=IDENTITY_CHECKS or any(type(v) is not bool for v in checks.values()) or
+                type(d.get("actualScopeIdentityMatches")) is not bool or d["actualScopeIdentityMatches"]!=all(checks.values()) or
+                any(type(v) is not int or v<0 or v>=2**31 for v in numbers) or numbers[0]!=numbers[1]+numbers[2] or
+                type(rows) is not list or len(rows)!=numbers[2] or any(type(r) is not dict for r in rows)):
+            result[scope]={"available":False};continue
+        counters=dict.fromkeys(REASON_KEYS.values(),0);unknown=0
+        for r in rows:
+            reason=r.get("reason")
+            key=REASON_KEYS.get(reason) if type(reason) is str else None
+            if key is None:unknown+=1
+            else:counters[key]+=1
+        result[scope]={"available":True,"raw":numbers[0],"matched":numbers[1],"unresolved":numbers[2],
+                       "identityChecks":{k:checks[k] for k in sorted(IDENTITY_CHECKS)},
+                       "reasonCounts":counters,"unknownReasonCount":unknown}
+    return result

@@ -34,7 +34,7 @@ from npm_evidence import reconcile as npm_reconcile, graph_plan as npm_graph_pla
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'agent'))
 from native_wheel_evidence import (verify_selected as verify_native_selected, verify_archives as verify_native_archives,
                                    verify_host as verify_native_host, unbound_bundled_members)
-from base_resolution import disposition as base_disposition, stable_go_floor
+from base_resolution import disposition as base_disposition, stable_go_floor, safe_root_component_projection
 from reviewed_tool_scope import current_tool_disposition, syft_vendor_expected, vendor_manifest_identity, verify_syft_vendor_identity, reviewed_syft_vendor_base, vendor_base_archive_proof, GO_VENDOR_ROOTS
 import urllib.request
 from node_tool import prove as prove_host_node, archive_identity as host_node_archive_identity, MANIFEST_SHA as NODE_MANIFEST_SHA, verify_support as verify_node_support
@@ -1774,9 +1774,12 @@ def scan(directory, compose, preprod):
         if (source_findings or dependency_findings or incomplete_native or incomplete_maven_archives or incomplete_vendor_scope or incomplete_gosu or expired_risk_window or base_dispositions["unresolvedOriginalFindings"] or base_dispositions["incompleteBaseCount"] or
             any(r["status"]!="measured" or (not all(c.startswith("base:") for c in r["consumers"]) and r.get("acceptedRiskDisposition",{}).get("unresolvedFindings",sum(r["findings"].values()))) for r in all_results.values())):
             try:
-                projection=go_vendor_scope.safe_gate_projection(source_findings,dependency_findings,incomplete_native,incomplete_maven_archives,incomplete_vendor_scope,incomplete_gosu,expired_risk_window,base_dispositions,all_results,json.loads((reports/"resolved-advisories-summary.json").read_bytes()),
+                advisory_summary=json.loads((reports/"resolved-advisories-summary.json").read_bytes())
+                projection=go_vendor_scope.safe_gate_projection(source_findings,dependency_findings,incomplete_native,incomplete_maven_archives,incomplete_vendor_scope,incomplete_gosu,expired_risk_window,base_dispositions,all_results,advisory_summary,
                     hosted=os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY")=="WangJinyangX/CareContinuo",preprod=preprod)
                 projection["gosuScope"] = gosu_scope.safe_projection(gosu_collection)
+                projection["mavenDescriptorScopes"] = maven_descriptor_scope.safe_projection(advisory_summary)
+                projection["reviewedBaseRootComponents"] = safe_root_component_projection(base_dispositions)
             except (OSError,ValueError,TypeError,KeyError,AttributeError):
                 projection={"projectionUnavailable":True}
             print("Stage scan aggregate blocked: "+json.dumps(projection,sort_keys=True,separators=(",",":")),flush=True)

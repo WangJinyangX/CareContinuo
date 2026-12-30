@@ -62,6 +62,28 @@ class MavenDescriptorCodeScopeTests(unittest.TestCase):
                 if variant=="unknown-origin":entry["inspection"]["metadata"]=[];scope["markers"][n]=m.current_markers(archive,n)
                 self.assertEqual(self.run_case(a)["matchedReviewedNotApplicable"],0)
 
+    def test_fixed_public_maven_reason_counts_never_expose_row_or_missing_identity(self):
+        a=self.fixture();d=self.run_case(a)
+        def project(item):return m.safe_projection({"maven-build":{"reviewedDescriptorScopeDisposition":item}})["maven-build"]
+        good=project(d)
+        self.assertEqual((good["available"],good["raw"],good["matched"],good["unresolved"]),(True,1,1,0))
+        self.assertTrue(all(good["identityChecks"].values()))
+        a=self.fixture();a[5][path(a[1],a[2],"pom")]="f"*64
+        mismatch=self.run_case(a);safe=project(mismatch)
+        self.assertFalse(safe["identityChecks"]["physicalMaterialDigest"])
+        self.assertTrue(safe["identityChecks"]["physicalMaterialCount"])
+        self.assertEqual(safe["reasonCounts"]["scopeIdentityMismatch"],1)
+        marker="UNTRUSTED_PRIVATE_FREE_TEXT"
+        d=copy.deepcopy(mismatch);d["unresolvedOriginalRows"][0]["reason"]=marker
+        d["unresolvedOriginalRows"][0]["id"]=marker
+        d["unresolvedOriginalRows"][0]["path"]=marker
+        safe=project(d)
+        self.assertEqual(safe["unknownReasonCount"],1)
+        self.assertNotIn(marker,json.dumps(safe))
+        for broken in ({**d,"actualScopeIdentityChecks":{}},{**d,"unresolvedFindings":True},
+                       {**d,"unresolvedOriginalRows":[]},{**d,"actualScopeIdentityMatches":True}):
+            self.assertEqual(project(broken),{"available":False})
+
     def test_actual_build_scope_keeps_maven_artifacts_distinct_from_python_physical(self):
         tree=ast.parse(Path(m.__file__).with_name("build_inputs.py").read_text())
         fn=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=="resolved_dependencies")

@@ -5,7 +5,7 @@ import unittest
 from pathlib import Path
 from tempfile import TemporaryDirectory
 from base_resolution import (disposition, reviewed_syft_root_components,
-                             syft_root_component_repair, SYFT_FOREIGN_PURLS)
+                             syft_root_component_repair, SYFT_FOREIGN_PURLS, safe_root_component_projection)
 
 
 def dig(ch):return "sha256:"+ch*64
@@ -86,6 +86,27 @@ class ExactGoBaseRootComponentTests(unittest.TestCase):
         self.assertEqual(len(raw["Vulnerabilities"]),2)
         raw["Vulnerabilities"][-1]["PkgIdentifier"]={**p["Identifier"],"UID":"wrong"}
         self.assertIsNone(syft_root_component_repair(*a,self.compare))
+
+    def test_fixed_public_root_check_counts_preserve_unknown_and_missing(self):
+        args=self.fixture();d={}
+        result=syft_root_component_repair(*args,self.compare,diagnostic=d)
+        self.assertTrue(result);self.assertEqual(d["reviewedRootComponentCheck"],"provedRootRepair")
+        bad=list(self.fixture());bad[6]["image"]["archiveCoverage"]["apkDatabase"]["packages"][0][1]="wrong"
+        d={};self.assertIsNone(syft_root_component_repair(*bad,self.compare,diagnostic=d))
+        self.assertEqual(d["reviewedRootComponentCheck"],"currentRootVersionOrRosterMismatch")
+        policy,ref,src,finding,*_=args
+        def project(rows):return safe_root_component_projection({"bases":[{"base":ref,"findingDispositions":rows}]})
+        marker="UNTRUSTED_PRIVATE_FREE_TEXT"
+        f={**finding,"resolved":False,"descendants":[{"stage":"syft:build","reviewedRootComponentCheck":marker}],
+           "target":marker}
+        out=project([f]);self.assertEqual(out["reviewedOriginalObserved"],1)
+        self.assertEqual(out["reviewedOriginalMissing"],42)
+        self.assertEqual(out["components"]["busybox"]["unknownCheckCount"],1)
+        self.assertEqual(out["components"]["busybox"]["unresolved"],1)
+        self.assertNotIn(marker,json.dumps(out))
+        self.assertEqual(project([f,f]),{"available":False})
+        out=project([{**f,"descendants":[{"stage":"syft:build","reviewedRootComponentCheck":"currentRootVersionOrRosterMismatch"}]}])
+        self.assertEqual(out["components"]["busybox"]["checks"]["currentRootVersionOrRosterMismatch"],1)
 
     def test_integrated_base_disposition_never_clears_actual_stage(self):
         policy,ref,src,finding,e,child,crow,sbom=self.fixture();r=policy["rootPackages"]["busybox"]
