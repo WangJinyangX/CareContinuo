@@ -20,7 +20,9 @@ import subprocess
 import sys
 import tarfile
 import tomllib
-from tempfile import TemporaryDirectory
+from tempfile import TemporaryDirectory, SpooledTemporaryFile
+from contextlib import nullcontext
+import maven_archive_scope as maven_scope
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'web'))
 from npm_evidence import reconcile as npm_reconcile, graph_plan as npm_graph_plan
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'agent'))
@@ -477,7 +479,7 @@ def capture_images(rows,bases,metadata,lookup=image,binder=bind_build_output):
         if not extends(parents[row["finalParent"]],row["final"]):raise ValueError("Final base identity differs")
     return rows
 
-def tar_inventory(stream,track_elf=False):
+def tar_inventory(stream,track_elf=False,jar_capture=None):
     entries = {}
     with tarfile.open(fileobj=stream, mode="r|*") as archive:
         root = None
@@ -494,8 +496,15 @@ def tar_inventory(stream,track_elf=False):
             if member.isfile():
                 data = archive.extractfile(member)
                 h = hashlib.sha256()
-                magic=data.read(4);h.update(magic)
-                for block in iter(lambda: data.read(1024 * 1024), b""): h.update(block)
+                capture_jar=jar_capture is not None and member.name.endswith(".jar")
+                with SpooledTemporaryFile(max_size=4*1024*1024) if capture_jar else nullcontext(None) as captured:
+                    magic=data.read(4);h.update(magic);size=len(magic)
+                    if capture_jar and member.size<=maven_scope.MAX_ARCHIVE:captured.write(magic)
+                    for block in iter(lambda: data.read(1024 * 1024), b""):
+                        h.update(block);size+=len(block)
+                        if capture_jar and member.size<=maven_scope.MAX_ARCHIVE:captured.write(block)
+                    if size!=member.size:raise ValueError("Incomplete actual payload bytes")
+                    if capture_jar:jar_capture[key]=maven_scope.archive_row(captured,size,h.hexdigest())
                 entries[key] = ["file", member.mode, h.hexdigest()]
                 if track_elf:entries[key].append(magic==b"\x7fELF")
             elif member.isdir(): entries[key] = ["directory", member.mode]
@@ -506,12 +515,30 @@ def tar_inventory(stream,track_elf=False):
         raise ValueError("Empty payload")
     return entries
 
-def export_inventory(image_id, location, track_elf=False):
-    cid = output("docker", "create", "--entrypoint", "/evidence-not-executed", image_id)
+def verify_archive_export_image(expected):
+    actual=image(expected["ref"])
+    if any(actual[key]!=expected[key] for key in ("id","platformId","platform","layers")):
+        raise ValueError("Actual immutable Maven archive image changed")
+
+
+def export_inventory(image_id, location, track_elf=False, jar_capture=None, expected_image=None):
+    opts=[]
+    if expected_image is not None:
+        if expected_image["ref"]!=image_id:raise ValueError("Maven archive export ref differs")
+        verify_archive_export_image(expected_image)
+        opts=["--pull","never","--platform","linux/amd64","--network","none"]
+    if jar_capture is not None and expected_image is None:raise ValueError("Maven archive capture lacks measured image identity")
+    cid = output("docker", "create", *opts, "--entrypoint", "/evidence-not-executed", image_id)
+    if not re.fullmatch(r"[0-9a-f]{64}",cid):raise ValueError("Unexpected stopped payload inspection container")
     try:
+        if expected_image is not None:
+            actual=output("docker","container","inspect","--format","{{.Image}}",cid)
+            if actual not in {expected_image["id"],expected_image["platformId"],expected_image["configDigest"]}:
+                raise ValueError("Maven archive inspection container differs from measured image")
         with subprocess.Popen(["docker", "cp", f"{cid}:{location}", "-"], stdout=subprocess.PIPE) as proc:
-            entries = tar_inventory(proc.stdout,track_elf=track_elf)
+            entries = tar_inventory(proc.stdout,track_elf=track_elf,jar_capture=jar_capture)
             if proc.wait(): raise RuntimeError("Payload extraction failed")
+        if expected_image is not None:verify_archive_export_image(expected_image)
         return entries
     finally:
         run("docker", "rm", "-v", cid, stdout=subprocess.DEVNULL)
@@ -717,8 +744,11 @@ def build(directory, compose, project):
         stage = row["stages"][stage_name]["image"]
         # For the agent, obtain actual ELF magic from the same export bytes
         # used by the existing copied-payload hash check, with no second pull.
-        before_payload=export_inventory(stage["ref"],src,track_elf=service=="agent")
-        after_payload=export_inventory(row["final"]["ref"],dst,track_elf=service=="agent")
+        api_application_archives={} if service=="api" else None
+        before_payload=export_inventory(stage["ref"],src,track_elf=service=="agent",jar_capture=api_application_archives,
+            expected_image=stage if service=="api" else None)
+        after_payload=export_inventory(row["final"]["ref"],dst,track_elf=service=="agent",
+            expected_image=row["final"] if service=="api" else None)
         row["copiedPayload"]=compare_payload(before_payload,after_payload)
         stage_name, path = REPORTS[service]
         name = service + "-resolved-inputs" + Path(path).suffix
@@ -730,9 +760,11 @@ def build(directory, compose, project):
             extract_report(stage["ref"],"/app/build-inputs/maven-tool/maven-tool.json",raw)
             maven=json.loads(raw.read_bytes())
             spec,expected_jars,coords=actual_maven_launcher(maven,home,Path("/app/build-inputs/maven-tool/repository"),"package")
-            physical={}
+            physical={};launcher_archives={}
             for folder in ("boot","lib"):
-                actual=export_inventory(stage["ref"],str(home/folder))
+                captured={}
+                actual=export_inventory(stage["ref"],str(home/folder),jar_capture=captured,expected_image=stage)
+                launcher_archives.update({folder+"/"+relative:value for relative,value in captured.items()})
                 for rel,item in actual.items():
                     if item[0] not in ("file","directory"):raise ValueError("Unexpected linked Maven launcher stage input")
                     if item[0]=="file" and rel.endswith(".jar"):
@@ -753,13 +785,22 @@ def build(directory, compose, project):
             repository="/app/build-inputs/maven-tool/repository"
             inputs=(directory/row["resolvedInputs"]["name"]).read_text(encoding="utf8").splitlines()
             recorded=maven_artifact_map(inputs,repository)
-            actual=export_inventory(stage["ref"],repository)
+            repository_archives={}
+            actual=export_inventory(stage["ref"],repository,jar_capture=repository_archives,expected_image=stage)
             if any(item[0] not in ("file","directory") for item in actual.values()):
                 raise ValueError("Unexpected linked file in the actual isolated Maven build repository")
             physical_repository={relative:item[2] for relative,item in actual.items() if item[0]=="file" and relative.endswith((".jar",".pom"))}
             if recorded!=physical_repository:raise ValueError("Maven artifact inventory does not match actual same-stage physical repository")
             row["mavenResolvedPhysical"]={"repository":repository,"count":len(recorded),"sha256":maven_artifact_map_digest(recorded),"configDigest":stage["configDigest"]}
             row["mavenLauncher"]={"name":raw.name,"sha256":digest(raw),"archive":actual_archive,"physicalJars":physical,"launcherAndNotices":legal}
+            if set(api_application_archives)!={"."} or before_payload["."][2]!=after_payload["."][2]:
+                raise ValueError("Missing same-build actual copied Maven application JAR")
+            row["mavenApplicationArchiveSHA256"]=before_payload["."][2]
+            archive_binding={"mode":"package","revision":revision,"builderConfigDigest":stage["configDigest"],"builderOrderedDiffIDs":stage["layers"],
+                             "finalConfigDigest":row["final"]["configDigest"],"finalOrderedDiffIDs":row["final"]["layers"],"copiedPayload":row["copiedPayload"]}
+            row["mavenArchiveScope"]=maven_scope.scope_report(repository_archives,launcher_archives,api_application_archives["."],
+                expected_repository={k:v for k,v in recorded.items() if k.endswith(".jar")},expected_launcher=physical,
+                application_sha=row["mavenApplicationArchiveSHA256"],binding=archive_binding)
         if service=="web":
             platform=directory/"web-npm-platform.json"
             extract_report(row["stages"][stage_name]["image"]["ref"],"/app/npm-platform.json",platform)
@@ -1313,6 +1354,15 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
         raise ValueError("Actual same-stage Maven startup proof changed")
     verify_maven_realms(maven,"package",(directory/"api-resolved-inputs.sha256").read_text(encoding="utf8").splitlines())
     queries["maven-launcher"]=dependency_queries("Maven",maven_coords)
+    stage_scope=api_build["mavenArchiveScope"]
+    archive_binding={"mode":"package","revision":build_record["revision"],"builderConfigDigest":api_build["stages"]["build"]["image"]["configDigest"],
+                     "builderOrderedDiffIDs":api_build["stages"]["build"]["image"]["layers"],"finalConfigDigest":api_build["final"]["configDigest"],
+                     "finalOrderedDiffIDs":api_build["final"]["layers"],"copiedPayload":api_build["copiedPayload"]}
+    actual_stage_scope=maven_scope.scope_report(stage_scope["repositoryArchives"],stage_scope["launcherArchives"],stage_scope["application"],
+        expected_repository={k:v for k,v in physical.items() if k.endswith(".jar")},expected_launcher=expected_jars,
+        application_sha=api_build["mavenApplicationArchiveSHA256"],binding=archive_binding)
+    if stage_scope!=actual_stage_scope:raise ValueError("Actual same-stage Maven archive scope changed")
+    archive_gaps=int(not stage_scope["physicalArchiveCoverageComplete"]);ci_archive_scope=None
     lock=Path("web/package-lock.json")
     npm=checked_npm(directory/"web-resolved-inputs.json",directory/"web-npm-platform.json",
                     lock,"musl",reports,"npm-build")
@@ -1389,7 +1439,21 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
                 or ci_maven["archive"]!=ci_receipt["archive"] or ci_maven["archive"]!=maven_stage["archive"]
                 or ci_maven["launcherAndNotices"]!=ci_receipt["launcherAndNotices"] or ci_maven["launcherAndNotices"]!=maven_stage["launcherAndNotices"] or ci_coords!=maven_coords):
             raise ValueError("Actual hosted and same-Bake Maven startup identities differ")
-        verify_maven_realms(ci_receipt,"resolve" if preprod else "verify",(reports/"maven-ci-artifacts.sha256").read_text(encoding="utf8").splitlines())
+        ci_artifact_lines=(reports/"maven-ci-artifacts.sha256").read_text(encoding="utf8").splitlines()
+        verify_maven_realms(ci_receipt,"resolve" if preprod else "verify",ci_artifact_lines)
+        ci_artifacts=maven_artifact_map(ci_artifact_lines,ci_repository.as_posix())
+        ci_jars={k:v for k,v in ci_artifacts.items() if k.endswith(".jar")}
+        # Only this job's private isolated repository, verified official launcher
+        # and actual verify-mode application JAR. No user/global cache or raw
+        # class bytes are retained. Resolve-only preproduction has no host app.
+        ci_repository_archives={name:maven_scope.host_archive(ci_repository/name,ci_repository,sha) for name,sha in ci_jars.items()}
+        ci_launcher_archives={name:maven_scope.host_archive(ci_home/name,ci_home,sha) for name,sha in ci_expected.items()}
+        ci_app=None if preprod else maven_scope.host_archive(Path.cwd()/"target/carecontinuo-api.jar",Path.cwd()/"target")
+        ci_archive_scope=maven_scope.scope_report(ci_repository_archives,ci_launcher_archives,ci_app,expected_repository=ci_jars,
+            expected_launcher=ci_expected,application_sha=None if preprod else ci_app["sha256"],
+            binding={"mode":"resolve" if preprod else "verify","revision":build_record["revision"],"mavenReceiptSHA256":digest(ci_file),
+                     "repositoryFingerprintSHA256":maven_artifact_map_digest(ci_artifacts)})
+        archive_gaps+=int(not ci_archive_scope["physicalArchiveCoverageComplete"])
         # Query the exactly identical verified launcher artifact once; its host
         # and builder physical evidence remain separate. Realm scans stay separate.
         if not preprod:
@@ -1430,6 +1494,12 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
         if scope=="npm-lock":continue
         findings=npm_subset(query,npm_report,npm_raw,reports/(scope+"-osv.json")) if scope in ("npm-build","npm-ci") else osv_query(query,reports/(scope+"-osv.json"))
         result[scope]={"coordinates":len(query),"findings":findings}
+        if scope=="maven-build":
+            result[scope]["physicalArchiveScope"]={"sha256":maven_scope.sha(maven_scope.canonical(stage_scope)),
+                "counts":stage_scope["counts"],"physicalArchiveCoverageComplete":stage_scope["physicalArchiveCoverageComplete"],
+                "advisoryDisposition":stage_scope["advisoryDisposition"]}
+        if scope=="maven-ci" and ci_archive_scope is not None:
+            result[scope]["physicalArchiveScope"]=ci_archive_scope
         if scope in ("syft-tool","trivy-tool"):
             disposition=current_tool_disposition(scope.removesuffix("-tool"),directory,reports,build_record,Path(__file__).resolve().parents[2],actual_syft_vendor_coordinates if scope=="syft-tool" else None)
             if disposition["rawOriginalFindings"]!=findings:
@@ -1437,7 +1507,7 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
             result[scope]["reviewedScopeDisposition"]=disposition
             result[scope]["unresolvedFindings"]=disposition["unresolvedFindings"]
         dump(reports/"resolved-advisories-summary.json",result)
-    return sum(item.get("unresolvedFindings",item["findings"]) for item in result.values()),incomplete_native
+    return sum(item.get("unresolvedFindings",item["findings"]) for item in result.values()),incomplete_native,archive_gaps
 
 def scan_source(directory,reports,scanner,cache):
     # The retained source report is vulnerability-only: never upload secret
@@ -1540,11 +1610,11 @@ def scan(directory, compose, preprod):
         syft_builders=[row for row in all_results.values() if "syft:build" in row["consumers"]]
         if len(syft_builders)!=1 or syft_builders[0]["status"]!="measured":raise ValueError("Missing measured actual Syft compiler stage")
         actual_syft_vendor_coordinates=verify_syft_vendor_identity(syft_builders[0]["image"],syft_stage["image"],syft_vendor_base)
-        dependency_findings,incomplete_native=resolved_dependencies(directory,reports,preprod,actual_syft_vendor_coordinates)
+        dependency_findings,incomplete_native,incomplete_maven_archives=resolved_dependencies(directory,reports,preprod,actual_syft_vendor_coordinates)
         source_findings=scan_source(directory,reports,scanner,cache)
         dump(reports/"source-summary.json",{"revision":record["revision"],"findings":source_findings,
                                            "sha256":digest(reports/"source-vulnerabilities.json")})
-        if (source_findings or dependency_findings or incomplete_native or base_dispositions["unresolvedOriginalFindings"] or base_dispositions["incompleteBaseCount"] or
+        if (source_findings or dependency_findings or incomplete_native or incomplete_maven_archives or base_dispositions["unresolvedOriginalFindings"] or base_dispositions["incompleteBaseCount"] or
             any(r["status"]!="measured" or (not all(c.startswith("base:") for c in r["consumers"]) and sum(r["findings"].values())) for r in all_results.values())):
             raise SystemExit("Known findings or incomplete stage reports require triage")
     finally:
