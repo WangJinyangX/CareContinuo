@@ -27,6 +27,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'agent'))
 from native_wheel_evidence import (verify_selected as verify_native_selected, verify_archives as verify_native_archives,
                                    verify_host as verify_native_host, unbound_bundled_members)
 from base_resolution import disposition as base_disposition, stable_go_floor
+from reviewed_tool_scope import current_tool_disposition, syft_vendor_expected, vendor_manifest_identity, verify_syft_vendor_identity
 import urllib.request
 from node_tool import prove as prove_host_node, archive_identity as host_node_archive_identity, MANIFEST_SHA as NODE_MANIFEST_SHA, verify_support as verify_node_support
 from maven_tool import (SPEC as MAVEN_SPEC, archive_identity as maven_archive_identity,
@@ -253,11 +254,13 @@ def verify_saved_layers(path,obj):
     Apply OCI whiteouts to previous layers before current-layer additions.
     This only examines selected paths; it never extracts the image filesystem.
     """
-    markers=set();pip_markers=set();packed=[];apk_database=None;fixture_files={};catalog_files={}
+    markers=set();pip_markers=set();packed=[];apk_database=None;fixture_files={};catalog_files={};vendor_files={}
     fixture_expected={root+relative:sha for root in SYFT_APK_FIXTURE_ROOTS for relative,sha in SYFT_APK_FIXTURE_FILES.items()}
     catalog_expected=syft_catalog_expected() if syft_build_subject(obj) else {}
     catalog_ancestors={"/".join(PurePosixPath(name).parts[:i]) for name in catalog_expected
                        for i in range(1,len(PurePosixPath(name).parts))}
+    vendor_expected=syft_vendor_expected() if syft_build_subject(obj) else {}
+    vendor_ancestors={"/".join(PurePosixPath(name).parts[:i]) for name in vendor_expected for i in range(1,len(PurePosixPath(name).parts))}
     def is_pip(name):
         return bool(re.search(r"(?:^|/)site-packages/(?:pip(?:/|-[^/]+\.dist-info/))",name) or re.search(r"(?:^|/)bin/pip(?:\d+(?:\.\d+)?)?$",name) or re.search(r"(?:^|/)ensurepip/_bundled/pip-[^/]+\.whl$",name))
     def under(name,path):return not path or name==path or name.startswith(path+"/")
@@ -277,7 +280,7 @@ def verify_saved_layers(path,obj):
                 raw.seek(0);magic=raw.read(4);raw.seek(0)
                 if magic==b"\x28\xb5\x2f\xfd":raise ValueError("Unsupported zstd layer; exact decoding required")
                 data=gzip.GzipFile(fileobj=raw) if magic.startswith(b"\x1f\x8b") else raw
-                reader=DigestReader(data);deletions=[];added_os=set();added_pip=set();new_db=None;db_added=False;new_fixtures={};new_catalog={}
+                reader=DigestReader(data);deletions=[];added_os=set();added_pip=set();new_db=None;db_added=False;new_fixtures={};new_catalog={};new_vendors={}
                 with tarfile.open(fileobj=reader,mode="r|") as layer:
                     for item in layer:
                         parts=PurePosixPath(item.name).parts
@@ -307,6 +310,13 @@ def verify_saved_layers(path,obj):
                             actual=hashlib.sha256(content).hexdigest()
                             if actual!=sha:raise ValueError("Upstream Syft catalog fixture bytes differ")
                             new_catalog[name]={"sha256":actual,"bytes":len(content),"diffID":expected,"packedLayerDigest":compressed}
+                        if name in vendor_ancestors and not item.isdir():
+                            raise ValueError("Non-directory ancestor of Go compiler source manifest")
+                        if name in vendor_expected:
+                            size=vendor_expected[name][0]
+                            if name in new_vendors or not item.isfile() or item.size!=size:
+                                raise ValueError("Invalid physical Go compiler vendor manifest")
+                            new_vendors[name]=vendor_manifest_identity(name,layer.extractfile(item).read(),expected,compressed,vendor_expected)
                         if is_pip(name):
                             if item.isfile() or item.issym() or item.islnk():added_pip.add(name)
                             elif not item.isdir():deletions.append(name)
@@ -321,6 +331,8 @@ def verify_saved_layers(path,obj):
                 fixture_files.update(new_fixtures)
                 catalog_files={name:proof for name,proof in catalog_files.items() if not any(under(name,d) for d in deletions)}
                 catalog_files.update(new_catalog)
+                vendor_files={name:proof for name,proof in vendor_files.items() if not any(under(name,d) for d in deletions)}
+                vendor_files.update(new_vendors)
                 packed.append(compressed)
     result={"verifiedDiffIDs":obj["layers"],"packedLayerDigests":packed,"osMarkers":sorted(markers),"pipMarkers":sorted(pip_markers)}
     if apk_database is not None:
@@ -335,6 +347,9 @@ def verify_saved_layers(path,obj):
     if catalog_expected:
         if catalog_files.keys()!=catalog_expected.keys():raise ValueError("Missing actual upstream Syft catalog fixture")
         result["syftHistoricalCatalogFixtureFiles"]=catalog_files
+    if vendor_expected:
+        if vendor_files.keys()!=vendor_expected.keys():raise ValueError("Missing actual Syft compiler vendor manifests")
+        result["syftGoVendorManifests"]=vendor_files
     return result
 
 
@@ -1255,7 +1270,7 @@ def trivy_tool_coordinates(directory,reports):
     return [(name,version.removeprefix("v")) for name,version in pairs]
 
 
-def resolved_dependencies(directory, reports, preprod):
+def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordinates):
     queries={}
     build_record=json.loads((directory/"build-inputs.json").read_bytes())
     api_build=build_record["services"]["api"]
@@ -1297,7 +1312,17 @@ def resolved_dependencies(directory, reports, preprod):
     queries["python-toolchain"]=dependency_queries("PyPI",tools)
     queries["go-build"]=dependency_queries("Go",go_packages(
         (directory/"postgres-resolved-inputs.json").read_text(encoding="utf-8")))
-    queries["syft-tool"]=dependency_queries("Go",syft_tool_coordinates(directory,reports))
+    syft_source=syft_tool_coordinates(directory,reports)
+    # The actual official Go compiler source tree is independently measured in
+    # the same Syft build image, not inferred from application executable deps.
+    syft_coverage=reports/"syft-tool-coverage.json"
+    syft_summary=json.loads(syft_coverage.read_bytes())
+    syft_summary["actualOwnGoVendorCoordinates"]=sorted(actual_syft_vendor_coordinates)
+    syft_summary["actualGoCompilerCoordinate"]=["toolchain","1.27.5"]
+    complete_syft=set(syft_source)|actual_syft_vendor_coordinates|{("toolchain","1.27.5")}
+    syft_summary["completeSourceAndCompilerVendorAdvisoryCoordinates"]=sorted(complete_syft)
+    dump(syft_coverage,syft_summary)
+    queries["syft-tool"]=dependency_queries("Go",complete_syft)
     queries["trivy-tool"]=dependency_queries("Go",trivy_tool_coordinates(directory,reports))
     # Only the single-purpose CI runner's dependency repository is in scope;
     # never enumerate a user's global Maven cache in a local acceptance run.
@@ -1384,8 +1409,14 @@ def resolved_dependencies(directory, reports, preprod):
         if scope=="npm-lock":continue
         findings=npm_subset(query,npm_report,npm_raw,reports/(scope+"-osv.json")) if scope in ("npm-build","npm-ci") else osv_query(query,reports/(scope+"-osv.json"))
         result[scope]={"coordinates":len(query),"findings":findings}
+        if scope in ("syft-tool","trivy-tool"):
+            disposition=current_tool_disposition(scope.removesuffix("-tool"),directory,reports,build_record,Path(__file__).resolve().parents[2],actual_syft_vendor_coordinates if scope=="syft-tool" else None)
+            if disposition["rawOriginalFindings"]!=findings:
+                raise ValueError("Reviewed tool scope does not account for every original finding")
+            result[scope]["reviewedScopeDisposition"]=disposition
+            result[scope]["unresolvedFindings"]=disposition["unresolvedFindings"]
         dump(reports/"resolved-advisories-summary.json",result)
-    return sum(item["findings"] for item in result.values()),incomplete_native
+    return sum(item.get("unresolvedFindings",item["findings"]) for item in result.values()),incomplete_native
 
 def scan_source(directory,reports,scanner,cache):
     # The retained source report is vulnerability-only: never upload secret
@@ -1483,7 +1514,10 @@ def scan(directory, compose, preprod):
             comparisons[key]=result;return result
         base_dispositions=base_disposition(record,all_results,reports,official_compare)
         dump(reports/"base-dispositions.json",base_dispositions)
-        dependency_findings,incomplete_native=resolved_dependencies(directory,reports,preprod)
+        syft_builders=[row for row in all_results.values() if "syft:build" in row["consumers"]]
+        if len(syft_builders)!=1 or syft_builders[0]["status"]!="measured":raise ValueError("Missing measured actual Syft compiler stage")
+        actual_syft_vendor_coordinates=verify_syft_vendor_identity(syft_builders[0]["image"],record["tools"]["syft"]["stages"]["build"]["image"])
+        dependency_findings,incomplete_native=resolved_dependencies(directory,reports,preprod,actual_syft_vendor_coordinates)
         source_findings=scan_source(directory,reports,scanner,cache)
         dump(reports/"source-summary.json",{"revision":record["revision"],"findings":source_findings,
                                            "sha256":digest(reports/"source-vulnerabilities.json")})

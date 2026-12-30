@@ -634,7 +634,7 @@ class StageEvidenceTests(unittest.TestCase):
             return path,{"configDigest":"sha256:"+hashlib.sha256(cfg).hexdigest(),"layers":json.loads(cfg)["rootfs"]["diff_ids"],
                          "ref":"carecontinuo-ci-evidence-syft-build:local"}
         name="work/source/synthetic/metadata.json"; data=b"exact source metadata";sha=hashlib.sha256(data).hexdigest()
-        with TemporaryDirectory() as tmp,patch("build_inputs.syft_catalog_expected",return_value={name:(len(data),sha)}):
+        with TemporaryDirectory() as tmp,patch("build_inputs.syft_catalog_expected",return_value={name:(len(data),sha)}),patch("build_inputs.syft_vendor_expected",return_value={}):
             path,obj=archive(tmp,[layer([(name,data)])]);got=verify_saved_layers(path,obj)
             self.assertEqual(got["syftHistoricalCatalogFixtureFiles"][name],{"bytes":len(data),"sha256":sha,
                 "diffID":obj["layers"][0],"packedLayerDigest":got["packedLayerDigests"][0]})
@@ -644,6 +644,37 @@ class StageEvidenceTests(unittest.TestCase):
                 with self.subTest(raw=hashlib.sha256(raw[0]).hexdigest()):
                     path,obj=archive(tmp,raw)
                     with self.assertRaises(ValueError):verify_saved_layers(path,obj)
+
+    def test_syft_vendor_manifest_layer_physical_bytes_and_ancestor_guards(self):
+        def layer(entries):
+            out=io.BytesIO()
+            with tarfile.open(fileobj=out,mode="w:") as tar:
+                for name,content in entries:
+                    m=tarfile.TarInfo(name)
+                    if content is None:m.type=tarfile.SYMTYPE;m.linkname="other";tar.addfile(m)
+                    else:m.size=len(content);tar.addfile(m,io.BytesIO(content))
+            return out.getvalue()
+        def image(tmp,raw):
+            cfg=json.dumps({"rootfs":{"diff_ids":["sha256:"+hashlib.sha256(x).hexdigest() for x in raw]}}).encode()
+            packed=[gzip.compress(x,mtime=0) for x in raw];names=["blobs/sha256/"+hashlib.sha256(x).hexdigest() for x in packed]
+            path=Path(tmp)/"image.tar"
+            with tarfile.open(path,"w:") as tar:
+                content={"manifest.json":json.dumps([{"Config":"config.json","Layers":names}]).encode(),"config.json":cfg,**dict(zip(names,packed))}
+                for name,data in content.items():
+                    m=tarfile.TarInfo(name);m.size=len(data);tar.addfile(m,io.BytesIO(data))
+            return path,{"configDigest":"sha256:"+hashlib.sha256(cfg).hexdigest(),"layers":json.loads(cfg)["rootfs"]["diff_ids"],"ref":"carecontinuo-ci-evidence-syft-build:local"}
+        path1="usr/local/go/src/vendor/modules.txt";path2="usr/local/go/src/cmd/vendor/modules.txt"
+        data1=b"# example.invalid/synthetic v1.2.3\n";data2=b"# example.invalid/tool v2.3.4\n"
+        expected={path1:(len(data1),hashlib.sha256(data1).hexdigest(),(("example.invalid/synthetic","1.2.3"),)),
+                  path2:(len(data2),hashlib.sha256(data2).hexdigest(),(("example.invalid/tool","2.3.4"),))}
+        with TemporaryDirectory() as tmp,patch("build_inputs.syft_catalog_expected",return_value={}),patch("build_inputs.syft_vendor_expected",return_value=expected):
+            good=[(path1,data1),(path2,data2)];p,o=image(tmp,[layer(good)]);proof=verify_saved_layers(p,o)["syftGoVendorManifests"]
+            self.assertEqual(proof[path1]["coordinates"],[["example.invalid/synthetic","1.2.3"]]);self.assertEqual(proof[path2]["sha256"],expected[path2][1])
+            for raw in ([layer([(path1,data1)])],[layer([(path1,b"x"*len(data1)),(path2,data2)])],
+                        [layer(good+[(path2,data2)])],[layer(good),layer([("usr/local/go/src/vendor/.wh.modules.txt",b"")])],
+                        [layer(good),layer([("usr/local/go/src",None)])],[layer([(path1,None),(path2,data2)])]):
+                p,o=image(tmp,raw)
+                with self.assertRaises(ValueError):verify_saved_layers(p,o)
 
     def test_catalog_finding_layer_and_uid_never_clears_unknown(self):
         from build_inputs import syft_catalog_expected, syft_catalog_evidence, SYFT_REQUESTS_FIXTURE, SYFT_REQUESTS_PURL

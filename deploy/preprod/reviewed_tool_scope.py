@@ -1,0 +1,383 @@
+"""Apply only frozen, independently evidenced Go build-tool applicability scopes.
+
+Actual original OSV results remain intact. This is not a general advisory filter:
+exact public review identity, actual code/metadata role and evidence must all match.
+No scope is valid merely because a package was not linked or the scan reports zero.
+"""
+import base64
+import hashlib
+import json
+from pathlib import Path
+import re
+
+POLICY_SHA = "d7965c340e525745c1cee81bc72f9807a77a592af7e83a29b85a6c7c80adbd40"
+POLICY = Path(__file__).with_name("reviewed-tool-code-scope-v1.json")
+HEX = re.compile(r"[a-f0-9]{64}")
+MATERIAL = re.compile(r"([a-f0-9]{64})  \./(.+)/@v/(v[^/]+)\.(mod|info|zip)")
+TYPES = ("mod", "info", "zip")
+PARENT = ("go.opentelemetry.io/otel/exporters/otlp/otlptrace", "1.48.0", "GHSA-fjhj-hvgg-j937")
+PARENT_RAW = "fe0f2f5848fde663381fa2731a652938db1e11cb2e1b3fd903861545c3c68146"
+# Actual official Go 1.27.5 vendor manifests contain these 14 module names.
+# Syft has not retained a separate complete compiler-vendor identity inventory;
+# never infer a non-executing role for these toolchain-owned namespaces there.
+GO_TOOL_VENDOR_MODULES = frozenset(("github.com/google/pprof", "github.com/ianlancetaylor/demangle", "golang.org/x/arch", "golang.org/x/build", "golang.org/x/crypto", "golang.org/x/mod", "golang.org/x/net", "golang.org/x/sync", "golang.org/x/sys", "golang.org/x/telemetry", "golang.org/x/term", "golang.org/x/text", "golang.org/x/tools", "rsc.io/markdown"))
+# Exact public official Go1.27.5 distribution source manifests. These bytes
+# were independently matched to the official distribution and actual Trivy
+# builder, but the Syft builder must provide its OWN verified layer identity.
+GO_VENDOR_MANIFESTS = {
+    "usr/local/go/src/vendor/modules.txt": (986, "94e8a66588033bd30b6547250898f776102314a08b2f6adbc05dc9caa0d0e65e", (
+        ("golang.org/x/crypto", "0.52.1-0.20260526024921-9beb694f9766"), ("golang.org/x/net", "0.55.1-0.20261201025511-4a8894ccf416"), ("golang.org/x/sys", "0.45.0"), ("golang.org/x/text", "0.37.0"))),
+    "usr/local/go/src/cmd/vendor/modules.txt": (5927, "24e177a9f6bd5a310e19d09fe1d5cee5f8fee24779f93e97d8db33bfbf72b228", (
+        ("github.com/google/pprof", "0.0.0-20260507013755-92041b743c96"), ("github.com/ianlancetaylor/demangle", "0.0.0-20250417193237-f615e6bd150b"),
+        ("golang.org/x/arch", "0.27.1-0.20260521044007-9c1a596a2c97"), ("golang.org/x/build", "0.0.0-20260522210304-d55d0041b921"),
+        ("golang.org/x/mod", "0.36.1-0.20261204171627-32bf2f0c693c"), ("golang.org/x/sync", "0.20.0"), ("golang.org/x/sys", "0.45.0"),
+        ("golang.org/x/telemetry", "0.0.0-20260519152614-eab6ae52b5e2"), ("golang.org/x/term", "0.43.0"), ("golang.org/x/text", "0.37.0"),
+        ("golang.org/x/tools", "0.45.1-0.20260917185718-3dd9077b8066"), ("rsc.io/markdown", "0.0.0-20240306144322-0bf8f97ee8ef")))
+}
+
+
+def syft_vendor_expected():
+    return GO_VENDOR_MANIFESTS
+
+
+def vendor_manifest_identity(path, data, diff_id, packed, expected):
+    size, digest, coords = expected[path]
+    if len(data) != size or sha(data) != digest:
+        raise ValueError("Actual Go compiler vendor manifest differs from official source")
+    parsed = []
+    for line in data.decode("utf-8").splitlines():
+        if line.startswith("# "):
+            match = re.fullmatch(r"# ([A-Za-z0-9._~+/-]+) (v[A-Za-z0-9.+-]+)", line)
+            if not match:
+                raise ValueError("Unidentified physical Go vendor coordinate")
+            parsed.append((match[1], match[2].removeprefix("v")))
+    if len(set(parsed)) != len(parsed) or sorted(parsed) != sorted(coords):
+        raise ValueError("Actual Go vendor coordinate inventory differs")
+    return {"bytes": size, "sha256": digest, "diffID": diff_id, "packedLayerDigest": packed, "coordinates": [list(pair) for pair in sorted(parsed)]}
+
+
+def verify_syft_vendor_identity(image, expected_image):
+    """Actual Syft build-stage archive only; no borrowing Trivy's runtime result."""
+    if any(image.get(k) != expected_image.get(k) for k in ("configDigest", "platformId", "layers")):
+        raise ValueError("Actual Go vendor identity belongs to different build stage")
+    archive = image.get("archiveCoverage", {})
+    layers = archive.get("verifiedDiffIDs", [])
+    packed = archive.get("packedLayerDigests", [])
+    actual = archive.get("syftGoVendorManifests", {})
+    if layers != expected_image["layers"] or len(layers) != len(packed) or not layers or set(actual) != set(GO_VENDOR_MANIFESTS):
+        raise ValueError("Incomplete actual Syft Go vendor selected-layer identity")
+    pairs = set(zip(layers, packed, strict=True))
+    coords = set()
+    for name, (size, digest, rows) in GO_VENDOR_MANIFESTS.items():
+        a = actual[name]
+        if set(a) != {"bytes", "sha256", "diffID", "packedLayerDigest", "coordinates"} or a["bytes"] != size or a["sha256"] != digest or (a["diffID"], a["packedLayerDigest"]) not in pairs or a["coordinates"] != [list(pair) for pair in sorted(rows)]:
+            raise ValueError("Actual Syft Go vendor manifest physical identity differs")
+        coords.update(rows)
+    if {name for name, _ in coords} != GO_TOOL_VENDOR_MODULES:
+        raise ValueError("Expected all actual Go vendor identities")
+    return coords
+
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def policy_document():
+    data = POLICY.read_bytes()
+    if sha(data) != POLICY_SHA:
+        raise ValueError("Reviewed tool scope policy identity differs")
+    doc = json.loads(data)
+    if doc.get("schema") != 1 or set(doc.get("tools", {})) != {"trivy", "syft"}:
+        raise ValueError("Unrecognized reviewed scope policy")
+    return doc
+
+
+def original_records(doc):
+    """Reconcile all complete querybatch records with the original official wire pages."""
+    queries, responses = doc.get("queries"), doc.get("responses")
+    if doc.get("complete") is not True or not isinstance(queries, list) or not queries or not isinstance(responses, list) or len(queries) != len(responses):
+        raise ValueError("Complete original advisory query required")
+    coords = []
+    for q in queries:
+        pkg = q.get("package", {})
+        if pkg.get("ecosystem") != "Go" or not isinstance(pkg.get("name"), str) or not isinstance(q.get("version"), str) or not pkg["name"] or not q["version"]:
+            raise ValueError("Unexpected actual Go advisory coordinate")
+        coords.append((pkg["name"], q["version"]))
+    if len(set(coords)) != len(coords):
+        raise ValueError("Duplicate Go advisory coordinate")
+
+    def vulns(row):
+        found = {}
+        if not isinstance(row, dict) or not isinstance(row.get("vulns", []), list):
+            raise ValueError("Unexpected official advisory row")
+        for item in row.get("vulns", []):
+            n, modified = item.get("id"), item.get("modified")
+            if not isinstance(n, str) or not n or not isinstance(modified, str) or not modified or n in found:
+                raise ValueError("Missing or duplicate official advisory identity")
+            found[n] = modified
+        return found
+
+    wire = [{} for _ in queries]
+    completed = set()
+    expected_tokens = {i: None for i in range(len(queries))}
+    seen_tokens = {i: set() for i in range(len(queries))}
+    for page in doc.get("originalPages", []):
+        indices, page_queries = page["queryIndices"], page["queries"]
+        raw = json.loads(base64.b64decode(page["responseBase64"], validate=True))
+        if set(raw) != {"results"} or not isinstance(raw["results"], list) or len(indices) != len(page_queries) or len(indices) != len(raw["results"]):
+            raise ValueError("Unbound original OSV response page")
+        for i, q, result in zip(indices, page_queries, raw["results"], strict=True):
+            if type(i) is not int or not 0 <= i < len(queries) or {k: v for k, v in q.items() if k != "page_token"} != queries[i]:
+                raise ValueError("Original OSV query page changed")
+            if i in completed or q.get("page_token") != expected_tokens[i] or set(result) - {"vulns", "next_page_token"}:
+                raise ValueError("Original advisory continuation differs")
+            token = result.get("next_page_token")
+            if token is not None and token != "":
+                if not isinstance(token, str) or not token or len(token) > 8192 or token in seen_tokens[i]:
+                    raise ValueError("Invalid or cyclic original advisory continuation")
+                seen_tokens[i].add(token)
+                expected_tokens[i] = token
+            else:
+                completed.add(i)
+            for n, modified in vulns(result).items():
+                if n in wire[i] and wire[i][n] != modified:
+                    raise ValueError("Inconsistent duplicate official response")
+                wire[i][n] = modified
+    if completed != set(range(len(queries))) or any(actual != vulns(r) for actual, r in zip(wire, responses, strict=True)):
+        raise ValueError("Original official wire and merged records differ")
+    return {(name, version, n): modified for (name, version), row in zip(coords, wire, strict=True) for n, modified in row.items()}
+
+
+def physical(data):
+    rows = {}
+    for line in data.decode("ascii").splitlines():
+        match = MATERIAL.fullmatch(line)
+        if not match or any(p in ("", ".", "..") for p in match[2].split("/")):
+            raise ValueError("Unexpected physical Go material identity")
+        name = re.sub(r"!([a-z])", lambda m: m[1].upper(), match[2])
+        key = (name, match[3].removeprefix("v"), match[4])
+        if key in rows:
+            raise ValueError("Duplicate actual Go material")
+        rows[key] = match[1]
+    if not rows:
+        raise ValueError("Missing physical Go materials")
+    return rows
+
+
+def trivy_rows(roles):
+    result = {}
+    keys = ("selected", "downloaded", "presentBeforeExhaustiveAudit", "auditOnlyDownload", "goToolVendor", "compiled", "tested", "buildTool")
+    for row in roles["modules"]:
+        key = (row["path"], row["version"].removeprefix("v"))
+        if key in result:
+            raise ValueError("Duplicate actual Trivy role")
+        result[key] = {"sourceRoles": {k: row[k] for k in keys}, "beforeMaterialSHA256": row["actualPhysicalMetadataAndContentSHA256"], "isolatedAuditMaterialSHA256": row["isolatedAuditMaterialSHA256"]}
+    return result
+
+
+def syft_rows(coverage, before_bytes, after_bytes, audit_bytes):
+    before, after, audit = physical(before_bytes), physical(after_bytes), physical(audit_bytes)
+    if before != after or before.items() - audit.items() or coverage.get("actualCacheUnchangedByIndependentAudit") is not True:
+        raise ValueError("Actual Syft compiler material changed during audit")
+    field_names = ("selected", "compiled", "tests", "linked", "actualDownloadBeforeAudit", "additionalVerifiedDownloadForAudit", "actualMetadataOnly", "isolatedAuditMetadataOnly")
+    roles = {k: {tuple(pair) for pair in coverage[k]} for k in field_names}
+    coords = {tuple(pair) for pair in coverage["allAdvisoryCoordinates"]}
+    if not all(s <= coords for s in roles.values()):
+        raise ValueError("Unexpected Syft role outside official coordinate coverage")
+    result = {}
+    for key in coords:
+        result[key] = {"sourceRoles": {k: key in s for k, s in roles.items()},
+                       "beforeMaterialSHA256": {kind: before.get((*key, kind)) for kind in TYPES},
+                       "isolatedAuditMaterialSHA256": {kind: audit.get((*key, kind)) for kind in TYPES}}
+    return result
+
+
+def role_kind(tool, actual):
+    r = actual["sourceRoles"]
+    b, a = actual["beforeMaterialSHA256"], actual["isolatedAuditMaterialSHA256"]
+    if set(b) != set(TYPES) or set(a) != set(TYPES) or any(x is not None and (not isinstance(x, str) or not HEX.fullmatch(x)) for x in (*b.values(), *a.values())) or any(type(v) is not bool for v in r.values()):
+        return None
+    same_before = all(x is None or a[k] == x for k, x in b.items())
+    # Metadata may be read by the resolver; these roles establish absence of the
+    # advisory's imported implementation, never absence of all tool exposure.
+    if tool == "trivy":
+        if r["compiled"] or r["tested"]:
+            return "actualCompiledOrTested"
+        if r["goToolVendor"] or r["buildTool"]:
+            return None
+        selected, actual_zip, post_zip = r["selected"], r["presentBeforeExhaustiveAudit"], r["auditOnlyDownload"]
+        if r["downloaded"] != selected:
+            return None
+    else:
+        if r["compiled"] or r["tests"] or r["linked"]:
+            return None
+        selected, actual_zip, post_zip = r["selected"], r["actualDownloadBeforeAudit"], r["additionalVerifiedDownloadForAudit"]
+        if not r["actualMetadataOnly"]:
+            return None
+    if same_before and not actual_zip and b["zip"] is None and (b["mod"] or b["info"]):
+        if not selected and not post_zip and a["zip"] is None and b == a:
+            if tool == "trivy" or r["isolatedAuditMetadataOnly"]:
+                return "HistoricalMetadataOnly"
+        if selected and post_zip and all(a.values()):
+            if tool == "trivy" or not r["isolatedAuditMetadataOnly"]:
+                return "selectedPostAuditZIPOnly"
+    return None
+
+
+def matching_affected(doc, name):
+    return [a for a in doc.get("affected", []) if a.get("package") == {"ecosystem": "Go", "name": name}]
+
+
+def longest_module_owner(path, actual_module_names):
+    current = path
+    while current:
+        if current in actual_module_names:
+            return current
+        current = current.rpartition("/")[0]
+    return None
+
+
+def direct_import_scope(doc, name, actual_module_names):
+    rows = matching_affected(doc, name)
+    return bool(rows) and all(row.get("affectedImportPaths") and all(isinstance(p, str) and (p == name or p.startswith(name + "/")) and longest_module_owner(p, actual_module_names) == name for p in row["affectedImportPaths"]) for row in rows)
+
+
+def alias_scope_compatible(own, peer, name, actual_module_names):
+    # A GHSA may identify only the package and range, not specific imports. It
+    # must have exactly one unambiguous matching row, or independently support
+    # the same complete import scope; do not choose a favorable row among many.
+    rows = matching_affected(own, name)
+    if len(rows) == 1 and not rows[0].get("affectedImportPaths"):
+        return True
+    return (direct_import_scope(own, name, actual_module_names) and
+            {p for row in rows for p in row["affectedImportPaths"]} == {p for row in matching_affected(peer, name) for p in row["affectedImportPaths"]})
+
+
+def selected_replacement_paths(data):
+    paths = set()
+    text = data.decode("utf-8")
+    decoder = json.JSONDecoder()
+    while text.strip():
+        row, used = decoder.raw_decode(text.lstrip())
+        text = text.lstrip()[used:]
+        replacement = row.get("Replace")
+        if replacement:
+            for name in (row.get("Path"), replacement.get("Path")):
+                if not isinstance(name, str) or not name or name.startswith(("/", ".")):
+                    raise ValueError("Unexpected Go module replacement")
+                paths.add(name)
+    return paths
+
+
+def current_detail(policy, key, records):
+    doc = policy["advisories"].get(key[2])
+    if (doc is None or not HEX.fullmatch(doc.get("rawSHA256", "")) or records.get(key) not in doc.get("currentProviderModified", []) or not matching_affected(doc, key[0])):
+        return None
+    return doc
+
+
+def exact_parent(doc, key, actual):
+    # Current raw OSV remains a positive. The independently verified 9-row GitHub
+    # original distinguishes the actual parent from its nested transport modules.
+    rows = matching_affected(doc, key[0])
+    return (key == PARENT and doc["rawSHA256"] == PARENT_RAW and len(doc["affected"]) == 9 and rows == [{"officialRow": 6, "package": {"ecosystem": "Go", "name": key[0]}, "authoritativeGitHubRange": ">= 1.0.0-RC1, < 1.3.0", "firstPatched": None}]
+            and actual["sourceRoles"]["compiled"] and actual["sourceRoles"]["selected"] and not actual["sourceRoles"]["goToolVendor"] and not actual["sourceRoles"]["buildTool"] and not actual["sourceRoles"]["auditOnlyDownload"] and actual["sourceRoles"]["presentBeforeExhaustiveAudit"]
+            and all(actual["beforeMaterialSHA256"].values()) and actual["beforeMaterialSHA256"] == actual["isolatedAuditMaterialSHA256"])
+
+
+def disposition(tool, policy, original, actual, identity_matches, replacement_paths=(), vendor_coords=None):
+    """Return counts AND exact rows; unmatched original reports remain unresolved."""
+    records = original_records(original)
+    frozen = policy["tools"][tool]
+    entries = {}
+    for row in frozen["reviewedCoordinateRows"]:
+        coord = tuple(row["coordinate"])
+        for finding in row["findings"]:
+            key = (*coord, finding["id"])
+            if key in entries:
+                raise ValueError("Duplicate reviewed exact advisory scope")
+            entries[key] = (row, finding)
+    if len(entries) != frozen["expectedReviewedCandidateCount"]:
+        raise ValueError("Incomplete fixed reviewed scope policy")
+    matched, unresolved, audit_only = [], [], []
+    module_names = {name for name, _ in actual}
+    for key, modified in sorted(records.items()):
+        n, v, id = key
+        common = {"coordinate": [n, v], "id": id, "modified": modified}
+        reason = "no exact reviewed scope"
+        pair = entries.get(key)
+        if not identity_matches:
+            reason = "current actual tool, recipe, or source provenance differs from reviewed identities"
+        elif tool == "syft" and ((vendor_coords is None and n in GO_TOOL_VENDOR_MODULES) or (vendor_coords is not None and (n, v) in vendor_coords)):
+            reason = "actual Syft compiler vendor scope requires independent applicability decision"
+        elif any(n == k or n.startswith(k + "/") or k.startswith(n + "/") for k in replacement_paths):
+            reason = "reviewed module scope intersects actual replacement namespace"
+        elif pair:
+            prior, wanted = pair
+            current = actual.get((n, v))
+            doc = current_detail(policy, key, records)
+            method = wanted["method"]
+            required = {k: prior[k] for k in ("sourceRoles", "beforeMaterialSHA256", "isolatedAuditMaterialSHA256")}
+            if current != required or role_kind(tool, current) != prior["reviewedRole"]:
+                reason = "actual code/metadata role or physical identities changed"
+            elif doc is None:
+                reason = "official reviewed scope, package, or current advisory revision differs"
+            else:
+                inactive = prior["reviewedRole"] in ("HistoricalMetadataOnly", "selectedPostAuditZIPOnly")
+                resolution = []
+                if inactive and method == "officialGoImportScope" and direct_import_scope(doc, n, module_names):
+                    resolution = [id]
+                elif inactive and method == "reciprocalOfficialAliasSameCoordinate":
+                    for alias in wanted["reciprocalOfficialAliases"]:
+                        peer = current_detail(policy, (n, v, alias), records)
+                        if peer and alias in doc.get("aliases", []) and id in peer.get("aliases", []) and direct_import_scope(peer, n, module_names) and alias_scope_compatible(doc, peer, n, module_names):
+                            resolution.append(alias)
+                elif tool == "trivy" and method == "exactReviewedOfficialParentVersionScope" and prior["reviewedRole"] == "actualCompiledOrTested" and exact_parent(doc, key, current):
+                    resolution = [id]
+                if resolution:
+                    item = {**common, "reviewedRole": prior["reviewedRole"], "method": method, "supportingOfficialIDs": resolution, "ownOfficialRecordSHA256": doc["rawSHA256"]}
+                    if prior["reviewedRole"] == "selectedPostAuditZIPOnly":
+                        # The vulnerable implementation remains a real supplied
+                        # audit input. Record the proved non-consumption but keep
+                        # the original finding unresolved until its distinct
+                        # all-stage scope is formally decided. No auto exception.
+                        audit_only.append(item)
+                        reason = "actual source ZIP present in independent audit; proved not used by target build/test/link, separate scope decision still required"
+                    else:
+                        matched.append(item)
+                        continue
+                else:
+                    reason = "current precise official import/reciprocal alias/parent-version evidence not sufficient"
+        unresolved.append({**common, "reason": reason})
+    return {"scope": "Original raw positives preserved. Only precise previously independently reviewed code-scope evidence matched; all other records remain unresolved.",
+            "policySHA256": POLICY_SHA, "priorRun": policy["reviewedPriorRun"], "actualIdentityMatches": identity_matches,
+            "rawOriginalFindings": len(records), "matchedReviewedNotApplicable": len(matched), "auditOnlyNoBuildConsumptionStillUnresolved": len(audit_only), "unresolvedFindings": len(unresolved), "matchedOriginalRows": matched, "auditOnlyScopeEvidence": audit_only, "unresolvedOriginalRows": unresolved}
+
+
+def current_tool_disposition(tool, directory, reports, build, project_root, vendor_coords=None):
+    policy = policy_document()
+    frozen = policy["tools"][tool]
+    record = build["tools"][tool]
+    raw = directory / (tool + "-tool")
+    expected = frozen["stableRawEvidenceSHA256"]
+    actual_identity_matches = (record["binarySha256"] == frozen["binarySHA256"] and record["recipeSha256"] == frozen["recipeSHA256"]
+        and all(record["resolvedInputs"].get(n) == s and sha((raw / n).read_bytes()) == s for n, s in expected.items())
+        and all(sha((project_root / n).read_bytes()) == s for n, s in frozen["helperGitContentSHA256"].items()))
+    if tool == "trivy":
+        rows = trivy_rows(json.loads((reports / "trivy-tool-roles.json").read_bytes()))
+        expected_coords = set(rows)
+    else:
+        coverage = json.loads((reports / "syft-tool-coverage.json").read_bytes())
+        rows = syft_rows(coverage, (raw / "actual-module-materials.txt").read_bytes(), (raw / "actual-module-materials-after-audit.txt").read_bytes(), (raw / "audit-module-materials.txt").read_bytes())
+        expected_coords = set(rows)
+        if vendor_coords is not None:
+            official_vendor_coords = {pair for _, _, coords in GO_VENDOR_MANIFESTS.values() for pair in coords}
+            expected_coords |= vendor_coords | {("toolchain", "1.27.5")}
+            if (vendor_coords != official_vendor_coords or {tuple(c) for c in coverage.get("actualOwnGoVendorCoordinates", [])} != vendor_coords or coverage.get("actualGoCompilerCoordinate") != ["toolchain", "1.27.5"] or {tuple(c) for c in coverage.get("completeSourceAndCompilerVendorAdvisoryCoordinates", [])} != expected_coords):
+                raise ValueError("Actual verified compiler vendor coordinate coverage differs")
+    original = json.loads((reports / (tool + "-tool-osv.json")).read_bytes())
+    if {(q["package"]["name"], q["version"]) for q in original["queries"]} != expected_coords:
+        raise ValueError("Actual complete original Go source and compiler coverage differs")
+    replacements = selected_replacement_paths((raw / "selected-modules.json").read_bytes())
+    return disposition(tool, policy, original, rows, actual_identity_matches, replacements, vendor_coords)
