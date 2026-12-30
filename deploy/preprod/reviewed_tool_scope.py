@@ -9,6 +9,7 @@ import hashlib
 import json
 from pathlib import Path
 import re
+import go_vendor_scope
 
 POLICY_SHA = "d7965c340e525745c1cee81bc72f9807a77a592af7e83a29b85a6c7c80adbd40"
 POLICY = Path(__file__).with_name("reviewed-tool-code-scope-v1.json")
@@ -424,4 +425,11 @@ def current_tool_disposition(tool, directory, reports, build, project_root, vend
     if {(q["package"]["name"], q["version"]) for q in original["queries"]} != expected_coords:
         raise ValueError("Actual complete original Go source and compiler coverage differs")
     replacements = selected_replacement_paths((raw / "selected-modules.json").read_bytes())
-    return disposition(tool, policy, original, rows, actual_identity_matches, replacements, vendor_coords)
+    prior = disposition(tool, policy, original, rows, actual_identity_matches, replacements, vendor_coords)
+    official_vendor = {pair for _, _, coords in GO_VENDOR_MANIFESTS.values() for pair in coords}
+    actual_vendor = {key for key, row in rows.items() if row["sourceRoles"].get("goToolVendor") is True} if tool == "trivy" else vendor_coords
+    stage = record["stages"][go_vendor_scope.STAGES[tool]]["image"]
+    measurements = [entry for entry in json.loads((reports / "index.json").read_bytes()).values()
+                    if tool + ":" + go_vendor_scope.STAGES[tool] in entry["consumers"]]
+    return go_vendor_scope.apply_scope(tool, prior, original_records(original), rows, replacements, actual_vendor, official_vendor,
+                                      stage, record.get("officialGoVendorPhysicalProof"), measurements[0] if len(measurements) == 1 else None)

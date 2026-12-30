@@ -1,0 +1,135 @@
+"""Pure exact vendor material and current-role boundary regressions."""
+import copy
+import json
+import unittest
+from unittest.mock import patch
+import go_vendor_scope as g
+from reviewed_tool_scope import GO_VENDOR_MANIFESTS
+
+
+class ExactGoVendorScopeTests(unittest.TestCase):
+    def setUp(self):
+        self.doc = g.policy_document()
+        self.official = {pair for _, _, coords in GO_VENDOR_MANIFESTS.values() for pair in coords}
+        self.records = {(*r["coordinate"], r["id"]): r["providerModified"] for r in self.doc["onlyExactReviewedToolVendorCoordinates"]}
+        self.historical = ("golang.org/x/text", "0.29.0", g.UNFIXED)
+        self.records[self.historical] = "2026-12-01T00:00:00Z"
+        self.stage = {"id": "sha256:" + "1"*64, "platformId": "sha256:" + "2"*64, "configDigest": "sha256:" + "2"*64,
+                      "platform": "linux/amd64", "layers": ["sha256:" + "3"*64]}
+        self.rows = {key: {"sourceRoles": copy.deepcopy(g.TRIVY_VENDOR_ROLE), "beforeMaterialSHA256": copy.deepcopy(g.NO_MATERIALS),
+                           "isolatedAuditMaterialSHA256": copy.deepcopy(g.NO_MATERIALS)} for key in self.official}
+        self.raw_unchanged = copy.deepcopy(self.records)
+
+    def prior(self, records, identity=True):
+        return {"actualIdentityMatches": identity, "matchedOriginalRows": [], "unresolvedOriginalRows": [
+                {"coordinate": list(k[:2]), "id": k[2], "modified": v, "reason": "unresolved"} for k, v in records.items()],
+                "matchedReviewedNotApplicable": 0, "unresolvedFindings": len(records), "rawOriginalFindings": len(records)}
+
+    def proof(self, tool):
+        return {"tool": tool, "stage": copy.deepcopy(self.stage), "officialDistributionSHA256": g.ARCHIVE_SHA,
+                "sourceRoot": g.ROOTS[tool], "trees": {k: g.expected_tree(v) for k, v in g.TREE_SPECS.items()}}
+
+    def measured(self, tool):
+        return {"status": "measured", "consumers": [tool + ":" + g.STAGES[tool]],
+                "image": dict(copy.deepcopy(self.stage), archiveCoverage={"verifiedDiffIDs": self.stage["layers"][:]} )}
+
+    def apply(self, tool="trivy", **overrides):
+        args = {"tool": tool, "records": self.records, "actual_rows": self.rows if tool == "trivy" else {}, "replacements": set(),
+                "actual_vendor": self.official, "official_vendor": self.official, "stage": self.stage, "proof": self.proof(tool), "measured": self.measured(tool)}
+        args.update(overrides)
+        args.setdefault("disposition", self.prior(args["records"]))
+        before = copy.deepcopy(args["disposition"])
+        result = g.apply_scope(**args)
+        self.assertEqual(args["disposition"], before)
+        self.assertEqual(result["rawOriginalFindings"], len(args["records"]))
+        self.assertEqual(result["rawOriginalFindings"], result["matchedReviewedNotApplicable"]+result["unresolvedFindings"])
+        return result
+
+    def assertBlocked(self, result):
+        self.assertFalse(result["goVendorScopeDisposition"]["matched"])
+        self.assertEqual(result["matchedReviewedNotApplicable"], 0)
+        self.assertEqual(result["rawOriginalFindings"], result["unresolvedFindings"])
+
+    def test_both_tools_exact_19_keep_actual_unfixed_and_historical(self):
+        for tool in ("trivy", "syft"):
+            with self.subTest(tool=tool):
+                result = self.apply(tool)
+                scope = result["goVendorScopeDisposition"]
+                self.assertTrue(scope["matched"])
+                self.assertEqual((19, 7, 11, 1), tuple(scope[k] for k in ("rawVendorOriginalFindings", "matchedAbsentImplementation", "matchedOfficialGoPatchedScope", "unresolvedVendorOriginalFindings")))
+                self.assertEqual({(*r["coordinate"], r["id"]) for r in result["unresolvedOriginalRows"]}, {self.historical, next(k for k in self.records if k[2]==g.UNFIXED and k!=self.historical)})
+                self.assertEqual(self.records, self.raw_unchanged)
+                self.assertNotIn(g.UNFIXED, {r["id"] for r in result["matchedOriginalRows"]})
+
+    def test_new_missing_changed_vendor_record_or_roster_block(self):
+        key=next(iter(self.records))
+        changed=dict(self.records);changed[key]="2026-12-31T00:00:00Z"
+        missing=dict(self.records);missing.pop(key)
+        extra=dict(self.records);extra[(*key[:2], "GO-2099-9999")]=self.records[key]
+        for records in (changed, missing, extra, {self.historical:self.records[self.historical]}):
+            with self.subTest(records=len(records)):
+                self.assertBlocked(self.apply(records=records))
+        self.assertBlocked(self.apply(actual_vendor=self.official-{key[:2]}))
+
+    def test_wrong_tool_source_role_external_physical_and_replacement_block(self):
+        key=next(iter(self.records))[:2]
+        self.assertBlocked(self.apply(disposition=self.prior(self.records, False)))
+        for role in ("selected", "compiled", "tested", "auditOnlyDownload", "presentBeforeExhaustiveAudit"):
+            rows=copy.deepcopy(self.rows);rows[key]["sourceRoles"][role]=True
+            self.assertBlocked(self.apply(actual_rows=rows))
+        rows=copy.deepcopy(self.rows);rows[key]["sourceRoles"]["goToolVendor"]=1
+        self.assertBlocked(self.apply(actual_rows=rows))
+        rows=copy.deepcopy(self.rows);rows[key]["isolatedAuditMaterialSHA256"]["zip"]="a"*64
+        self.assertBlocked(self.apply(actual_rows=rows))
+        self.assertBlocked(self.apply("syft",actual_rows={key:{"sourceRoles": dict(g.SYFT_EXTERNAL_ROLE,compiled=True),"beforeMaterialSHA256":g.NO_MATERIALS,"isolatedAuditMaterialSHA256":g.NO_MATERIALS}}))
+        self.assertBlocked(self.apply(replacements={key[0]+"/nested"}))
+
+    def test_physical_mismatch_tool_root_mode_graph_and_archive_fail_closed(self):
+        cases=[]
+        for field,value in (("tool","syft"),("sourceRoot","/other"),("officialDistributionSHA256","b"*64)):
+            p=self.proof("trivy");p[field]=value;cases.append(p)
+        p=self.proof("trivy");del p["trees"]["src/vendor"];cases.append(p)
+        p=self.proof("trivy");p["trees"]["bin"]["sha256"]="f"*64;cases.append(p)
+        p=self.proof("trivy");p["stage"]["layers"]=["sha256:"+"f"*64];cases.append(p)
+        for proof in cases+[None]:self.assertBlocked(self.apply(proof=proof))
+        for field,value in (("status","incomplete"),("consumers",["syft:build"])):
+            m=self.measured("trivy");m[field]=value;self.assertBlocked(self.apply(measured=m))
+        m=self.measured("trivy");m["image"]["archiveCoverage"]["verifiedDiffIDs"]=[];self.assertBlocked(self.apply(measured=m))
+        m=self.measured("trivy");m["image"]["configDigest"]="sha256:"+"f"*64;self.assertBlocked(self.apply(measured=m))
+
+    def test_tree_identity_regular_topology_mode_and_extra(self):
+        orig={".":["directory",0o755],"a":["file",0o644,"a"*64]}
+        identity=g.tree_identity(orig)
+        self.assertEqual((2,1,1),(identity["entries"],identity["files"],identity["directories"]))
+        changed=copy.deepcopy(orig);changed["a"][1]=0o755;self.assertNotEqual(g.tree_identity(changed),identity)
+        changed=copy.deepcopy(orig);changed["b"]=["file",0o644,"b"*64];self.assertNotEqual(g.tree_identity(changed),identity)
+        for name,row in (("a",["symlink",0o755,"b"]),("a",["hardlink",0o644,"b"]),("../escape",["file",0o644,"a"*64]),("a/b",["file",0o644,"a"*64]),("a//b",["file",0o644,"a"*64]),("a",["file",True,"a"*64])):
+            changed=copy.deepcopy(orig);changed[name]=row
+            with self.assertRaises(ValueError):g.tree_identity(changed)
+
+    def test_collect_proof_only_exact_six_current_tool_root_names(self):
+        seen=[]
+        def inventory(location):
+            seen.append(location);return {".":["file",0o644,"a"*64]}
+        proof=g.collect_proof("syft",self.stage,inventory)
+        self.assertEqual(seen,[g.ROOTS["syft"]+"/"+name for name in g.TREE_SPECS])
+        self.assertFalse(g.proof_matches("syft",self.stage,proof,self.measured("syft")))
+        self.assertEqual(set(proof["trees"]),set(g.TREE_SPECS))
+
+    def test_policy_hash_required(self):
+        with patch.object(g,"POLICY_SHA","0"*64):
+            with self.assertRaises(ValueError):g.policy_document()
+
+    def test_aggregate_is_only_fixed_typed_fields(self):
+        secret="UNTRUSTED-FREE-TEXT/never-print"
+        result=g.safe_gate_projection(1,2,3,4,1,True,True,{"unresolvedOriginalFindings":5,"incompleteBaseCount":0},
+            {secret:{"status":"measured","consumers":[secret],"findings":{"HIGH":3},"error":secret},
+             "2":{"status":"incomplete","consumers":["trivy:scanner-tools"],"findings":{"HIGH":secret}}},
+            {secret:{"findings":1},"trivy-tool":{"findings":19,"unresolvedFindings":1,"acceptedRiskDisposition":{"acceptedRiskFindings":0},"raw":secret}})
+        self.assertNotIn(secret,json.dumps(result));self.assertEqual(result["incompleteGoVendorScope"],1)
+        self.assertEqual(result["unknownDependencyScopeCount"],1);self.assertIsNone(result["dependencyUnresolvedFinalSummary"])
+        self.assertEqual(result["stageGroups"]["unknown"]["raw"],3);self.assertEqual(result["stageGroups"]["trivy"]["unknownCount"],1)
+        self.assertEqual(result["dependencyScopes"]["trivy-tool"],{"raw":19,"unresolved":1,"acceptedRisk":0})
+
+
+if __name__ == "__main__":unittest.main()

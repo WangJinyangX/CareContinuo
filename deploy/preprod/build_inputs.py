@@ -25,6 +25,7 @@ from contextlib import nullcontext
 import maven_archive_scope as maven_scope
 import gosu_scope
 import accepted_risk
+import go_vendor_scope
 import realm_generation
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'web'))
 from npm_evidence import reconcile as npm_reconcile, graph_plan as npm_graph_plan
@@ -753,6 +754,7 @@ def build(directory, compose, project):
             if (raw/"binary.sha256").read_text(encoding="utf8").strip().split()[0]!=row["binarySha256"]:
                 raise ValueError("Raw Syft compiler output differs from actual copied binary")
             row["resolvedInputs"]={name:digest(raw/name) for name in SYFT_RAW_FILES}
+            row["officialGoVendorPhysicalProof"]=go_vendor_scope.collect_proof(service,stage,lambda location: export_inventory(stage["ref"],location,expected_image=stage))
             dump(directory/"build-inputs.json",evidence)
             continue
         if service=="trivy":
@@ -772,6 +774,7 @@ def build(directory, compose, project):
             row["provenanceCollectionSha256"]=collect_trivy_reports(stage["ref"],raw)
             row["resolvedInputs"]={name:digest(raw/name) for name in TRIVY_RAW_FILES}
             row["toolSourceProof"]=validate_trivy_raw({name:(raw/name).read_bytes() for name in TRIVY_RAW_FILES},row["binarySha256"],row["binarySha256"])
+            row["officialGoVendorPhysicalProof"]=go_vendor_scope.collect_proof(service,stage,lambda location: export_inventory(stage["ref"],location,expected_image=stage))
             dump(directory/"build-inputs.json",evidence)
             continue
         stage_name, src, dst = PAYLOADS[service]
@@ -1584,6 +1587,7 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
         if not names <= {entry["package"]["name"] for entry in queries.get(scope,[])}:
             raise ValueError("Actual resolved dependency graph lacks required project components: "+scope)
     result={}
+    vendor_gaps=0
     npm_raw=reports/"npm-lock-osv.json"
     result["npm-lock"]={"coordinates":len(queries["npm-lock"]),"findings":osv_query(queries["npm-lock"],npm_raw)}
     npm_report=json.loads(npm_raw.read_bytes())
@@ -1605,6 +1609,7 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
             if disposition["rawOriginalFindings"]!=findings:
                 raise ValueError("Reviewed tool scope does not account for every original finding")
             result[scope]["reviewedScopeDisposition"]=disposition
+            vendor_gaps+=int(disposition["goVendorScopeDisposition"]["matched"] is not True)
             result[scope]["unresolvedFindings"]=disposition["unresolvedFindings"]
             accepted=accepted_risk.tool_risk(risk_policy,risk_context,scope.removesuffix("-tool"),
                 build_record["tools"][scope.removesuffix("-tool")],directory,
@@ -1618,7 +1623,7 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
             result[scope]["acceptedRiskDisposition"]=accepted
             result[scope]["unresolvedFindings"]=accepted["unresolvedFindings"]
         dump(reports/"resolved-advisories-summary.json",result)
-    return sum(item.get("unresolvedFindings",item["findings"]) for item in result.values()),incomplete_native,archive_gaps
+    return sum(item.get("unresolvedFindings",item["findings"]) for item in result.values()),incomplete_native,archive_gaps,vendor_gaps
 
 def scan_source(directory,reports,scanner,cache):
     # The retained source report is vulnerability-only: never upload secret
@@ -1734,7 +1739,7 @@ def scan(directory, compose, preprod):
         syft_builders=[row for row in all_results.values() if "syft:build" in row["consumers"]]
         if len(syft_builders)!=1 or syft_builders[0]["status"]!="measured":raise ValueError("Missing measured actual Syft compiler stage")
         actual_syft_vendor_coordinates=verify_syft_vendor_identity(syft_builders[0]["image"],syft_stage["image"],syft_vendor_base)
-        dependency_findings,incomplete_native,incomplete_maven_archives=resolved_dependencies(directory,reports,preprod,actual_syft_vendor_coordinates,risk_policy,context)
+        dependency_findings,incomplete_native,incomplete_maven_archives,incomplete_vendor_scope=resolved_dependencies(directory,reports,preprod,actual_syft_vendor_coordinates,risk_policy,context)
         source_findings=scan_source(directory,reports,scanner,cache)
         dump(reports/"source-summary.json",{"revision":record["revision"],"findings":source_findings,
                                            "sha256":digest(reports/"source-vulnerabilities.json")})
@@ -1752,8 +1757,13 @@ def scan(directory, compose, preprod):
             for entry in all_results.values():
                 if "acceptedRiskDisposition" in entry:entry["acceptedRiskDisposition"]=accepted_risk.expire(entry["acceptedRiskDisposition"])
             dump(reports/"index.json",all_results)
-        if (source_findings or dependency_findings or incomplete_native or incomplete_maven_archives or incomplete_gosu or expired_risk_window or base_dispositions["unresolvedOriginalFindings"] or base_dispositions["incompleteBaseCount"] or
+        if (source_findings or dependency_findings or incomplete_native or incomplete_maven_archives or incomplete_vendor_scope or incomplete_gosu or expired_risk_window or base_dispositions["unresolvedOriginalFindings"] or base_dispositions["incompleteBaseCount"] or
             any(r["status"]!="measured" or (not all(c.startswith("base:") for c in r["consumers"]) and r.get("acceptedRiskDisposition",{}).get("unresolvedFindings",sum(r["findings"].values()))) for r in all_results.values())):
+            try:
+                projection=go_vendor_scope.safe_gate_projection(source_findings,dependency_findings,incomplete_native,incomplete_maven_archives,incomplete_vendor_scope,incomplete_gosu,expired_risk_window,base_dispositions,all_results,json.loads((reports/"resolved-advisories-summary.json").read_bytes()))
+            except (OSError,ValueError,TypeError,KeyError,AttributeError):
+                projection={"projectionUnavailable":True}
+            print("Stage scan aggregate blocked: "+json.dumps(projection,sort_keys=True,separators=(",",":")),flush=True)
             raise SystemExit("Known findings or incomplete stage reports require triage")
     finally:
         run("docker","volume","rm",cache)
