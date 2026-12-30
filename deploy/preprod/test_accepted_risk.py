@@ -150,12 +150,17 @@ class AcceptedRiskTests(unittest.TestCase):
 
 
 class GosuScopeTests(unittest.TestCase):
+    @staticmethod
+    def nm_row(address, size, kind, name):
+        addr = f"{address:8x}" if kind != "U" else " " * 8
+        return f"{addr} {size:10d} {kind} {name}\n".encode()
+
     def fixture(self):
         sha="a"*64;locks={"go.mod":"b"*64,"go.sum":"c"*64};payload={".":["file",493,sha,True]}
         raw={"gosu-compile-locks.sha256":("b"*64+"  go.mod\n"+"c"*64+"  go.sum\n").encode(),
             "gosu-compile-binary.sha256":(sha+"  /gosu\n").encode(),"gosu-compile-env.json":json.dumps(gs.ENV).encode(),
             "gosu-compiled-packages.txt":b"runtime\ngithub.com/moby/sys/user\ngithub.com/tianon/gosu\n",
-            "gosu-nm-status.txt":b"0\n","gosu-nm.txt":b"  1234 12 T runtime.main\n  2345 23 T main.main\n"}
+            "gosu-nm-status.txt":b"0\n","gosu-nm.txt":self.nm_row(0,0,"_","go.go")+self.nm_row(0x1234,12,"T","runtime.main")+self.nm_row(0x2345,23,"T","main.main")}
         info=b"/gosu: go1.27.5\n\tpath\tgithub.com/tianon/gosu\n\tmod\tgithub.com/tianon/gosu\tv1.20.0\t\n"
         info+=b"".join(b"\tbuild\t"+(k+"="+v+"\n").encode() for k,v in {"CGO_ENABLED":"0","GOOS":"linux","GOARCH":"amd64","GOAMD64":"v1","-trimpath":"true","-buildmode":"exe","-compiler":"gc",
             "vcs":"git","vcs.revision":"1.20","vcs.modified":"false"}.items())
@@ -175,8 +180,8 @@ class GosuScopeTests(unittest.TestCase):
         raw,kw=self.fixture()
         changes={"gosu-compiled-packages.txt":(gs.NORM+"\n").encode()+raw["gosu-compiled-packages.txt"]}
         self.assertEqual(gs.proof({**raw,**changes},**kw)["state"],"actual-norm-observed")
-        row=(gs.NORM+".Form.method\n").encode()
-        self.assertEqual(gs.proof({**raw,"gosu-nm.txt":raw["gosu-nm.txt"]+b"3456 10 T "+row},**kw)["state"],"actual-norm-observed")
+        row=self.nm_row(0x3456,10,"T",gs.NORM+".Form.method")
+        self.assertEqual(gs.proof({**raw,"gosu-nm.txt":raw["gosu-nm.txt"]+row},**kw)["state"],"actual-norm-observed")
         for nm,status in ((b"",b"0\n"),(b"unrecognised\n",b"0\n"),(b"",b"1\n")):
             with self.subTest(status=status):
                 p=gs.proof({**raw,"gosu-nm-status.txt":status,"gosu-nm.txt":nm},**kw)
@@ -185,7 +190,7 @@ class GosuScopeTests(unittest.TestCase):
 
     def test_gosu_official_undefined_nm_shape_never_proves_a_norm_reference_absent(self):
         raw,kw=self.fixture()
-        official=lambda name,size=0:f"{'':>8} {size:>10d} U {name}\n".encode()
+        official=lambda name,size=0:self.nm_row(0,size,"U",name)
         normal=gs.proof({**raw,"gosu-nm.txt":raw["gosu-nm.txt"]+official("externally_undefined")},**kw)
         self.assertEqual(normal["state"],"not-observed-in-complete-graph-and-nm")
         self.assertEqual((normal["nmDefinedNonzeroSymbols"],normal["nmUndefinedSymbols"],normal["nmUndefinedNormSymbols"]),(2,1,0))
@@ -198,6 +203,33 @@ class GosuScopeTests(unittest.TestCase):
                 proof=gs.proof({**raw,"gosu-nm.txt":raw["gosu-nm.txt"]+malformed},**kw)
                 self.assertEqual(proof["state"],"unknown-nm-unavailable-or-ambiguous")
                 self.assertFalse(proof["scopeCompleteForCollection"])
+
+    def test_gosu_exact_official_elf_classes_and_linker_file_marker(self):
+        raw, kw = self.fixture()
+        # Go 1.27.5 published linux/amd64 ELF has T,t,R,r,D,d,B,b
+        # plus the single absolute zero-size local go.go file symbol.
+        legit = b"".join(self.nm_row(0x5000+i,1,kind,"legit."+kind)
+                         for i,kind in enumerate("TtRrDdBb"))
+        legit += self.nm_row(0,0,"u","local.undef")
+        good = gs.proof({**raw,"gosu-nm.txt":raw["gosu-nm.txt"]+legit},**kw)
+        self.assertEqual(good["state"],"not-observed-in-complete-graph-and-nm")
+        self.assertEqual((good["nmDefinedNonzeroSymbols"],good["nmUndefinedSymbols"]),(10,1))
+        # Neither local undefined nor zero-size target labels can clear the target.
+        target = gs.proof({**raw,"gosu-nm.txt":raw["gosu-nm.txt"]+self.nm_row(0,0,"u",gs.NORM+".Form")},**kw)
+        self.assertEqual(target["state"],"unknown-norm-undefined-symbol")
+        for suffix in (self.nm_row(0,0,"_","go.go"),self.nm_row(0,0,"_","unreviewed"),
+                       self.nm_row(1,0,"_","go.go"),self.nm_row(0,1,"_","go.go"),
+                       self.nm_row(0,0,"?","unknown"),self.nm_row(0,0,"S","illegal"),
+                       self.nm_row(0,1,"u","bad"),self.nm_row(1,0,"u","bad"),
+                       self.nm_row(0x3456,0,"T",gs.NORM+".Form")):
+            with self.subTest(suffix=suffix):
+                result=gs.proof({**raw,"gosu-nm.txt":raw["gosu-nm.txt"]+suffix},**kw)
+                self.assertFalse(result["scopeCompleteForCollection"])
+                self.assertEqual(result["state"],"unknown-nm-unavailable-or-ambiguous")
+        no_marker=raw["gosu-nm.txt"].replace(self.nm_row(0,0,"_","go.go"),b"",1)
+        wrong_main=raw["gosu-nm.txt"].replace(self.nm_row(0x2345,23,"T","main.main"),self.nm_row(0x2345,23,"R","main.main"))
+        for nm in (no_marker,wrong_main,raw["gosu-nm.txt"].rstrip(b"\n")):
+            self.assertFalse(gs.proof({**raw,"gosu-nm.txt":nm},**kw)["scopeCompleteForCollection"])
 
     def test_gosu_projection_never_emits_unknown_raw_values(self):
         raw,kw=self.fixture();proof=gs.proof(raw,**kw)

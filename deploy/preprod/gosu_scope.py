@@ -68,30 +68,66 @@ def proof(raw, *, source_locks, before, after, builder, final, build_info):
     if not re.fullmatch(r"(?:0|[1-9][0-9]{0,2})\n", status) or int(status) > 255:
         raise ValueError("Unexpected Go nm status")
     norm_packages = [v for v in lines if v == NORM or v.startswith(NORM + "/")]
-    # nm -size may fail for a stripped binary. Never infer absence from failed
-    # or empty/structurally ambiguous output. Unrecognised rows are a gap.
+    # This is the actual linux/amd64 ELF produced by Go 1.27.5. The
+    # official cmd/internal/objfile/elf.go symbols() maps ELF sections to
+    # T,R,B,D,U or unknown '?', lowercasing local symbols arithmetically
+    # (thus local unknown is '_'). cmd/link/internal/ld/symtab.go
+    # asmElfSym() emits the one absolute, zero-size STT_FILE "go.go".
+    # cmd/nm/nm.go emits the exact %8x / %10d fields and an empty address
+    # for uppercase U. Parse all known ELF text/data/undefined classes;
+    # unknown section types are not executable-absence evidence except
+    # the one official non-code file marker. No generic character waiver.
     names = []
     undefined_names = []
-    verified_nm = int(status) == 0
+    text_names = set()
+    file_marker_count = 0
+    contents = raw["gosu-nm.txt"]
+    verified_nm = int(status) == 0 and contents.endswith(b"\n") and b"\r" not in contents
+    def norm_name(n):
+        return NORM + "." in n or NORM + "/" in n or n == NORM
     if verified_nm:
-        for line in raw["gosu-nm.txt"].decode("utf-8", errors="strict").splitlines():
-            # Go 1.27.5 cmd/nm/nm.go L150-158 prints an empty %8s
-            # address for U, then one space and %10d size. Only its exact
-            # zero-size undefined shape is a non-definition; anything else
-            # must not prove absence. Never ignore an undefined norm reference.
+        for line in contents.decode("utf-8", errors="strict").splitlines():
             undefined = re.fullmatch(r" {18}0 U (\S(?:.*\S)?)", line)
             if undefined:
                 undefined_names.append(undefined[1])
                 continue
-            m = re.fullmatch(r"\s*([0-9a-fA-F]+)\s+([0-9]+)\s+([A-Za-z?])\s+(\S(?:.*\S)?)\s*", line)
-            if not m or m[3].upper() == "U":
+            m = re.fullmatch(r" *([0-9a-f]+) +([0-9]+) ([TtRrBbDdUu?_]) (\S(?:.*\S)?)", line)
+            if not m:
                 verified_nm = False
                 break
-            if int(m[2]) > 0:
-                names.append(m[4])
-        verified_nm = verified_nm and "main.main" in names and "runtime.main" in names
-    def norm_name(n):
-        return NORM + "." in n or NORM + "/" in n or n == NORM
+            address, size = int(m[1], 16), int(m[2])
+            kind, name = m[3], m[4]
+            if (address >= 2**64 or size >= 2**63 or
+                    line != f"{address:8x} {size:10d} {kind} {name}" or
+                    any(ord(c) < 32 or ord(c) == 127 for c in name)):
+                verified_nm = False
+                break
+            if kind in ("?", "_"):
+                if kind != "_" or address != 0 or size != 0 or name != "go.go" or file_marker_count:
+                    verified_nm = False
+                    break
+                file_marker_count += 1
+                continue
+            if kind in ("U", "u"):
+                # Only the canonical zero-address and zero-size local
+                # undefined form can occur here. Uppercase U must have no
+                # printed address; neither form can prove a norm reference
+                # absent. Nonzero/other undefined shapes remain unknown.
+                if kind != "u" or address != 0 or size != 0:
+                    verified_nm = False
+                    break
+                undefined_names.append(name)
+                continue
+            if not size and norm_name(name):
+                # A target name with no size is still an ambiguous target
+                # reference, never evidence of target implementation absence.
+                verified_nm = False
+                break
+            if size:
+                names.append(name)
+                if kind in ("T", "t"):
+                    text_names.add(name)
+        verified_nm = verified_nm and file_marker_count == 1 and {"main.main", "runtime.main"} <= text_names
     norm_symbols = [n for n in names if norm_name(n)] if verified_nm else []
     undefined_norm = [n for n in undefined_names if norm_name(n)] if verified_nm else []
     observed = bool(norm_packages or norm_symbols)
