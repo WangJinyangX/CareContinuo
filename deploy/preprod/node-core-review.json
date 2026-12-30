@@ -1,18 +1,162 @@
 {
-  "scope": "Official Node core advisories; not a replacement for individual external dependency/OS scans",
-  "version": "24.24.0",
+  "affected": [],
+  "complete": true,
+  "coreFeed": "https://raw.githubusercontent.com/nodejs/security-wg/main/vuln/core/index.json",
+  "coreFeedSha256": "c449786b0624aca03e236c79382c798c0881504fc5a96370a55a22869f931aaf",
+  "currentCoreFeed": {
+    "bytes": 94992,
+    "commit": "0ddbd80af9acfe7f7cf08f13ab3feac6db1f1dcc",
+    "gitBlobSHA1": "14dbd2aad0b3466a9e2e2e0a77d5c8dcc5408f76",
+    "sha256": "c449786b0624aca03e236c79382c798c0881504fc5a96370a55a22869f931aaf"
+  },
+  "expectedUnion": {
+    "changedKeyCount": 1,
+    "currentOnlyKeyCount": 32,
+    "currentRecords": 91,
+    "distinctAdvisoryKeys": 236,
+    "distinctRevisionRows": 237,
+    "historicalOnlyKeyCount": 145,
+    "historicalRecords": 204,
+    "rosterSHA256": "29ac67b5b1496c5e398c99b3d4dea6974d56af94da0e7b9c9fea19be941be4f4",
+    "unchangedRecordCount": 58
+  },
+  "fullEvaluationSha256": "6ce24ab8b7852aacc8e77742cd225c60b20c7afa2b02489c8f3a07da93602ac6",
+  "historicalCoreFeed": {
+    "bytes": 145003,
+    "commit": "451e6e32d136e7e3871179ba62bb38c9a28771c4",
+    "gitBlobSHA1": "5110540600d50a649786e620e924985212d21a7c",
+    "sha256": "f828e1488a638b970e88cc3e9993d34a8fb1fc02bd5e160b8ced2df99016d217",
+    "url": "https://raw.githubusercontent.com/nodejs/security-wg/451e6e32d136e7e3871179ba62bb38c9a28771c4/vuln/core/index.json"
+  },
+  "invalidRecords": [],
   "latestSecurityRelease": "v24.24.0",
-  "coreFeedSha256": "f828e1488a638b970e88cc3e9993d34a8fb1fc02bd5e160b8ced2df99016d217",
-  "semverVersion": "7.8.6",
+  "officialRangeReview": {
+    "actualPublishedFixFloorCounts": {
+      "v24.0.2": 1,
+      "v24.13.0": 6,
+      "v24.14.1": 8,
+      "v24.17.0": 11,
+      "v24.18.1": 11,
+      "v24.22.1": 8,
+      "v24.22.3": 16,
+      "v24.24.0": 16,
+      "v24.4.1": 2
+    },
+    "invalidRecords": 0,
+    "officialPatchedRecords": 79,
+    "officialRangeDispositionSHA256": "ca9e188b38e1f7441b4b33294f1a391050e113b045272ceb4c60f7ec250b6b59",
+    "officialSchema": {
+      "bytes": 4582,
+      "gitBlobSHA1": "f791bbb18565a794b2757c67d070ff560ee4999d",
+      "path": "processes/vuln_db.md",
+      "rangeExampleLines": [
+        19,
+        20
+      ],
+      "sha256": "deddfd3924df1292019625e858ab699882a85261750c3957bd71a4bc3d0c0b0d"
+    },
+    "officialSemanticsReceiptSHA256": "acc40329cb73eec6bfb421db04297c104f12705612a7c89edb5b00244e1183d2",
+    "officialVEXConsumer": {
+      "bytes": 6356,
+      "extractPublishedFixLines": [
+        31,
+        59
+      ],
+      "fixedStatementLines": [
+        132,
+        160
+      ],
+      "gitBlobSHA1": "ed9c658ffaa891e8d6d9db27cb3262772a945577",
+      "path": "tools/vex/vex_generator.go",
+      "sha256": "53406a54054736f9586cd8a11af2c65606f130f48e48d63fb6dc26afa3d494d9"
+    },
+    "officialVersionExcludedRecords": 158,
+    "publishedFixFloorMetadata": {
+      "v24.0.2": {
+        "date": "2025-05-14",
+        "lts": false,
+        "security": true,
+        "version": "v24.0.2"
+      },
+      "v24.13.0": {
+        "date": "2026-01-12",
+        "lts": "Krypton",
+        "security": true,
+        "version": "v24.13.0"
+      },
+      "v24.14.1": {
+        "date": "2026-03-24",
+        "lts": "Krypton",
+        "security": true,
+        "version": "v24.14.1"
+      },
+      "v24.17.0": {
+        "date": "2026-06-17",
+        "lts": "Krypton",
+        "security": true,
+        "version": "v24.17.0"
+      },
+      "v24.18.1": {
+        "date": "2026-07-28",
+        "lts": "Krypton",
+        "security": true,
+        "version": "v24.18.1"
+      },
+      "v24.22.1": {
+        "date": "2026-10-20",
+        "lts": "Krypton",
+        "security": true,
+        "version": "v24.22.1"
+      },
+      "v24.22.3": {
+        "date": "2026-11-10",
+        "lts": "Krypton",
+        "security": true,
+        "version": "v24.22.3"
+      },
+      "v24.24.0": {
+        "date": "2026-12-07",
+        "lts": "Krypton",
+        "security": true,
+        "version": "v24.24.0"
+      },
+      "v24.4.1": {
+        "date": "2025-07-15",
+        "lts": false,
+        "security": true,
+        "version": "v24.4.1"
+      }
+    },
+    "semverEvaluationReceiptSHA256": "78140054ff13bb73637c71b1310b7536a152ac64696f0cfd3a281363f0e5f248",
+    "sourceTransitionReceiptSHA256": "c8c7208e5eab6933ebe2070be962469e40b5322a0504d00e12cc7f7c953b2d07",
+    "unresolvedRecords": 0
+  },
+  "priorCoreReview": {
+    "affected": [],
+    "complete": true,
+    "coreFeed": "https://raw.githubusercontent.com/nodejs/security-wg/main/vuln/core/index.json",
+    "coreFeedSha256": "f828e1488a638b970e88cc3e9993d34a8fb1fc02bd5e160b8ced2df99016d217",
+    "fullEvaluationSha256": "2bf3cdedac012ea4f5962fd207e7004b263c60c87ef4a8468a214e5494fcecd0",
+    "invalidRecords": [],
+    "latestSecurityRelease": "v24.24.0",
+    "records": 204,
+    "releaseIndex": "https://nodejs.org/download/release/index.json",
+    "scope": "Official Node core advisories; not a replacement for individual external dependency/OS scans",
+    "semverArtifactIntegrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
+    "semverArtifactSha256": "c6584c324e8b1e5d0403c6c16ee2b25dd61567c13f0449a58820350c21cd71bf",
+    "semverLicenseSha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b",
+    "semverOsvRawSha256": "a0460b2895f6918d679db4ec8ceaa94dc85b501d9060c02839d05e919aac5e31",
+    "semverVersion": "7.8.6",
+    "version": "24.24.0"
+  },
+  "priorCoreReviewSHA256": "855e2a964f5ad7c2a81a87d591fb62231177211721227f83bfb0d8961a123e69",
+  "records": 237,
+  "releaseIndex": "https://nodejs.org/download/release/index.json",
+  "scope": "Exact Node core version scope only; preserve both historical and current official feeds and all distinct reviewed revisions. This is not a replacement for individual external dependency/OS scans.",
   "semverArtifactIntegrity": "sha512-9lpSSU4Mly3mrtruwLs1eLK6+gzbzqeBFwRNjIjE+9LuDpWdYctrQlQ3ej1Ilgi7gknpsTRnPoLP8DpCHqHIJw==",
   "semverArtifactSha256": "c6584c324e8b1e5d0403c6c16ee2b25dd61567c13f0449a58820350c21cd71bf",
   "semverLicenseSha256": "4ec3d4c66cd87f5c8d8ad911b10f99bf27cb00cdfcff82621956e379186b016b",
   "semverOsvRawSha256": "a0460b2895f6918d679db4ec8ceaa94dc85b501d9060c02839d05e919aac5e31",
-  "records": 204,
-  "invalidRecords": [],
-  "affected": [],
-  "complete": true,
-  "fullEvaluationSha256": "2bf3cdedac012ea4f5962fd207e7004b263c60c87ef4a8468a214e5494fcecd0",
-  "coreFeed": "https://raw.githubusercontent.com/nodejs/security-wg/main/vuln/core/index.json",
-  "releaseIndex": "https://nodejs.org/download/release/index.json"
+  "semverVersion": "7.8.6",
+  "version": "24.24.0"
 }

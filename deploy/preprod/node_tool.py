@@ -24,6 +24,10 @@ URL=f"https://nodejs.org/dist/v{VERSION}/"
 SIZE=32331820
 SHA="e18f625c59096773a08eabc889e41a9b44a265478ca3ad36441b66f8216dde17"
 MANIFEST_SHA="b32739fdcdf461db1b6a446350f9fbc8fe147e65bc38976015c6553181de21cb"
+CORE_REVIEW_SHA="433b2408d1a3ad47bdac4f41190b9e0588e8eb9b5387e38e6323415253ca304c"
+CORE_FEED_URL="https://raw.githubusercontent.com/nodejs/security-wg/main/vuln/core/index.json"
+HISTORICAL_CORE_FEED_URL="https://raw.githubusercontent.com/nodejs/security-wg/451e6e32d136e7e3871179ba62bb38c9a28771c4/vuln/core/index.json"
+RELEASE_INDEX_URL="https://nodejs.org/download/release/index.json"
 FILES={"bin/node":{"bytes":126954960,"sha256":"33a44002e9325102d5c6b62ded489d780fa5de598991538bc3c83187718ce48f"},
        "LICENSE":{"bytes":157609,"sha256":"0d3371e921ea91519c5fb046f169eb2fb3ac3a9cee53d06a7e87604425dc491b"}}
 
@@ -37,23 +41,121 @@ def archive_identity(path):
     if path.stat().st_size!=SIZE or digest(path)!=SHA:raise ValueError("Official full Node archive identity differs")
     return {"filename":ARCHIVE,"sha256":SHA,"bytes":SIZE}
 
+def strict_public_json(raw):
+    def pairs(rows):
+        result={}
+        for key,value in rows:
+            if key in result:raise ValueError("Duplicate official Node metadata record")
+            result[key]=value
+        return result
+    def invalid(_):raise ValueError("Invalid official Node metadata JSON")
+    return json.loads(raw,object_pairs_hook=pairs,parse_constant=invalid)
+
+
+def canonical(value):
+    return json.dumps(value,sort_keys=True,separators=(",",":"),ensure_ascii=True).encode("ascii")
+
+
+def raw_digest(raw):
+    return hashlib.sha256(raw).hexdigest()
+
+
+def git_blob_identity(raw):
+    # Additional binding to the known official Git commit, not a substitute
+    # for the SHA-256 of the complete actual publisher payload.
+    return hashlib.sha1(b"blob "+str(len(raw)).encode()+b"\0"+raw).hexdigest()
+
+
+def core_union(historical,current):
+    # The current main feed was regenerated: absence from it is not evidence
+    # that a historical vulnerability disappeared. Retain each exact revision;
+    # coalesce only identical whole records with the same official advisory key.
+    roster={}
+    for origin,records in (("historical",historical),("current",current)):
+        if type(records) is not dict or not records or len(records)>20000:
+            raise ValueError("Invalid official Node core record inventory")
+        for key,record in records.items():
+            if (type(key) is not str or not re.fullmatch(r"[0-9]+",key) or type(record) is not dict
+                    or any(type(record.get(k)) is not str or not record[k].strip() for k in ("vulnerable","patched"))
+                    or type(record.get("cve")) is not list or any(type(c) is not str for c in record["cve"])):
+                raise ValueError("Unknown official Node core record shape")
+            identity=raw_digest(canonical(record))
+            roster.setdefault((key,identity),[]).append(origin)
+    rows=[{"advisoryKey":key,"revisionSHA256":identity,"origins":origins} for (key,identity),origins in sorted(roster.items())]
+    a,b=set(historical),set(current)
+    unchanged=sum(len(origins)==2 for origins in roster.values())
+    return {"historicalRecords":len(historical),"currentRecords":len(current),"distinctAdvisoryKeys":len(a|b),
+            "distinctRevisionRows":len(rows),"unchangedRecordCount":unchanged,"historicalOnlyKeyCount":len(a-b),
+            "currentOnlyKeyCount":len(b-a),"changedKeyCount":len(a&b)-unchanged,"rosterSHA256":raw_digest(canonical(rows))}
+
+
+def verify_core_feeds(review,historical_raw,current_raw):
+    historical,current=review["historicalCoreFeed"],review["currentCoreFeed"]
+    if (review.get("version")!=VERSION or review.get("complete") is not True or review.get("affected")!=[] or review.get("invalidRecords")!=[]
+            or review.get("coreFeed")!=CORE_FEED_URL or historical.get("url")!=HISTORICAL_CORE_FEED_URL
+            or raw_digest(historical_raw)!=historical["sha256"] or len(historical_raw)!=historical["bytes"]
+            or git_blob_identity(historical_raw)!=historical["gitBlobSHA1"]
+            or raw_digest(current_raw)!=current["sha256"] or current["sha256"]!=review["coreFeedSha256"]
+            or len(current_raw)!=current["bytes"] or git_blob_identity(current_raw)!=current["gitBlobSHA1"]):
+        raise ValueError("Official Node core advisory feed changed or exact-version assessment incomplete")
+    actual=core_union(strict_public_json(historical_raw),strict_public_json(current_raw))
+    prior=review["priorCoreReview"];scope=review["officialRangeReview"]
+    if (actual!=review["expectedUnion"] or actual["distinctRevisionRows"]!=review["records"]
+            or prior["records"]!=actual["historicalRecords"] or prior["coreFeedSha256"]!=historical["sha256"]
+            or prior["version"]!=VERSION or prior["complete"] is not True or prior["affected"]!=[] or prior["invalidRecords"]!=[]
+            or scope["unresolvedRecords"]!=0 or scope["invalidRecords"]!=0
+            or type(scope["officialPatchedRecords"]) is not int or type(scope["officialVersionExcludedRecords"]) is not int
+            or scope["officialPatchedRecords"]<0 or scope["officialVersionExcludedRecords"]<0
+            or scope["officialPatchedRecords"]+scope["officialVersionExcludedRecords"]!=actual["distinctRevisionRows"]
+            or sum(scope["actualPublishedFixFloorCounts"].values())!=scope["officialPatchedRecords"]
+            or set(scope["actualPublishedFixFloorCounts"])!=set(scope["publishedFixFloorMetadata"])):
+        raise ValueError("Official Node core advisory feed changed or exact-version assessment incomplete")
+    return actual
+
+
+def verify_release_support(rows,review):
+    if type(rows) is not list or not rows or any(type(x) is not dict or type(x.get("version")) is not str for x in rows):
+        raise ValueError("Missing official Node security metadata")
+    by={x["version"]:x for x in rows}
+    if len(by)!=len(rows):raise ValueError("Duplicate official Node release record")
+    current=by.get("v"+VERSION,{})
+    latest_security=next((x["version"] for x in rows if x["version"].startswith("v24.") and x.get("security") is True),None)
+    if current.get("security") is not True or latest_security!="v"+VERSION:raise ValueError("Review the newer official Node security release")
+    if review.get("releaseIndex")!=RELEASE_INDEX_URL:raise ValueError("Missing official Node security metadata")
+    for version,expected in review["officialRangeReview"]["publishedFixFloorMetadata"].items():
+        row=by.get(version,{})
+        if ({k:row.get(k) for k in ("version","date","security","lts")}!=expected or row.get("security") is not True):
+            raise ValueError("Official Node core advisory feed changed or exact-version assessment incomplete")
+    return current,latest_security
+
+
 def verify_support(work):
     review_file=Path(__file__).with_name("node-core-review.json")
-    review=json.loads(review_file.read_bytes());feed=work/"core-feed.json";releases=work/"release-index.json"
-    if (review.get("version")!=VERSION or not review.get("complete") or review.get("affected")!=[] or review.get("invalidRecords")!=[] or
-        digest(feed)!=review.get("coreFeedSha256") or len(json.loads(feed.read_bytes()))!=review.get("records")):
-        raise ValueError("Official Node core advisory feed changed or exact-version assessment incomplete")
-    rows=json.loads(releases.read_bytes());current=next(x for x in rows if x["version"]=="v"+VERSION)
-    latest_security=next(x["version"] for x in rows if x["version"].startswith("v24.") and x["security"])
-    if not current.get("security") or latest_security!="v"+VERSION:raise ValueError("Review the newer official Node security release")
-    return {"coreFeedSha256":digest(feed),"officialReleaseIndexSha256":digest(releases),"reviewSha256":digest(review_file),
-            "coreAdvisoriesChecked":review["records"],"officialRelease":current,"latestSameMajorSecurityRelease":latest_security}
+    raw=review_file.read_bytes()
+    if raw_digest(raw)!=CORE_REVIEW_SHA:raise ValueError("Official Node core advisory feed changed or exact-version assessment incomplete")
+    review=strict_public_json(raw);feed=work/"core-feed.json";historical=work/"historical-core-feed.json";releases=work/"release-index.json"
+    try:
+        current_raw,historical_raw,release_raw=feed.read_bytes(),historical.read_bytes(),releases.read_bytes()
+    except OSError as error:
+        raise ValueError("Official Node core advisory feed changed or exact-version assessment incomplete") from error
+    actual=verify_core_feeds(review,historical_raw,current_raw)
+    current,latest_security=verify_release_support(strict_public_json(release_raw),review)
+    scope=review["officialRangeReview"]
+    return {"coreFeedSha256":raw_digest(current_raw),"historicalCoreFeedSha256":raw_digest(historical_raw),
+            "officialReleaseIndexSha256":raw_digest(release_raw),"reviewSha256":raw_digest(raw),
+            "coreAdvisoriesChecked":actual["distinctRevisionRows"],"coreUnion":actual,
+            "officialPatchedCoreRecords":scope["officialPatchedRecords"],"officialVersionExcludedCoreRecords":scope["officialVersionExcludedRecords"],
+            "officialCoreRangeDispositionSHA256":scope["officialRangeDispositionSHA256"],
+            "officialRelease":current,"latestSameMajorSecurityRelease":latest_security}
 
 
 def fetch_support(work,opener):
-    for name,url in (("core-feed.json","https://raw.githubusercontent.com/nodejs/security-wg/main/vuln/core/index.json"),("release-index.json","https://nodejs.org/download/release/index.json")):
+    # Historical immutable official input remains private runner material. Its
+    # actual hash and full union identity enter the existing tool receipt; no
+    # additional raw member is copied/uploaded by the build-evidence collector.
+    for name,url in (("core-feed.json",CORE_FEED_URL),("historical-core-feed.json",HISTORICAL_CORE_FEED_URL),("release-index.json",RELEASE_INDEX_URL)):
         with opener.open(url,timeout=60) as response:
-            if response.status!=200:raise ValueError("Missing official Node security metadata")
+            if response.status!=200 or response.geturl()!=url:raise ValueError("Missing official Node security metadata")
             raw=response.read(2*1024*1024+1)
         if not raw or len(raw)>2*1024*1024:raise ValueError("Unexpected Node security metadata size")
         (work/name).write_bytes(raw)
