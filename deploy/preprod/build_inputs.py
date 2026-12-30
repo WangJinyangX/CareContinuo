@@ -24,6 +24,7 @@ from tempfile import TemporaryDirectory, SpooledTemporaryFile
 from contextlib import nullcontext
 import maven_archive_scope as maven_scope
 import gosu_scope
+import historical_metadata_scope
 import accepted_risk
 import go_vendor_scope
 import realm_generation
@@ -261,6 +262,7 @@ def verify_saved_layers(path,obj,vendor_base=None):
     This only examines selected paths; it never extracts the image filesystem.
     """
     markers=set();pip_markers=set();packed=[];apk_database=None;fixture_files={};catalog_files={};vendor_files={}
+    metadata_source_scope=historical_metadata_scope.LayerSourceAbsence.for_image(obj)
     fixture_expected={root+relative:sha for root in SYFT_APK_FIXTURE_ROOTS for relative,sha in SYFT_APK_FIXTURE_FILES.items()}
     catalog_expected=syft_catalog_expected() if syft_build_subject(obj) else {}
     catalog_ancestors={"/".join(PurePosixPath(name).parts[:i]) for name in catalog_expected
@@ -299,6 +301,7 @@ def verify_saved_layers(path,obj,vendor_base=None):
                         if item.name.startswith("/") or ".." in parts:raise ValueError("Unexpected layer path")
                         if not parts:continue
                         name="/".join(parts);parent="/".join(parts[:-1]);last=parts[-1]
+                        if metadata_source_scope is not None:metadata_source_scope.observe(name,item)
                         if last==".wh..wh..opq" or last.startswith(".wh."):
                             removed=parent if last==".wh..wh..opq" else "/".join((*parts[:-1],last[4:]))
                             if vendor_later and any(under(root,removed) or under(removed,root) for root in GO_VENDOR_ROOTS):
@@ -357,6 +360,7 @@ def verify_saved_layers(path,obj,vendor_base=None):
                 vendor_files.update(new_vendors)
                 packed.append(compressed)
     result={"verifiedDiffIDs":obj["layers"],"packedLayerDigests":packed,"osMarkers":sorted(markers),"pipMarkers":sorted(pip_markers)}
+    if metadata_source_scope is not None:result["historicalMetadataSourceAbsence"]=metadata_source_scope.receipt(obj,packed)
     if apk_database is not None:
         pairs=[]
         for group in apk_database.decode().strip().split("\n\n"):

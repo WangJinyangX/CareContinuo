@@ -10,6 +10,7 @@ import json
 from pathlib import Path
 import re
 import go_vendor_scope
+import historical_metadata_scope
 
 POLICY_SHA = "d7965c340e525745c1cee81bc72f9807a77a592af7e83a29b85a6c7c80adbd40"
 POLICY = Path(__file__).with_name("reviewed-tool-code-scope-v1.json")
@@ -331,7 +332,7 @@ def exact_parent(doc, key, actual):
             and all(actual["beforeMaterialSHA256"].values()) and actual["beforeMaterialSHA256"] == actual["isolatedAuditMaterialSHA256"])
 
 
-def disposition(tool, policy, original, actual, identity_matches, replacement_paths=(), vendor_coords=None):
+def disposition(tool, policy, original, actual, identity_matches, replacement_paths=(), vendor_coords=None, metadata_policy=None, metadata_absent=()):
     """Return counts AND exact rows; unmatched original reports remain unresolved."""
     records = original_records(original)
     frozen = policy["tools"][tool]
@@ -345,6 +346,7 @@ def disposition(tool, policy, original, actual, identity_matches, replacement_pa
             entries[key] = (row, finding)
     if len(entries) != frozen["expectedReviewedCandidateCount"]:
         raise ValueError("Incomplete fixed reviewed scope policy")
+    metadata_entries=historical_metadata_scope.entries(metadata_policy,tool) if metadata_policy is not None else {}
     matched, unresolved, audit_only = [], [], []
     module_names = {name for name, _ in actual}
     for key, modified in sorted(records.items()):
@@ -358,6 +360,12 @@ def disposition(tool, policy, original, actual, identity_matches, replacement_pa
             reason = "actual Syft compiler vendor scope requires independent applicability decision"
         elif any(n == k or n.startswith(k + "/") or k.startswith(n + "/") for k in replacement_paths):
             reason = "reviewed module scope intersects actual replacement namespace"
+        elif key in metadata_entries:
+            current=actual.get((n,v))
+            item=historical_metadata_scope.exact_code_scope(metadata_policy,key,modified,current,role_kind(tool,current) if current is not None else None,metadata_absent,metadata_entries[key])
+            if item is not None:
+                matched.append({**common,**item});continue
+            reason="current exact historical metadata code, provider or physical layer source absence differs"
         elif pair:
             prior, wanted = pair
             current = actual.get((n, v))
@@ -425,11 +433,13 @@ def current_tool_disposition(tool, directory, reports, build, project_root, vend
     if {(q["package"]["name"], q["version"]) for q in original["queries"]} != expected_coords:
         raise ValueError("Actual complete original Go source and compiler coverage differs")
     replacements = selected_replacement_paths((raw / "selected-modules.json").read_bytes())
-    prior = disposition(tool, policy, original, rows, actual_identity_matches, replacements, vendor_coords)
     official_vendor = {pair for _, _, coords in GO_VENDOR_MANIFESTS.values() for pair in coords}
     actual_vendor = {key for key, row in rows.items() if row["sourceRoles"].get("goToolVendor") is True} if tool == "trivy" else vendor_coords
     stage = record["stages"][go_vendor_scope.STAGES[tool]]["image"]
     measurements = [entry for entry in json.loads((reports / "index.json").read_bytes()).values()
                     if tool + ":" + go_vendor_scope.STAGES[tool] in entry["consumers"]]
+    metadata_policy=historical_metadata_scope.policy_document()
+    metadata_absent=historical_metadata_scope.current_absent(tool,metadata_policy,stage,measurements[0] if len(measurements)==1 else None)
+    prior=disposition(tool,policy,original,rows,actual_identity_matches,replacements,vendor_coords,metadata_policy,metadata_absent)
     return go_vendor_scope.apply_scope(tool, prior, original_records(original), rows, replacements, actual_vendor, official_vendor,
                                       stage, record.get("officialGoVendorPhysicalProof"), measurements[0] if len(measurements) == 1 else None)
