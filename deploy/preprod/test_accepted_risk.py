@@ -129,7 +129,7 @@ class AcceptedRiskTests(unittest.TestCase):
             result=evaluate(); self.assertEqual((13,0,12,1),tuple(result[k] for k in ("rawOriginalFindings","previouslyReviewedNotApplicable","acceptedRiskFindings","unresolvedFindings")))
             self.assertEqual({(x["id"],x["modified"]) for x in result["acceptedUnremediatedRiskRows"]},{(i,m) for _,_,i,m in rows})
             self.assertEqual(ar.expire(result)["unresolvedFindings"],13)
-            for params in ({"context":None},{"policy":self.policy},{"record":{**rec,"binarySha256":"0"*64}},
+            for params in ({"context":None},{"policy":{k:v for k,v in self.policy.items() if k!="trivyLegacyDockerAuditRiskScopeSHA256"}},{"record":{**rec,"binarySha256":"0"*64}},
                            {"record":{**rec,"recipeSha256":"1"*64}},{"roles":b"{}"},{"disposition":{**disp,"actualIdentityMatches":False}},
                            {"report":report("Go",[(*rows[0][:3],"changed"),*rows[1:],raw_records[-1]])},
                            {"report":report("Go",raw_records+[(n,v,"new-advisory","new")])}):

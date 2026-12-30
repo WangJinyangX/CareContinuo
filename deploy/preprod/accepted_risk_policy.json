@@ -1,7 +1,7 @@
 {
   "baseSHA": "9a74b94c2b3d8070b9afb37dbbd7ad7eb4246642",
-  "candidateParentSHA": "d309521b086d52d8b5dd35db8704c940d5693d2a",
-  "currentOfficialMaintenancePreverificationReceiptSHA256": "fc88fe21c95d78dac90445a9e11d2b57031266ba4b7dce721adc2bc3663306bc",
+  "candidateParentSHA": "0eac31fd026c43a4aa07d39676dc8116f766718f",
+  "currentOfficialMaintenancePreverificationReceiptSHA256": "f151c1dc124e03d17282bf9e06ad7b76acffdd423776e3f9e07af91926ade5e6",
   "expiresAt": "2026-12-30T22:00:22Z",
   "go5970": {
     "jobs": {
@@ -2148,6 +2148,7 @@
   "reviewedPriorRun": 52673432346,
   "reviewedScopeReceiptSHA256": "6997e46c3d16e21bea634c0f05ca6e81b2d32e159898f6681c05980a81cf59fc",
   "schema": 1,
+  "trivyLegacyDockerAuditRiskScopeSHA256": "60befd0e1904eae1ff09c203ebed06b90a155e4f8eb777b3b06a33e45ab9ed02",
   "userAuthorization": "2026-12-30T04:36:37Z; only independent actual no-compatible-supported-fix risks accepted; unknown, changed, and fixable findings excluded",
   "validFrom": "2026-12-30T04:36:37Z"
 }
