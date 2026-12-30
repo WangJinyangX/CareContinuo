@@ -25,6 +25,7 @@ from contextlib import nullcontext
 import maven_archive_scope as maven_scope
 import gosu_scope
 import accepted_risk
+import realm_generation
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'web'))
 from npm_evidence import reconcile as npm_reconcile, graph_plan as npm_graph_plan
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'agent'))
@@ -1383,7 +1384,7 @@ def risk_context(policy,record,preprod):
     except (subprocess.CalledProcessError,OSError,ValueError):return None
     return accepted_risk.bind_context(policy,os.environ,record,merge,source,preprod=preprod)
 
-def current_idp_deployment_role(compose,cid):
+def current_idp_deployment_role(compose,cid,public_source_hashes):
     """Only structural facts for this exact running synthetic IDP and Web.
     Read no realm bytes, secret mount source, environment, or network addresses.
     """
@@ -1397,21 +1398,30 @@ def current_idp_deployment_role(compose,cid):
     configured=json.loads(output("docker","inspect","--format","{{json .HostConfig.PortBindings}}",cid))
     published=json.loads(output("docker","inspect","--format","{{json .NetworkSettings.Ports}}",cid))
     no_direct=not configured and not any((published or {}).values())
-    realm=output("docker","inspect","--format",
-        '{{range .Mounts}}{{if eq .Destination "/opt/keycloak/data/import/care-realm.json"}}{{println .Type .RW}}{{end}}{{end}}',cid)
+    expected_realm=realm_generation.current_ci_source(Path.cwd(),public_source_hashes)
+    template=realm_generation.exact_mount_template(expected_realm[0] if expected_realm is not None else None)
+    exact_realm=False
+    if template is not None:
+        exact_realm=output("docker","inspect","--format",template,cid)=="true"
+        # Recheck the same fixed generated file metadata after inspecting
+        # the actual running container; never follow/read another source.
+        exact_realm=exact_realm and realm_generation.current_ci_source(Path.cwd(),public_source_hashes)==expected_realm
     webids=output(*compose,"ps","-q","web").splitlines()
     loopback=False
     if len(webids)==1:
         ports=json.loads(output("docker","inspect","--format","{{json .NetworkSettings.Ports}}",webids[0]))
         actual=ports.get("8443/tcp") or []
+        nginx_source=json.dumps(str(Path("deploy/preprod/nginx.conf").resolve()))
+        # Preserve the prior exact public nginx mount requirement. Return
+        # booleans only, never print an unexpected mounted Source.
         mount=output("docker","inspect","--format",
-            '{{range .Mounts}}{{if eq .Destination "/etc/nginx/conf.d/default.conf"}}{{println .Type .RW .Source}}{{end}}{{end}}',webids[0])
+            '{{range .Mounts}}{{if eq .Destination "/etc/nginx/conf.d/default.conf"}}{{println (and (eq .Type "bind") (eq .RW false) (eq .Source '+nginx_source+'))}}{{end}}{{end}}',webids[0])
         loopback=(len(actual)==1 and actual[0].get("HostIp")=="127.0.0.1" and
                   actual[0].get("HostPort")=="18443" and
                   all(not value for key,value in ports.items() if key!="8443/tcp") and
-                  mount=="bind false "+str(Path("deploy/preprod/nginx.conf").resolve()))
+                  mount=="true")
     return {"onlyInternalIdentityNetwork":only_identity,"noDirectPublishedPorts":no_direct,
-            "exactReadOnlyRealmMount":realm=="bind false","webLoopbackOnly":loopback}
+            "exactReadOnlyRealmMount":exact_realm,"webLoopbackOnly":loopback}
 
 
 def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordinates, risk_policy, risk_context):
@@ -1668,7 +1678,7 @@ def scan(directory, compose, preprod):
         r=registry_identity(ref,reports/"registry-idp")
         add(bind_config(idp,r["configDigest"],r["platformManifestDigest"]),"preprod:idp")
         if context is not None:
-            try:idp_role=current_idp_deployment_role(compose,ids[0])
+            try:idp_role=current_idp_deployment_role(compose,ids[0],risk_policy["keycloak"]["publicMitigationSourceSHA256"])
             except (subprocess.CalledProcessError,OSError,ValueError,TypeError,KeyError):idp_role=None
     if set(record.get("tools",{}))!={"syft","trivy"}:raise ValueError("Missing same-Bake verification tools")
     for name,tool in record["tools"].items():

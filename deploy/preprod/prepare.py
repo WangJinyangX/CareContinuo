@@ -2,15 +2,21 @@
 import argparse
 import base64
 import json
+import os
 import secrets
 import subprocess
 import uuid
 from pathlib import Path
+from realm_generation import identity as generated_file_identity, record as record_generated_realm
 
 
-def write(path, contents):
+def write(path, contents, *, record_identity=False):
     with path.open("x", encoding="utf-8") as stream:
         stream.write(contents)
+        if record_identity:
+            stream.flush()
+            os.fsync(stream.fileno())
+            return generated_file_identity(os.fstat(stream.fileno()))
 
 
 def execution(priority, requirement, **fields):
@@ -87,7 +93,10 @@ def main():
             "otp": base64.b32encode(secrets.token_bytes(20)).decode("ascii"),
         }
     client_secret = (directory / "care_oidc_client_secret").read_text()
-    write(directory / "realm.json", json.dumps(realm(origin, client_secret, people)))
+    fixed_ci_fixture=directory==Path.cwd().absolute()/".local"/"preprod-ci"
+    realm_identity=write(directory / "realm.json", json.dumps(realm(origin, client_secret, people)), record_identity=fixed_ci_fixture)
+    if fixed_ci_fixture:
+        record_generated_realm(directory,realm_identity)
     write(directory / "staff.json", json.dumps(people))
     write(directory / "patient_password", secrets.token_hex(18))
     subprocess.run([args.openssl, "req", "-x509", "-newkey", "rsa:2048", "-nodes", "-days", "14",

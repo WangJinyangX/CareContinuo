@@ -1,6 +1,6 @@
 {
   "baseSHA": "9a74b94c2b3d8070b9afb37dbbd7ad7eb4246642",
-  "candidateParentSHA": "c9e759ca9e99288d4683fc7e8d705e658db4b12d",
+  "candidateParentSHA": "7282b493e4137e1e0912742821c15db3739b9052",
   "expiresAt": "2026-12-30T22:00:22Z",
   "go5970": {
     "jobs": {
@@ -514,10 +514,14 @@
       "UNKNOWN": 0
     },
     "publicMitigationSourceSHA256": {
+      ".github/workflows/verify.yml": "6f7256df5028667ea6d96ef52e62e16bf34de77153407ac310d1331428bbfcce",
       "deploy/compose/live.yaml": "e998b993012de89a8631d5dd63fe0356377669230732cd83c74cb87836d45ef8",
       "deploy/compose/preprod.yaml": "532c7130ca6187c834415abe9550a00ccab7fe77b659f03ba9f80802397c5779",
-      "deploy/preprod/nginx.conf": "009460d335bc5f20f7db036d1d96b4c3981765684f2a3e11bdbc2aa2e07045ba"
+      "deploy/preprod/nginx.conf": "009460d335bc5f20f7db036d1d96b4c3981765684f2a3e11bdbc2aa2e07045ba",
+      "deploy/preprod/prepare.py": "4bf9dde0777a5773fcbf2638a2fc51c192d312f16827a5ec45bfd83fafb4f876",
+      "deploy/preprod/realm_generation.py": "7c0893d805d3330174cf4176c2bc9879657e3c3b44a8af3e61be264998195c8e"
     },
+    "requiredSyntheticRealmIdentity": "Original exact hosted synthetic prepare workflow/exclusive same-writer FD metadata and private metadata-only witness; only fixed .local/preprod-ci/realm.json with no linked ancestor, immutable dev/inode/mode/nlink/size/mtime/ctime through actual Docker exact one-mount boolean; no realm contents read or attested, no new evidence member",
     "rpmRaw62": [
       {
         "FixedVersion": null,
