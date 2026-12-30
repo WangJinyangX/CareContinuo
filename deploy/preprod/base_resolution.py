@@ -100,7 +100,9 @@ def syft_root_component_repair(policy,ref,source,finding,evidence,child,crow,sbo
             len(foreign)!=len(SYFT_FOREIGN_PURLS) or {p["purl"] for p in foreign}!=SYFT_FOREIGN_PURLS or
             not all((p["diffID"],p["packedLayerDigest"]) in set(zip(layers,packed,strict=True)) for p in foreign)):
         return None
-    groups=[r for r in child["Results"] if r.get("Class")=="os-pkgs" and r.get("Type")=="alpine" and r.get("Packages")]
+    alpine_results=[r for r in child["Results"] if r.get("Class")=="os-pkgs" and r.get("Type")=="alpine"]
+    if any(r.get("Packages") is not None and type(r["Packages"]) is not list for r in alpine_results):return None
+    groups=[r for r in alpine_results if r.get("Packages")]
     matches=[p for r in groups for p in r["Packages"] if p.get("Name")==package and package_version(p)==rule["current"]]
     if len(matches)!=1:return None
     actual=matches[0];identifier=actual.get("Identifier",{});layer=actual.get("Layer",{})
@@ -122,16 +124,19 @@ def syft_root_component_repair(policy,ref,source,finding,evidence,child,crow,sbo
     # A matching original ID on the actual root is always a hard failure.
     # The only same-ID/same-name rows that do not describe this root must
     # identify one of the four independently bound foreign fixture packages.
-    for r in groups:
+    for r in alpine_results:
         for v in r.get("Vulnerabilities") or []:
             if v.get("VulnerabilityID")!=finding["id"] or v.get("PkgName")!=package:continue
+            # A result without a package inventory must never be silently
+            # discarded when checking positives for this root component.
+            if not r.get("Packages"):return None
             vi=v.get("PkgIdentifier",{});vl=v.get("Layer",{});fp=(vi.get("PURL"),vl.get("DiffID"),vl.get("Digest"))
             if vi.get("UID")==rule["uid"] or vi.get("PURL")==rule["purl"] or v.get("InstalledVersion")==rule["current"]:return None
             if fp not in {(p["purl"],p["diffID"],p["packedLayerDigest"]) for p in foreign}:return None
             same=[p for g in groups for p in g["Packages"] if p.get("Identifier",{}).get("UID")==vi.get("UID") and
                   p.get("Identifier",{}).get("PURL")==vi.get("PURL") and p.get("Name")==package and package_version(p)==v.get("InstalledVersion") and
                   (p.get("Layer",{}).get("DiffID"),p.get("Layer",{}).get("Digest"))==fp[1:]]
-            if not vi.get("UID") or len(same)!=1:return None
+            if not vi.get("UID") or len(same)!=1 or same[0] not in r["Packages"]:return None
     comparison=compare_fixed("alpine",package,rule["current"],finding["fixedVersionFromOriginal"],obj)
     if (comparison.get("method")!="actual-apk-version-t" or comparison.get("atOrAboveFixed") is not True or
             comparison.get("comparison") not in ("=",">")):return None

@@ -65,6 +65,18 @@ class ExactGoBaseRootComponentTests(unittest.TestCase):
                 if scenario=="wrong-apk-compare":cmp=lambda *_:{"method":"synthetic","atOrAboveFixed":True,"comparison":"="}
                 self.assertIsNone(syft_root_component_repair(*a,cmp))
 
+    def test_additional_alpine_result_without_inventory_cannot_hide_a_positive(self):
+        for inventory in (None,[]):
+            for identified in (True,False):
+                with self.subTest(inventory=inventory,identified=identified):
+                    a=self.fixture();finding=a[3];raw=a[5]["Results"][0];pkg=raw["Packages"][0]
+                    positive={"VulnerabilityID":finding["id"],"PkgName":"busybox","InstalledVersion":pkg["Version"],"Severity":"HIGH"}
+                    if identified:positive.update({"PkgIdentifier":pkg["Identifier"],"Layer":pkg["Layer"]})
+                    extra={"Type":"alpine","Class":"os-pkgs","Target":"other","Vulnerabilities":[positive]}
+                    if inventory is not None:extra["Packages"]=inventory
+                    a[5]["Results"].append(extra)
+                    self.assertIsNone(syft_root_component_repair(*a,self.compare))
+
     def test_bound_foreign_same_id_is_still_original_stage_finding_not_root(self):
         a=self.fixture();finding=a[3];raw=a[5]["Results"][0]
         p=next(p for p in raw["Packages"][1:] if p["Name"]=="busybox")
