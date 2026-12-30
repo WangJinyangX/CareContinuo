@@ -110,6 +110,7 @@ class AcceptedRiskTests(unittest.TestCase):
     def test_new_syft_go5970_requires_current_reviewed_identity_and_complete_vendor_scope(self):
         p=copy.deepcopy(self.policy);sm=ar.syft_maintenance
         p["syftMaintenanceGo5970IdentityScopeSHA256"]=sm.ACTUAL_IDENTITY_POLICY_SHA256
+        p["syftMaintenanceMaterialInventoryScopeSHA256"]=sm.MATERIAL_ROLE_POLICY_SHA256
         g=p["go5970"];n,v,i,m=g["officialPackage"],g["officialVendorVersion"],g["officialID"],g["providerModified"]
         graph=(ar.NORM+"\n").encode();sha=ar.sha(graph)
         wanted={"binarySHA256":"a"*64,"stableRawEvidenceSHA256":{"compiled-packages.txt":sha,"test-packages.txt":sha},
@@ -125,6 +126,7 @@ class AcceptedRiskTests(unittest.TestCase):
                 return ar.tool_risk(policy,context,"syft",record,d,original,"b"*64,disposition,vendor)
             self.assertEqual(evaluate()["acceptedRiskFindings"],1)
             for kwargs in ({"policy":{k:value for k,value in p.items() if k!="syftMaintenanceGo5970IdentityScopeSHA256"}},
+                           {"policy":{k:value for k,value in p.items() if k!="syftMaintenanceMaterialInventoryScopeSHA256"}},
                            {"disposition":{**disp,"goVendorScopeDisposition":{"matched":False}}},
                            {"disposition":{**disp,"actualIdentityMatches":False}},
                            {"record":{**rec,"binarySha256":"0"*64}},{"vendor":set()},{"context":None},
@@ -137,6 +139,7 @@ class AcceptedRiskTests(unittest.TestCase):
         n=ar.norm;p=copy.deepcopy(self.policy)
         p["goNormTwoOfficialRecordScopeSHA256"]=n.POLICY_SHA256
         p["syftMaintenanceGo5970IdentityScopeSHA256"]=ar.syft_maintenance.ACTUAL_IDENTITY_POLICY_SHA256
+        p["syftMaintenanceMaterialInventoryScopeSHA256"]=ar.syft_maintenance.MATERIAL_ROLE_POLICY_SHA256
         mod="2026-12-30T20:14:46.122690Z";graph=(ar.NORM+"\n").encode();sha=ar.sha(graph)
         rec={"maintenanceProfile":ar.syft_maintenance.PROFILE,"binarySha256":"a"*64,"resolvedInputs":{"compiled-packages.txt":sha,"test-packages.txt":sha}}
         wanted={"binarySHA256":"a"*64,"stableRawEvidenceSHA256":{"compiled-packages.txt":sha,"test-packages.txt":sha},

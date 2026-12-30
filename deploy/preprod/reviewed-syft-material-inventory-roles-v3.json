@@ -1,0 +1,59 @@
+{
+  "actualBeforeAfterAndAuditCoverageAndPinVerificationRequired": true,
+  "actualCurrentInventorySHA256ByJob": {
+    "preproduction": {
+      "actual-module-materials-after-audit.txt": "ce87c3381b4e9fb34f693ece1eabc4610b330b2ba162741254a9ff2150e3842e",
+      "actual-module-materials.txt": "ce87c3381b4e9fb34f693ece1eabc4610b330b2ba162741254a9ff2150e3842e",
+      "audit-module-materials.txt": "58409d15137f61b3a8dd681822fe8ad43f7910e06a245eea6fee8b39eee14f05"
+    },
+    "verify": {
+      "actual-module-materials-after-audit.txt": "ce87c3381b4e9fb34f693ece1eabc4610b330b2ba162741254a9ff2150e3842e",
+      "actual-module-materials.txt": "ce87c3381b4e9fb34f693ece1eabc4610b330b2ba162741254a9ff2150e3842e",
+      "audit-module-materials.txt": "58409d15137f61b3a8dd681822fe8ad43f7910e06a245eea6fee8b39eee14f05"
+    }
+  },
+  "actualCurrentOtherDynamicEvidenceSHA256ByJob": {
+    "preproduction": {
+      "module-downloads.json": "bddf0378a8dad3b00d45b861cea957a215d098c273f9f23e398e4e08c8d08375",
+      "test-result.txt": "642d89548a9c0d08a90f24254cbab7eba336e0c43205f188d10cfe9642371681"
+    },
+    "verify": {
+      "module-downloads.json": "1e00072bc18a19fa09199d9ad0e469f23c981d2b75d1838d366545c11f2b233f",
+      "test-result.txt": "f86ed0a666274755faeded20ca14afa637b3c13a7fd6526739ce9784cc9a0ad1"
+    }
+  },
+  "actualCurrentRun": 52834352620,
+  "actualCurrentSafeObservationSHA256": "17a8ad825c234e2c975bc177287ee43ad7dc00b156a7da27b942e20056738d04",
+  "actualCurrentSourceHead": "91296a541d9d4ca17eaaa145787347a386699158",
+  "actualWholeCurrentInventoryAndOriginalRawSHARequired": true,
+  "allOriginalRawPreserved": true,
+  "inventoryNotClaimedByteIdenticalToPrior": true,
+  "notRiskApprovalOrNewActualScopeDisposition": true,
+  "originalExactCurrentPerCoordinateRoleMaterialProviderAndLayerAbsenceRequired": true,
+  "preservedOriginalInventorySHA256": {
+    "actual-module-materials-after-audit.txt": "ef800f6f9499695bb4ab076f5318a124a991a8014744822b16897dd72bb8c201",
+    "actual-module-materials.txt": "ef800f6f9499695bb4ab076f5318a124a991a8014744822b16897dd72bb8c201",
+    "audit-module-materials.txt": "d68248b8add0dbd31ec6116a41c70921947f7bedec307dab349ac6c971e5bf3d"
+  },
+  "priorExactReviewedIdentityPolicySHA256": "4ed18bea7f02ee3dfaa71c3d57e973310f680265d5ec5b5a77037008e66d4fb7",
+  "schema": "carecontinuo-reviewed-syft-material-inventory-roles-v3",
+  "unchangedFixedRawEvidenceNames": [
+    "LICENSE",
+    "actual-module-zips.txt",
+    "binary.sha256",
+    "build-info.txt",
+    "compiled-packages.txt",
+    "go.mod",
+    "go.sum",
+    "module-graph.txt",
+    "official-source.json",
+    "original-go-mod.json",
+    "original-go.mod",
+    "original-go.sum",
+    "patched-go-mod.json",
+    "selected-modules.json",
+    "test-packages.txt",
+    "version.txt",
+    "xnet-source.json"
+  ]
+}

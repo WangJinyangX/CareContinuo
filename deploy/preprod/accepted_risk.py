@@ -35,6 +35,8 @@ def policy_document():
         raise ValueError("Unexpected fixed legacy Docker audit risk scope")
     if "syftMaintenanceGo5970IdentityScopeSHA256" in policy and policy["syftMaintenanceGo5970IdentityScopeSHA256"]!=syft_maintenance.ACTUAL_IDENTITY_POLICY_SHA256:
         raise ValueError("Unexpected exact maintained Syft GO5970 risk identity scope")
+    if "syftMaintenanceMaterialInventoryScopeSHA256" in policy and policy["syftMaintenanceMaterialInventoryScopeSHA256"]!=syft_maintenance.MATERIAL_ROLE_POLICY_SHA256:
+        raise ValueError("Unexpected exact maintained Syft inventory role scope")
     if "goNormTwoOfficialRecordScopeSHA256" in policy and policy["goNormTwoOfficialRecordScopeSHA256"]!=norm.POLICY_SHA256:
         raise ValueError("Unexpected exact same-CVE Go norm two-record risk scope")
     return policy
@@ -168,6 +170,7 @@ def tool_risk(policy,context,tool,record,directory,original,original_sha,disposi
             # applies only after the whole actual vendor proof and current
             # reviewed maintenance identity match this precise published scope.
             current_reviewed_scope=(policy.get("syftMaintenanceGo5970IdentityScopeSHA256")==syft_maintenance.ACTUAL_IDENTITY_POLICY_SHA256
+                                    and policy.get("syftMaintenanceMaterialInventoryScopeSHA256")==syft_maintenance.MATERIAL_ROLE_POLICY_SHA256
                                     and disposition.get("goVendorScopeDisposition",{}).get("matched") is True)
             if current_reviewed_scope:
                 new=syft_maintenance.reviewed_identity_document();st=new["stableRawEvidenceSHA256"];facts=new["actualObservedFixedRoleFacts"]

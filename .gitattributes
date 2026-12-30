@@ -29,3 +29,5 @@ deploy/preprod/trivy-legacy-docker-audit-risk-v1.json text eol=lf
 deploy/preprod/reviewed-syft-maintenance-identity-v2.json text eol=lf
 
 deploy/preprod/reviewed-go-norm-two-official-records-v2.json text eol=lf
+
+deploy/preprod/reviewed-syft-material-inventory-roles-v3.json text eol=lf

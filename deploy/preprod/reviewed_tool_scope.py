@@ -464,11 +464,12 @@ def current_tool_disposition(tool, directory, reports, build, project_root, vend
     if tool=="syft" and record.get("maintenanceProfile")==syft_maintenance.PROFILE:
         syft_maintenance.verify_helpers(record)
         if (coverage.get("maintenanceCandidate",{}).get("actualPinArchiveModInfoVerified") is not True or
-                coverage.get("maintenanceCandidate",{}).get("actualReviewedPackageClosureLockRetained") is not True):
+                coverage.get("maintenanceCandidate",{}).get("actualReviewedPackageClosureLockRetained") is not True or
+                coverage.get("rawSha256")!=record["resolvedInputs"]):
             raise ValueError("Missing actual Syft maintenance candidate source proof")
-        # Compare old exact role/material identities only as a public numeric
-        # candidate observation. Never supply a fabricated identity match to
-        # disposition(), nor transfer any old reviewed outcome to a new binary.
+        # Public numeric observations retain separate complete current row and
+        # provider matching; the immutable build identity and complete current
+        # raw inventory do not themselves disposition any finding.
         role_matches=0;provider_matches=0
         for old in frozen["reviewedCoordinateRows"]:
             n,v=old["coordinate"];row=rows.get((n,v))

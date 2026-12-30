@@ -91,12 +91,15 @@ class SyftMaintenanceTests(unittest.TestCase):
         self.assertFalse(actual["actualObservedFixedRoleFacts"]["officialGoVendorScopeMatched"])
         with TemporaryDirectory() as td:
             raw=Path(td);fake=copy.deepcopy(actual)
-            for n in fake["stableRawEvidenceSHA256"]:
-                data=("synthetic:"+n).encode()
-                (raw/n).write_bytes(data);fake["stableRawEvidenceSHA256"][n]=s.sha(data)
+            mat=s.reviewed_material_inventory_document();self.assertEqual(len(mat["unchangedFixedRawEvidenceNames"]),17)
+            current={}
+            for n in s.RAW_DIGEST_NAMES:
+                data=("synthetic:before-after" if n in {"actual-module-materials.txt","actual-module-materials-after-audit.txt"} else "synthetic:"+n).encode()
+                (raw/n).write_bytes(data);current[n]=s.sha(data)
+                if n in fake["stableRawEvidenceSHA256"] and n not in s.MATERIAL_INVENTORIES:fake["stableRawEvidenceSHA256"][n]=s.sha(data)
             rec={"maintenanceProfile":s.PROFILE,"binarySha256":fake["binarySHA256"],
                  "recipeSha256":fake["recipeSHA256"],"sourceHelpers":fake["sourceHelpers"],
-                 "resolvedInputs":fake["stableRawEvidenceSHA256"]}
+                 "resolvedInputs":current}
             prior=fake["previousRolePolicySHA256"]
             self.assertTrue(s.reviewed_identity_matches(rec,raw,prior,reviewed=fake))
             for changed in ({**rec,"binarySha256":"0"*64},{**rec,"recipeSha256":"1"*64},
@@ -104,6 +107,17 @@ class SyftMaintenanceTests(unittest.TestCase):
                             {**rec,"resolvedInputs":{}}):
                 self.assertFalse(s.reviewed_identity_matches(changed,raw,prior,reviewed=fake))
             self.assertFalse(s.reviewed_identity_matches(rec,raw,"2"*64,reviewed=fake))
+            for n in ("actual-module-materials.txt","actual-module-materials-after-audit.txt"):
+                (raw/n).write_bytes(b"changed actual before-after")
+                current[n]=s.sha(b"changed actual before-after")
+            (raw/"audit-module-materials.txt").write_bytes(b"changed audit");current["audit-module-materials.txt"]=s.sha(b"changed audit")
+            self.assertTrue(s.reviewed_identity_matches(rec,raw,prior,reviewed=fake))
+            (raw/"audit-module-materials.txt").write_bytes(b"tampered raw")
+            self.assertFalse(s.reviewed_identity_matches(rec,raw,prior,reviewed=fake))
+            (raw/"audit-module-materials.txt").write_bytes(b"changed audit")
+            (raw/"actual-module-materials-after-audit.txt").write_bytes(b"mismatched after");current["actual-module-materials-after-audit.txt"]=s.sha(b"mismatched after")
+            self.assertFalse(s.reviewed_identity_matches(rec,raw,prior,reviewed=fake))
+            (raw/"actual-module-materials-after-audit.txt").write_bytes(b"changed actual before-after");current["actual-module-materials-after-audit.txt"]=s.sha(b"changed actual before-after")
             (raw/"compiled-packages.txt").write_bytes(b"changed")
             self.assertFalse(s.reviewed_identity_matches(rec,raw,prior,reviewed=fake))
 

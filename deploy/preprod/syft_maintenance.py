@@ -20,6 +20,9 @@ CLOSURE_MOD_SHA256="bcb3258ef5714251ae0f7a870f3f657a734f4dc44eaf1a43e4ab8d55ba54
 CLOSURE_SUM_SHA256="d90cdcb214e3adddb72c56a15890664e8571cc97374fc1fca31064a42a653a4d"
 ACTUAL_IDENTITY_POLICY=Path(__file__).with_name("reviewed-syft-maintenance-identity-v2.json")
 ACTUAL_IDENTITY_POLICY_SHA256="4ed18bea7f02ee3dfaa71c3d57e973310f680265d5ec5b5a77037008e66d4fb7"
+MATERIAL_ROLE_POLICY=Path(__file__).with_name("reviewed-syft-material-inventory-roles-v3.json")
+MATERIAL_ROLE_POLICY_SHA256="8299c70faaae558d732a65ed2fb96b00ca25913f8d6567013b1be23d8f4b8607"
+MATERIAL_INVENTORIES=frozenset(("actual-module-materials.txt","actual-module-materials-after-audit.txt","audit-module-materials.txt"))
 PROFILE="1.58.0-carecontinuo.2"
 HEX=re.compile(r"[a-f0-9]{64}")
 VERSION=re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?")
@@ -88,17 +91,42 @@ def reviewed_identity_document():
     return d
 
 
+def reviewed_material_inventory_document():
+    data=MATERIAL_ROLE_POLICY.read_bytes()
+    if sha(data)!=MATERIAL_ROLE_POLICY_SHA256:raise ValueError("Unreviewed Syft material inventory role rule")
+    d=json.loads(data)
+    if (d["schema"]!="carecontinuo-reviewed-syft-material-inventory-roles-v3" or
+            d["priorExactReviewedIdentityPolicySHA256"]!=ACTUAL_IDENTITY_POLICY_SHA256 or
+            set(d["preservedOriginalInventorySHA256"])!=MATERIAL_INVENTORIES or
+            set(d["unchangedFixedRawEvidenceNames"])!=RAW_DIGEST_NAMES-MATERIAL_INVENTORIES-{"module-downloads.json","test-result.txt"} or
+            set(d["actualCurrentInventorySHA256ByJob"])!={"verify","preproduction"} or
+            any(set(v)!=MATERIAL_INVENTORIES or not all(HEX.fullmatch(x) for x in v.values()) or
+                v["actual-module-materials.txt"]!=v["actual-module-materials-after-audit.txt"] for v in d["actualCurrentInventorySHA256ByJob"].values()) or
+            d["inventoryNotClaimedByteIdenticalToPrior"] is not True or d["notRiskApprovalOrNewActualScopeDisposition"] is not True):
+        raise ValueError("Unexpected exact inventory role evidence")
+    return d
+
+
 def reviewed_identity_matches(record,raw,prior_role_policy_sha,*,reviewed=None):
     reviewed=reviewed_identity_document() if reviewed is None else reviewed
-    expected=reviewed["stableRawEvidenceSHA256"]
-    # This only rebinds the exact new build identity. Every old advisory
-    # decision still requires its existing actual role and material matching.
+    inventory_rule=reviewed_material_inventory_document()
+    expected={n:reviewed["stableRawEvidenceSHA256"][n] for n in inventory_rule["unchangedFixedRawEvidenceNames"]}
+    # The whole historical inventory byte SHAs are retained in both reviewed
+    # receipts, not represented as build identity. Every current complete raw
+    # file, including the three material lists, must still match its original
+    # actual record; before/after bytes must be equal; the caller's existing
+    # full parsed inventory, ZIP closure, official pin and exact per-coordinate
+    # role/material/provider/layer gates below remain required.
+    current=record.get("resolvedInputs",{})
+    if (type(current) is not dict or set(current)!=RAW_DIGEST_NAMES or any(not isinstance(v,str) or not HEX.fullmatch(v) for v in current.values()) or
+            current["actual-module-materials.txt"]!=current["actual-module-materials-after-audit.txt"]):return False
     return (reviewed["previousRolePolicySHA256"]==prior_role_policy_sha and record.get("maintenanceProfile")==PROFILE
             and record.get("binarySha256")==reviewed["binarySHA256"] and record.get("recipeSha256")==reviewed["recipeSHA256"]
             and sha((RECIPE_ROOT/"Dockerfile").read_bytes())==reviewed["recipeSHA256"]
             and record.get("sourceHelpers")==reviewed["sourceHelpers"]
             and all(sha((RECIPE_ROOT/n).read_bytes())==v for n,v in reviewed["sourceHelpers"].items())
-            and all(record.get("resolvedInputs",{}).get(n)==v and sha((raw/n).read_bytes())==v for n,v in expected.items()))
+            and all(current[n]==v for n,v in expected.items())
+            and all(sha((raw/n).read_bytes())==v for n,v in current.items()))
 
 
 def sum_rows(data):
