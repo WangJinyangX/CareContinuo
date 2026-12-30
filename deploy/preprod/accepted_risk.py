@@ -8,7 +8,7 @@ from pathlib import Path
 
 from reviewed_tool_scope import original_records
 
-POLICY_SHA = "c211e6f7cee70a3e076263a77394026c7ad18dde8c5e0d647927e8e0ac0046d1"
+POLICY_SHA = "d53df19cbb1f41bd92a9d2c0ec8a6a92e77efb120afa336fb3832e1eb229eda3"
 POLICY = Path(__file__).with_name("accepted_risk_policy.json")
 NORM = "vendor/golang.org/x/text/unicode/norm"
 TRIVY_TUPLE = ("VulnerabilityID","PkgName","InstalledVersion","FixedVersion","Severity","LastModifiedDate","Status")
@@ -28,7 +28,7 @@ def policy_document():
 
 
 def bind_context(policy, env, build, merge_parents, source_parents, *, preprod, at=None):
-    """Only the directly reviewed follow-up to 7282 on PR35, attempt 1, before expiry.
+    """Only the directly reviewed follow-up to e68aa96 on PR35, attempt 1, before expiry.
     A new independent source and official status review is needed for any
     later acceptance/promotion; never apply this snapshot on main/tag/dispatch.
     """

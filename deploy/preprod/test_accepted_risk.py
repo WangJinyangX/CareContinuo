@@ -178,6 +178,25 @@ class GosuScopeTests(unittest.TestCase):
                 self.assertEqual(p["state"],"unknown-nm-unavailable-or-ambiguous")
                 self.assertFalse(p["scopeCompleteForCollection"]);self.assertIsNone(p["nmExactNormSymbols"])
 
+    def test_gosu_official_goenv_effective_empty_offline_exact(self):
+        raw,kw=self.fixture()
+        self.assertEqual(gs.ENV["GOENV"],"")
+        self.assertEqual((gs.ENV["GOPROXY"],gs.ENV["GOSUMDB"]),("off","off"))
+        gs.proof(raw,**kw)
+        for field,value in (("GOENV","off"),("GOENV","/synthetic/config"),("GOENV",None),
+                            ("GOPROXY","https://example.invalid"),("GOSUMDB","sum.golang.org"),
+                            ("GOFLAGS","-mod=mod"),("GOWORK","/synthetic/work"),("UNKNOWN","")):
+            with self.subTest(field=field,value=value),self.assertRaises(ValueError):
+                gs.proof({**raw,"gosu-compile-env.json":json.dumps({**gs.ENV,field:value}).encode()},**kw)
+        duplicate=raw["gosu-compile-env.json"][:-1]+b', "GOENV": ""}'
+        with self.assertRaises(ValueError):gs.proof({**raw,"gosu-compile-env.json":duplicate},**kw)
+        recipe=(Path(__file__).resolve().parents[2]/"deploy/docker/postgres/Dockerfile").read_text()
+        self.assertIn('ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOENV=off GOWORK=off GOFLAGS=""',recipe)
+        self.assertIn('test "$GOENV" = off && test "$GOWORK" = off && test -z "$GOFLAGS"',recipe)
+        self.assertIn('test "$CGO_ENABLED" = 0 && test "$GOTOOLCHAIN" = local',recipe)
+        self.assertIn("GOPROXY=off GOSUMDB=off FAKEGIT_GO_REVISION=1.20 FAKEGIT_GO_SEMVER=v1.20.0 go list -mod=readonly",recipe)
+        self.assertIn("GOPROXY=off GOSUMDB=off go env -json GOVERSION GOOS GOARCH CGO_ENABLED GOTOOLCHAIN GOENV GOWORK GOAMD64 GOFLAGS GOPROXY GOSUMDB",recipe)
+
     def test_gosu_wrong_copy_magic_lock_graph_env_reject(self):
         raw,kw=self.fixture()
         for name,data in (("gosu-compile-binary.sha256",b"wrong"),("gosu-compile-locks.sha256",b"wrong"),

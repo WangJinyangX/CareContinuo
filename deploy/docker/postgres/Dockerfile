@@ -11,10 +11,12 @@ RUN tar -xzf /tmp/gosu.tar.gz --strip-components=1 \
     && tar -xOzf /tmp/fake-git.tar.gz fake-git-aaa875961611764a86a21cf80c250929a7786179/fake-git.sh > /usr/local/bin/git \
     && echo '6ffaef5b0b820070c02253fb27bd07f62d1e501e757f71d8b501f1c8e17d828e  /usr/local/bin/git' | sha256sum -c - \
     && chmod 0755 /usr/local/bin/git && mkdir .git \
+    && test "$GOENV" = off && test "$GOWORK" = off && test -z "$GOFLAGS" \
+    && test "$CGO_ENABLED" = 0 && test "$GOTOOLCHAIN" = local \
     && sha256sum go.mod go.sum > /tmp/gosu-compile-locks.sha256 \
     && FAKEGIT_GO_REVISION=1.20 FAKEGIT_GO_SEMVER=v1.20.0 go build -mod=readonly -trimpath -buildvcs=true -ldflags='-d -w' -o /gosu . \
     && GOPROXY=off GOSUMDB=off FAKEGIT_GO_REVISION=1.20 FAKEGIT_GO_SEMVER=v1.20.0 go list -mod=readonly -trimpath -buildvcs=true -ldflags='-d -w' -deps -f '{{.ImportPath}}' . > /tmp/gosu-compiled-packages.txt \
-    && go env -json GOVERSION GOOS GOARCH CGO_ENABLED GOTOOLCHAIN GOENV GOWORK GOAMD64 GOFLAGS > /tmp/gosu-compile-env.json \
+    && GOPROXY=off GOSUMDB=off go env -json GOVERSION GOOS GOARCH CGO_ENABLED GOTOOLCHAIN GOENV GOWORK GOAMD64 GOFLAGS GOPROXY GOSUMDB > /tmp/gosu-compile-env.json \
     && sha256sum -c /tmp/gosu-compile-locks.sha256 \
     && sha256sum /gosu > /tmp/gosu-compile-binary.sha256 \
     && (status=0; go tool nm -size /gosu > /tmp/gosu-nm.txt 2>/dev/null || status=$?; printf '%s\n' "$status" > /tmp/gosu-nm-status.txt) \

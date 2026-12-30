@@ -5,8 +5,14 @@ import re
 
 FILES = ("gosu-compile-locks.sha256", "gosu-compile-binary.sha256", "gosu-compile-env.json",
          "gosu-compiled-packages.txt", "gosu-nm-status.txt", "gosu-nm.txt", "gosu-build-info")
+# Go1.27.5 cfg.EnvFile() returns an empty filename when the configured
+# GOENV is explicitly "off" (cfg.go L344-347, blob 78cbbb949e7c...).
+# MkEnv reports that effective filename, not the raw variable (env.go
+# L80/89, blob 3d72c368b088...). The actual Docker RUN independently
+# requires GOENV=off before the build/list; never accept a config path.
 ENV = {"CGO_ENABLED": "0", "GOAMD64": "v1", "GOARCH": "amd64", "GOOS": "linux",
-       "GOTOOLCHAIN": "local", "GOENV": "off", "GOWORK": "off", "GOFLAGS": "", "GOVERSION": "go1.27.5"}
+       "GOTOOLCHAIN": "local", "GOENV": "", "GOWORK": "off", "GOFLAGS": "", "GOVERSION": "go1.27.5",
+       "GOPROXY": "off", "GOSUMDB": "off"}
 NORM = "vendor/golang.org/x/text/unicode/norm"
 
 
@@ -27,7 +33,13 @@ def proof(raw, *, source_locks, before, after, builder, final, build_info):
     expected_locks = "".join(source_locks[k] + "  " + k + "\n" for k in ("go.mod", "go.sum")).encode()
     if raw["gosu-compile-locks.sha256"] != expected_locks:
         raise ValueError("Gosu actual build lock differs")
-    if json.loads(raw["gosu-compile-env.json"]) != ENV:
+    def unique_fields(pairs):
+        result={}
+        for key,value in pairs:
+            if key in result:raise ValueError("Unexpected duplicate Gosu environment field")
+            result[key]=value
+        return result
+    if json.loads(raw["gosu-compile-env.json"],object_pairs_hook=unique_fields) != ENV:
         raise ValueError("Unexpected actual offline Gosu compile environment")
     lines = raw["gosu-compiled-packages.txt"].decode("ascii").splitlines()
     if (len(lines) < 3 or len(set(lines)) != len(lines) or lines[-1] != "github.com/tianon/gosu" or
