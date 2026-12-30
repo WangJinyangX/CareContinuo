@@ -5,6 +5,7 @@ descendant must have its actual raw, bound, zero report, with no affected old
 package version left. This never clears a finding on a real used stage/tool.
 """
 from pathlib import Path
+from collections import Counter
 import hashlib,json,re
 
 def sha(p):
@@ -48,6 +49,99 @@ def stable_go_floor(name,version,fixed):
     return actual>=max(candidates)
 
 
+SYFT_ROOT_POLICY_SHA256 = "3f50eb086b7e6c7a74664c75342954a06bf46a1adb9f82863bf197ed926b98b3"
+
+
+SYFT_FOREIGN_PURLS = frozenset({
+    "pkg:apk/alpine/busybox@1.30.1-r5?arch=x86_64&distro=alpine-3.10.9",
+    "pkg:apk/alpine/busybox@1.31.1-r19?arch=x86_64&distro=alpine-3.12.5&upstream=busybox",
+    "pkg:apk/alpine/libssl1.1@1.1.1k-r0?arch=x86_64&distro=alpine-3.10.9",
+    "pkg:apk/alpine/ssl_client@1.30.1-r5?arch=x86_64&distro=alpine-3.10.9&upstream=busybox",
+})
+
+
+def reviewed_syft_root_components():
+    path=Path(__file__).with_name("reviewed-go-base-syft-root43-v1.json")
+    data=path.read_bytes()
+    if hashlib.sha256(data).hexdigest()!=SYFT_ROOT_POLICY_SHA256:
+        raise ValueError("Changed reviewed Go base component scope")
+    return json.loads(data)
+
+
+def syft_root_component_repair(policy,ref,source,finding,evidence,child,crow,sbom,compare_fixed):
+    """Only the reviewed base's exact six root APK components, never the stage.
+
+    Used when the actual Syft builder also contains separate findings. The
+    original report, foreign fixture observations and full stage gate remain.
+    Both current raw and current physical/root/SBOM proof must independently
+    identify the exact repaired root package; no generic nonzero exception.
+    """
+    package=finding["package"];rule=policy["rootPackages"].get(package)
+    if (ref!=policy["baseRef"] or source["configDigest"]!=policy["baseConfigDigest"] or
+            evidence["stage"]!="syft:build" or crow["consumers"]!=["syft:build"] or
+            not evidence["bound"] or not evidence["measured"] or
+            finding["ecosystem"]!="alpine" or finding["class"]!="os-pkgs" or not rule or
+            finding["originalVersion"]!=rule["old"] or
+            rule["fixed"].get(finding["id"])!=finding["fixedVersionFromOriginal"]):
+        return None
+    obj=crow["image"];archive=obj.get("archiveCoverage",{});apk=archive.get("apkDatabase",{})
+    layers=archive.get("verifiedDiffIDs",[]);packed=archive.get("packedLayerDigests",[])
+    if (layers!=obj["layers"] or len(layers)!=len(packed) or not layers or
+            any(not re.fullmatch(r"sha256:[0-9a-f]{64}",v) for v in (*layers,*packed)) or
+            not re.fullmatch(r"[0-9a-f]{64}",apk.get("sha256","")) or
+            child.get("Metadata",{}).get("OS",{}).get("Family")!="alpine"):
+        return None
+    db=apk.get("packages",[])
+    if not db or len(db)!=len({p[0] for p in db}) or [p for p in db if p[0]==package]!=[[package,rule["current"]]]:
+        return None
+    coverage=crow.get("coverage",{})
+    foreign=coverage.get("foreignHistoricalSbomDescriptors",[])
+    if (coverage.get("metadataConfigDigest")!=obj["configDigest"] or coverage.get("osPackages")!=len(db) or
+            len(foreign)!=len(SYFT_FOREIGN_PURLS) or {p["purl"] for p in foreign}!=SYFT_FOREIGN_PURLS or
+            not all((p["diffID"],p["packedLayerDigest"]) in set(zip(layers,packed,strict=True)) for p in foreign)):
+        return None
+    groups=[r for r in child["Results"] if r.get("Class")=="os-pkgs" and r.get("Type")=="alpine" and r.get("Packages")]
+    matches=[p for r in groups for p in r["Packages"] if p.get("Name")==package and package_version(p)==rule["current"]]
+    if len(matches)!=1:return None
+    actual=matches[0];identifier=actual.get("Identifier",{});layer=actual.get("Layer",{})
+    layer_pair=(layer.get("DiffID"),layer.get("Digest"))
+    if (identifier.get("PURL")!=rule["purl"] or identifier.get("UID")!=rule["uid"] or
+            layer_pair not in set(zip(layers,packed,strict=True)) or
+            any(c.get("purl")==rule["purl"] for c in foreign) or
+            sum(p.get("Identifier",{}).get("UID")==rule["uid"] for g in groups for p in g["Packages"])!=1 or
+            sum(p.get("Identifier",{}).get("PURL")==rule["purl"] for g in groups for p in g["Packages"])!=1):
+        return None
+    props=sbom.get("metadata",{}).get("component",{}).get("properties",[])
+    def vals(key):return [p.get("value") for p in props if p.get("name")=="aquasecurity:trivy:"+key]
+    if vals("ImageID")!=[obj["configDigest"]] or Counter(vals("DiffID"))!=Counter(obj["layers"]):return None
+    components=[c for c in sbom.get("components",[]) if c.get("purl")==rule["purl"]]
+    if (len(components)!=1 or components[0].get("name")!=package or components[0].get("version")!=rule["current"] or
+            not {("aquasecurity:trivy:LayerDiffID",layer_pair[0]),("aquasecurity:trivy:LayerDigest",layer_pair[1])}<=
+                {(p.get("name"),p.get("value")) for p in components[0].get("properties",[])}):
+        return None
+    # A matching original ID on the actual root is always a hard failure.
+    # The only same-ID/same-name rows that do not describe this root must
+    # identify one of the four independently bound foreign fixture packages.
+    for r in groups:
+        for v in r.get("Vulnerabilities") or []:
+            if v.get("VulnerabilityID")!=finding["id"] or v.get("PkgName")!=package:continue
+            vi=v.get("PkgIdentifier",{});vl=v.get("Layer",{});fp=(vi.get("PURL"),vl.get("DiffID"),vl.get("Digest"))
+            if vi.get("UID")==rule["uid"] or vi.get("PURL")==rule["purl"] or v.get("InstalledVersion")==rule["current"]:return None
+            if fp not in {(p["purl"],p["diffID"],p["packedLayerDigest"]) for p in foreign}:return None
+            same=[p for g in groups for p in g["Packages"] if p.get("Identifier",{}).get("UID")==vi.get("UID") and
+                  p.get("Identifier",{}).get("PURL")==vi.get("PURL") and p.get("Name")==package and package_version(p)==v.get("InstalledVersion") and
+                  (p.get("Layer",{}).get("DiffID"),p.get("Layer",{}).get("Digest"))==fp[1:]]
+            if not vi.get("UID") or len(same)!=1:return None
+    comparison=compare_fixed("alpine",package,rule["current"],finding["fixedVersionFromOriginal"],obj)
+    if (comparison.get("method")!="actual-apk-version-t" or comparison.get("atOrAboveFixed") is not True or
+            comparison.get("comparison") not in ("=",">")):return None
+    return {"disposition":"reviewed-exact-root-apk-component-fixed-other-stage-findings-retained",
+            "currentRootAPKDatabaseSHA256":apk["sha256"],"currentRootPackagePURL":rule["purl"],"currentRootPackageUID":rule["uid"],
+            "currentRootPackageLayer":{"DiffID":layer_pair[0],"Digest":layer_pair[1]},"actualVersions":[rule["current"]],
+            "fixedVersionComparisons":[comparison],"currentRootOriginalIDPositiveCount":0,"currentRootSBOMMatches":1,
+            "otherActualStageFindingsRemain":sum(evidence["rawCounts"].values()),"reviewedScopeSHA256":SYFT_ROOT_POLICY_SHA256}
+
+
 def disposition(record,results,reports,compare_fixed):
     labels={}
     for index,row in results.items():
@@ -61,6 +155,8 @@ def disposition(record,results,reports,compare_fixed):
         for stage,item in row["stages"].items():
             descendants[base(item["parent"])].append((service+":"+stage,item["image"]))
         descendants[base(row["finalParent"])].append((service+":final",row["final"]))
+    policy=reviewed_syft_root_components()
+    sboms={}
     output={"revision":record["revision"],"rawOriginalFindingCount":0,"resolvedByActualDescendants":0,
             "unresolvedOriginalFindings":0,"incompleteBaseCount":0,"bases":[]}
     for ref,source in record["bases"].items():
@@ -87,16 +183,29 @@ def disposition(record,results,reports,compare_fixed):
             if same and evidence["measured"]:
                 child=raw_report(reports,cindex,crow)
             else:child=None
-            actual.append((evidence,child,crow))
+            actual.append((evidence,child,crow,cindex))
         for r in raw["Results"]:
             for v in r.get("Vulnerabilities") or []:
                 finding={"id":v["VulnerabilityID"],"package":v["PkgName"],"originalVersion":v["InstalledVersion"],
                          "fixedVersionFromOriginal":v.get("FixedVersion"),"severity":v["Severity"],"target":r.get("Target"),
                          "ecosystem":r.get("Type"),"class":r.get("Class"),"descendants":[]}
                 resolved=True
-                for evidence,child,crow in actual:
+                for evidence,child,crow,cindex in actual:
                     e=dict(evidence);finding["descendants"].append(e)
                     if child is None or sum(e["rawCounts"].values()):
+                        # No change to the independent full stage failure. A
+                        # current, measured Syft root may separately prove only
+                        # a known official Go base component was repaired.
+                        repair=None
+                        if child is not None and ref==policy["baseRef"] and e["stage"]=="syft:build":
+                            if cindex not in sboms:
+                                file=reports/f"image-{int(cindex):02}"/"sbom.json"
+                                sbom_bytes=file.read_bytes() if file.is_file() else None
+                                sboms[cindex]=json.loads(sbom_bytes) if sbom_bytes is not None and crow.get("sbomSha256")==hashlib.sha256(sbom_bytes).hexdigest() else None
+                            if sboms[cindex] is not None:
+                                repair=syft_root_component_repair(policy,ref,source,finding,e,child,crow,sboms[cindex],compare_fixed)
+                        if repair is not None:
+                            e.update(repair);continue
                         e["disposition"]="actual-stage-incomplete-or-nonzero";resolved=False;continue
                     # Require the original analyzer's actual nonempty coverage.
                     # Language targets must still be measured at the original
