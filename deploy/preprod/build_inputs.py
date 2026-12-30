@@ -23,6 +23,7 @@ import tomllib
 from tempfile import TemporaryDirectory, SpooledTemporaryFile
 from contextlib import nullcontext
 import maven_archive_scope as maven_scope
+import maven_descriptor_scope
 import gosu_scope
 import historical_metadata_scope
 import accepted_risk
@@ -1451,7 +1452,7 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
     if (maven_stage["name"]!=maven_file.name or digest(maven_file)!=maven_stage["sha256"] or
             maven_stage["physicalJars"]!=expected_jars or maven_stage["archive"]!=maven["archive"] or maven_stage["launcherAndNotices"]!=maven["launcherAndNotices"]):
         raise ValueError("Actual same-stage Maven startup proof changed")
-    verify_maven_realms(maven,"package",(directory/"api-resolved-inputs.sha256").read_text(encoding="utf8").splitlines())
+    maven_stage_realms=verify_maven_realms(maven,"package",(directory/"api-resolved-inputs.sha256").read_text(encoding="utf8").splitlines())
     queries["maven-launcher"]=dependency_queries("Maven",maven_coords)
     stage_scope=api_build["mavenArchiveScope"]
     archive_binding={"mode":"package","revision":build_record["revision"],"builderConfigDigest":api_build["stages"]["build"]["image"]["configDigest"],
@@ -1540,7 +1541,7 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
                 or ci_maven["launcherAndNotices"]!=ci_receipt["launcherAndNotices"] or ci_maven["launcherAndNotices"]!=maven_stage["launcherAndNotices"] or ci_coords!=maven_coords):
             raise ValueError("Actual hosted and same-Bake Maven startup identities differ")
         ci_artifact_lines=(reports/"maven-ci-artifacts.sha256").read_text(encoding="utf8").splitlines()
-        verify_maven_realms(ci_receipt,"resolve" if preprod else "verify",ci_artifact_lines)
+        ci_maven_realms=verify_maven_realms(ci_receipt,"resolve" if preprod else "verify",ci_artifact_lines)
         ci_artifacts=maven_artifact_map(ci_artifact_lines,ci_repository.as_posix())
         ci_jars={k:v for k,v in ci_artifacts.items() if k.endswith(".jar")}
         # Only this job's private isolated repository, verified official launcher
@@ -1608,6 +1609,15 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
                 "advisoryDisposition":stage_scope["advisoryDisposition"]}
         if scope=="maven-ci" and ci_archive_scope is not None:
             result[scope]["physicalArchiveScope"]=ci_archive_scope
+        if scope in ("maven-build","maven-ci"):
+            raw=json.loads((reports/(scope+"-osv.json")).read_bytes())
+            if scope=="maven-build":
+                desc=maven_descriptor_scope.disposition(scope,preprod,raw,stage_scope,physical,maven_stage_realms,maven)
+            else:
+                desc=maven_descriptor_scope.disposition(scope,preprod,raw,ci_archive_scope,ci_artifacts,ci_maven_realms,ci_receipt)
+            if desc["rawOriginalFindings"]!=findings:raise ValueError("Maven descriptor scope does not account for all original raw findings")
+            result[scope]["reviewedDescriptorScopeDisposition"]=desc
+            result[scope]["unresolvedFindings"]=desc["unresolvedFindings"]
         if scope in ("syft-tool","trivy-tool"):
             disposition=current_tool_disposition(scope.removesuffix("-tool"),directory,reports,build_record,Path(__file__).resolve().parents[2],actual_syft_vendor_coordinates if scope=="syft-tool" else None)
             if disposition["rawOriginalFindings"]!=findings:

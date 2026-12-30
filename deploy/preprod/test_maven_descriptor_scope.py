@@ -1,0 +1,72 @@
+import base64
+import copy
+import json
+import unittest
+import maven_descriptor_scope as m
+
+
+def report(coords,positives):
+    q=[{"package":{"ecosystem":"Maven","name":n},"version":v} for n,v in sorted(coords)]
+    a=[{"vulns":[{"id":i,"modified":modified} for (n,v,i),modified in positives.items() if (n,v)==c]} for c in sorted(coords)]
+    return {"complete":True,"queries":q,"responses":a,"originalPages":[{"queries":q,"queryIndices":list(range(len(q))),"responseBase64":base64.b64encode(json.dumps({"results":a}).encode()).decode()}]}
+
+
+def path(n,v,ext):
+    g,a=n.split(":");return g.replace(".","/")+"/"+a+"/"+v+"/"+a+"-"+v+"."+ext
+
+
+class MavenDescriptorCodeScopeTests(unittest.TestCase):
+    def fixture(self):
+        n="org.apache.commons:commons-lang3";old="3.16.0";new="3.20.0";ident="GHSA-j288-q9x7-2f5v";policy=m.policy_document();scope=policy["scopes"]["verify:build"]
+        row=next(x for x in scope["originalRows"] if x["coordinate"]==n);self.assertEqual(row["oldVersion"],old);r=copy.deepcopy(row);r["markerVersions"]=[new];r["additionalRequiredCoordinates"]=[]
+        a={"sha256":"a"*64,"bytes":100,"inspection":{"metadata":[{"publicTarget":n,"version":new}],"publicNamespaceMarkers":{n:{"count":1,"identitySHA256":"b"*64}},"nested":[]},"status":"inspected"}
+        archive={"physicalArchiveCoverageComplete":True,"binding":{"mode":"package"},"repositoryArchives":{path(n,new,"jar"):a},"launcherArchives":{},"application":None,"counts":{"unboundNestedArchives":0,"uninspectedArchives":0},"verifiedEmbeddedPublicOrigins":[]}
+        physical={path(n,old,"pom"):"c"*64,path(n,new,"jar"):"a"*64};realm={"actualPluginRealmJars":{path(n,new,"jar"):"a"*64}};summary={"physicalRealmJars":1};scope.update({"physicalMaterialCount":2,"physicalMaterialSHA256":m.sha(m.canonical(physical)),"realmJarCount":1,"application":None,"archiveScopeCounts":archive["counts"],"verifiedEmbeddedPublicOrigins":[],"markers":{n:m.current_markers(archive,n)},"originalRows":[r]})
+        positives={(n,old,ident):r["modified"]};coords={(n,old),(n,new)}
+        return policy,n,old,new,ident,physical,archive,summary,realm,coords,positives
+
+    def run_case(self,args):
+        policy,n,old,new,ident,physical,archive,summary,realm,coords,positives=args
+        raw=report(coords,positives);before=copy.deepcopy(raw);result=m.disposition("maven-build",False,raw,archive,physical,summary,realm,policy=policy);self.assertEqual(raw,before);return result
+
+    def test_fixed_policy_contains_all_nineteen_exact_rows_and_official_maven_package_rows(self):
+        p=m.policy_document();self.assertEqual(sum(len(x["originalRows"]) for x in p["scopes"].values()),19)
+        self.assertEqual(len(p["officialAdvisories"]),9)
+        for s in p["scopes"].values():
+            for r in s["originalRows"]:
+                o=p["officialAdvisories"][r["id"]];match=[a for a in o["affected"] if a["package"]["ecosystem"]=="Maven" and a["package"]["name"]==r["coordinate"]]
+                self.assertEqual(match,r["officialExactAffectedRows"]);self.assertTrue(match)
+
+    def test_exact_pom_role_preserves_every_original_positive_and_unknown(self):
+        a=self.fixture();a[-1][(a[1],a[2],"GHSA-unknown")]=a[-1][(a[1],a[2],a[4])]
+        d=self.run_case(a);self.assertEqual((d["rawOriginalFindings"],d["matchedReviewedNotApplicable"],d["unresolvedFindings"]),(2,1,1));self.assertEqual(d["unresolvedOriginalRows"][0]["id"],"GHSA-unknown");self.assertTrue(d["actualScopeIdentityMatches"])
+
+    def test_missing_or_changed_physical_marker_realm_range_or_queries_never_disposes(self):
+        for variant in ("physical","old-jar","realm","uninspected","old-embedded","marker","official-scope","provider","required-query","current-positive","alternate-coordinate","unknown-origin"):
+            with self.subTest(variant=variant):
+                a=self.fixture();policy,n,old,new,ident,physical,archive,summary,realm,coords,positives=a;scope=policy["scopes"]["verify:build"];r=scope["originalRows"][0];entry=archive["repositoryArchives"][path(n,new,"jar")]
+                if variant=="physical":physical[path(n,old,"pom")]="f"*64
+                if variant=="old-jar":
+                    physical[path(n,old,"jar")]="e"*64;scope["physicalMaterialCount"]=len(physical);scope["physicalMaterialSHA256"]=m.sha(m.canonical(physical))
+                if variant=="realm":realm["actualPluginRealmJars"][path(n,new,"jar")]="e"*64
+                if variant=="uninspected":archive["physicalArchiveCoverageComplete"]=False
+                if variant=="old-embedded":entry["inspection"]["metadata"].append({"publicTarget":n,"version":old})
+                if variant=="marker":entry["inspection"]["publicNamespaceMarkers"][n]["identitySHA256"]="d"*64
+                if variant=="official-scope":r["officialExactAffectedRows"]=[]
+                if variant=="provider":positives[(n,old,ident)]="changed-provider"
+                if variant=="required-query":coords.remove((n,new))
+                if variant=="current-positive":positives[(n,new,ident)]="current-positive"
+                if variant=="alternate-coordinate":coords.add((r["alternateAbsentFromPriorQueries"][0],"1"))
+                if variant=="unknown-origin":entry["inspection"]["metadata"]=[];scope["markers"][n]=m.current_markers(archive,n)
+                self.assertEqual(self.run_case(a)["matchedReviewedNotApplicable"],0)
+
+    def test_recursive_marker_and_distinct_plexus_xml_origin_exact(self):
+        n="org.codehaus.plexus:plexus-utils";x=m.XML_MARKER
+        row={"sha256":x["archiveSHA256"],"bytes":x["bytes"],"status":"inspected","inspection":{"metadata":[],"publicNamespaceMarkers":{n:{"count":25,"identitySHA256":x["namespaceIdentitySHA256"]}},"nested":[]}}
+        archive={"repositoryArchives":{"xml.jar":row},"launcherArchives":{},"application":None}
+        d=m.current_markers(archive,n);self.assertEqual(d["markerRows"],[x]);self.assertEqual(d["metadataVersionCounts"],{})
+        row["inspection"]["publicNamespaceMarkers"][n]["identitySHA256"]="0"*64
+        self.assertNotIn("separateVerifiedOrigin",m.current_markers(archive,n)["markerRows"][0])
+
+
+if __name__=="__main__":unittest.main()
