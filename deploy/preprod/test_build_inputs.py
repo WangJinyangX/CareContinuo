@@ -652,6 +652,8 @@ class StageEvidenceTests(unittest.TestCase):
                 for name,content in entries:
                     m=tarfile.TarInfo(name)
                     if content is None:m.type=tarfile.SYMTYPE;m.linkname="other";tar.addfile(m)
+                    elif isinstance(content,tuple):m.type=tarfile.LNKTYPE if content[0]=="link" else tarfile.SYMTYPE;m.linkname=content[1];tar.addfile(m)
+                    elif content=="directory":m.type=tarfile.DIRTYPE;tar.addfile(m)
                     else:m.size=len(content);tar.addfile(m,io.BytesIO(content))
             return out.getvalue()
         def image(tmp,raw):
@@ -662,19 +664,32 @@ class StageEvidenceTests(unittest.TestCase):
                 content={"manifest.json":json.dumps([{"Config":"config.json","Layers":names}]).encode(),"config.json":cfg,**dict(zip(names,packed))}
                 for name,data in content.items():
                     m=tarfile.TarInfo(name);m.size=len(data);tar.addfile(m,io.BytesIO(data))
-            return path,{"configDigest":"sha256:"+hashlib.sha256(cfg).hexdigest(),"layers":json.loads(cfg)["rootfs"]["diff_ids"],"ref":"carecontinuo-ci-evidence-syft-build:local"}
+            obj={"configDigest":"sha256:"+hashlib.sha256(cfg).hexdigest(),"layers":json.loads(cfg)["rootfs"]["diff_ids"],"ref":"carecontinuo-ci-evidence-syft-build:local"}
+            base={"rootDigest":"synthetic-root","platformManifestDigest":"synthetic-platform","configDigest":"synthetic-config","layers":obj["layers"][:1],"packedLayerDigests":["sha256:"+hashlib.sha256(packed[0]).hexdigest()]}
+            return path,obj,base
         path1="usr/local/go/src/vendor/modules.txt";path2="usr/local/go/src/cmd/vendor/modules.txt"
         data1=b"# example.invalid/synthetic v1.2.3\n";data2=b"# example.invalid/tool v2.3.4\n"
         expected={path1:(len(data1),hashlib.sha256(data1).hexdigest(),(("example.invalid/synthetic","1.2.3"),)),
                   path2:(len(data2),hashlib.sha256(data2).hexdigest(),(("example.invalid/tool","2.3.4"),))}
         with TemporaryDirectory() as tmp,patch("build_inputs.syft_catalog_expected",return_value={}),patch("build_inputs.syft_vendor_expected",return_value=expected):
-            good=[(path1,data1),(path2,data2)];p,o=image(tmp,[layer(good)]);proof=verify_saved_layers(p,o)["syftGoVendorManifests"]
-            self.assertEqual(proof[path1]["coordinates"],[["example.invalid/synthetic","1.2.3"]]);self.assertEqual(proof[path2]["sha256"],expected[path2][1])
+            good=[(path1,data1),(path2,data2)];p,o,base=image(tmp,[layer(good),layer([("usr/local", "directory"),("usr/local/bin/unrelated",b"safe")])]);coverage=verify_saved_layers(p,o,base);proof=coverage["syftGoVendorManifests"]
+            self.assertEqual(proof[path1]["coordinates"],[["example.invalid/synthetic","1.2.3"]]);self.assertEqual(proof[path2]["sha256"],expected[path2][1]);self.assertEqual(coverage["syftGoVendorBaseProof"]["checkedLaterLayerCount"],1)
+            with self.assertRaises(ValueError):verify_saved_layers(p,o)
+            badbase=copy.deepcopy(base);badbase["packedLayerDigests"][0]="sha256:"+"0"*64
+            with self.assertRaises(ValueError):verify_saved_layers(p,o,badbase)
             for raw in ([layer([(path1,data1)])],[layer([(path1,b"x"*len(data1)),(path2,data2)])],
                         [layer(good+[(path2,data2)])],[layer(good),layer([("usr/local/go/src/vendor/.wh.modules.txt",b"")])],
-                        [layer(good),layer([("usr/local/go/src",None)])],[layer([(path1,None),(path2,data2)])]):
-                p,o=image(tmp,raw)
-                with self.assertRaises(ValueError):verify_saved_layers(p,o)
+                        [layer(good),layer([("usr/local/go/src/vendor/golang.org/x/foo/bar.go",b"changed")])],
+                        [layer(good),layer([("usr/local/go/src/cmd/vendor/.wh.golang.org",b"")])],
+                        [layer(good),layer([("usr/local/go/src/.wh..wh..opq",b"")])],
+                        [layer(good),layer([("usr/local/go/src/cmd/vendor/another", "directory")])],
+                        [layer(good),layer([("usr/local/go/src/vendor/sub/alias",None)])],
+                        [layer(good),layer([("unrelated/alias",("link","usr/local/go/src/vendor/anything.go"))])],
+                        [layer(good),layer([("unrelated/alias",("symlink","/usr/local/go/src/cmd/vendor"))])],
+                        [layer(good),layer([("usr/local/go/src",None)])],[layer([(path1,None),(path2,data2)])],
+                        [layer([(path1,data1)]),layer([(path2,data2)])]):
+                p,o,base=image(tmp,raw)
+                with self.assertRaises(ValueError):verify_saved_layers(p,o,base)
 
     def test_catalog_finding_layer_and_uid_never_clears_unknown(self):
         from build_inputs import syft_catalog_expected, syft_catalog_evidence, SYFT_REQUESTS_FIXTURE, SYFT_REQUESTS_PURL

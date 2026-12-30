@@ -27,7 +27,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'agent'))
 from native_wheel_evidence import (verify_selected as verify_native_selected, verify_archives as verify_native_archives,
                                    verify_host as verify_native_host, unbound_bundled_members)
 from base_resolution import disposition as base_disposition, stable_go_floor
-from reviewed_tool_scope import current_tool_disposition, syft_vendor_expected, vendor_manifest_identity, verify_syft_vendor_identity
+from reviewed_tool_scope import current_tool_disposition, syft_vendor_expected, vendor_manifest_identity, verify_syft_vendor_identity, reviewed_syft_vendor_base, vendor_base_archive_proof, GO_VENDOR_ROOTS
 import urllib.request
 from node_tool import prove as prove_host_node, archive_identity as host_node_archive_identity, MANIFEST_SHA as NODE_MANIFEST_SHA, verify_support as verify_node_support
 from maven_tool import (SPEC as MAVEN_SPEC, archive_identity as maven_archive_identity,
@@ -248,7 +248,7 @@ class DigestReader:
     def read(self,size=-1):
         data=self.source.read(size);self.hash.update(data);return data
 
-def verify_saved_layers(path,obj):
+def verify_saved_layers(path,obj,vendor_base=None):
     """Bind actual layer bytes and independent package-manager inventories.
 
     Apply OCI whiteouts to previous layers before current-layer additions.
@@ -260,6 +260,9 @@ def verify_saved_layers(path,obj):
     catalog_ancestors={"/".join(PurePosixPath(name).parts[:i]) for name in catalog_expected
                        for i in range(1,len(PurePosixPath(name).parts))}
     vendor_expected=syft_vendor_expected() if syft_build_subject(obj) else {}
+    if vendor_expected and (not vendor_base or not vendor_base.get("layers") or len(vendor_base["layers"])!=len(vendor_base.get("packedLayerDigests",[])) or obj["layers"][:len(vendor_base["layers"])]!=vendor_base["layers"]):
+        raise ValueError("Missing exact official Go base prefix for actual vendor source")
+    vendor_base_length=len(vendor_base["layers"]) if vendor_expected else 0
     vendor_ancestors={"/".join(PurePosixPath(name).parts[:i]) for name in vendor_expected for i in range(1,len(PurePosixPath(name).parts))}
     def is_pip(name):
         return bool(re.search(r"(?:^|/)site-packages/(?:pip(?:/|-[^/]+\.dist-info/))",name) or re.search(r"(?:^|/)bin/pip(?:\d+(?:\.\d+)?)?$",name) or re.search(r"(?:^|/)ensurepip/_bundled/pip-[^/]+\.whl$",name))
@@ -271,12 +274,15 @@ def verify_saved_layers(path,obj):
                 if raw_sha(stream.read())==obj["configDigest"]:chosen.append(entry)
         if len(chosen)!=1 or len(chosen[0]["Layers"])!=len(obj["layers"]):
             raise ValueError("Archive does not bind exactly one selected layer chain")
-        for member,expected in zip(chosen[0]["Layers"],obj["layers"],strict=True):
+        for layer_index,(member,expected) in enumerate(zip(chosen[0]["Layers"],obj["layers"],strict=True)):
+            vendor_later=bool(vendor_expected and layer_index>=vendor_base_length)
             if member.startswith("/") or ".." in PurePosixPath(member).parts or not outer.getmember(member).isfile():
                 raise ValueError("Invalid selected archive layer")
             with outer.extractfile(member) as raw:
                 compressed="sha256:"+hashlib.file_digest(raw,"sha256").hexdigest()
                 if member.startswith("blobs/sha256/") and member!="blobs/sha256/"+compressed[7:]:raise ValueError("Packed layer member digest differs")
+                if vendor_expected and layer_index<vendor_base_length and compressed!=vendor_base["packedLayerDigests"][layer_index]:
+                    raise ValueError("Actual official Go compressed layer differs")
                 raw.seek(0);magic=raw.read(4);raw.seek(0)
                 if magic==b"\x28\xb5\x2f\xfd":raise ValueError("Unsupported zstd layer; exact decoding required")
                 data=gzip.GzipFile(fileobj=raw) if magic.startswith(b"\x1f\x8b") else raw
@@ -287,8 +293,18 @@ def verify_saved_layers(path,obj):
                         if item.name.startswith("/") or ".." in parts:raise ValueError("Unexpected layer path")
                         if not parts:continue
                         name="/".join(parts);parent="/".join(parts[:-1]);last=parts[-1]
-                        if last==".wh..wh..opq":deletions.append(parent);continue
-                        if last.startswith(".wh."):deletions.append("/".join((*parts[:-1],last[4:])));continue
+                        if last==".wh..wh..opq" or last.startswith(".wh."):
+                            removed=parent if last==".wh..wh..opq" else "/".join((*parts[:-1],last[4:]))
+                            if vendor_later and any(under(root,removed) or under(removed,root) for root in GO_VENDOR_ROOTS):
+                                raise ValueError("Layer after official Go base deletes or obscures actual vendor tree")
+                            deletions.append(removed);continue
+                        if vendor_later:
+                            if any(under(name,root) or (under(root,name) and not item.isdir()) for root in GO_VENDOR_ROOTS):
+                                raise ValueError("Layer after official Go base modifies actual vendor tree")
+                            if item.issym() or item.islnk():
+                                target=posixpath.normpath(item.linkname if item.islnk() or item.linkname.startswith("/") else posixpath.join(parent,item.linkname)).lstrip("/")
+                                if any(under(target,root) or under(root,target) for root in GO_VENDOR_ROOTS):
+                                    raise ValueError("Layer after official Go base links into actual vendor source tree")
                         if name in OS_FILES or name.startswith(OS_PREFIXES):
                             if item.isfile() or item.issym() or item.islnk():added_os.add(name)
                             elif not item.isdir():deletions.append(name)
@@ -350,6 +366,11 @@ def verify_saved_layers(path,obj):
     if vendor_expected:
         if vendor_files.keys()!=vendor_expected.keys():raise ValueError("Missing actual Syft compiler vendor manifests")
         result["syftGoVendorManifests"]=vendor_files
+        proof=vendor_base_archive_proof(vendor_base,obj["layers"],packed)
+        base_pairs=set(zip(vendor_base["layers"],vendor_base["packedLayerDigests"],strict=True))
+        if any((v["diffID"],v["packedLayerDigest"]) not in base_pairs for v in vendor_files.values()):
+            raise ValueError("Go compiler vendor manifest not in exact official base layers")
+        result["syftGoVendorBaseProof"]=proof
     return result
 
 
@@ -898,7 +919,7 @@ def verify_image_reports(report,sbom,obj):
     if syft_build_subject(obj):coverage["historicalCatalogEvidence"]=syft_catalog_evidence(report,obj)
     return coverage
 
-def scan_image(folder, obj, scanner, cache):
+def scan_image(folder, obj, scanner, cache, vendor_base=None):
     folder.mkdir()
     result={"image":obj,"scanner":scanner,"at":now(),"status":"incomplete"}
     try:
@@ -907,7 +928,7 @@ def scan_image(folder, obj, scanner, cache):
             save_image(archive,obj["ref"])
             bind_archive(obj,archive_identity(archive),obj["configDigest"],obj["expectedManifestDigest"])
             result["archiveSha256"]=digest(archive)
-            obj["archiveCoverage"]=verify_saved_layers(archive,obj)
+            obj["archiveCoverage"]=verify_saved_layers(archive,obj,vendor_base)
             cmd=["docker","run","--rm","--network","none","--user","0:0","-e","TRIVY_CACHE_DIR=/root/.cache/trivy","-v",cache+":/root/.cache/trivy",
                  "--mount",f"type=bind,source={Path(temp).resolve()},target=/input,readonly",
                  "--mount",f"type=bind,source={folder.resolve()},target=/reports",scanner["ref"]]
@@ -1485,8 +1506,10 @@ def scan(directory, compose, preprod):
         run(*cmd,"image","--download-java-db-only")
         dump(reports/"scanner.json",{"image":scanner,"binarySha256":record["tools"]["trivy"]["binarySha256"],"sourceProof":record["tools"]["trivy"]["toolSourceProof"],"version":output(*cmd,"version")})
         all_results={}
+        syft_stage=record["tools"]["syft"]["stages"]["build"]
+        syft_vendor_base=reviewed_syft_vendor_base(record["bases"][syft_stage["parent"]],syft_stage["image"])
         for index,item in enumerate(unique.values()):
-            entry=scan_image(reports/f"image-{index+1:02}",item["object"],scanner,cache)
+            entry=scan_image(reports/f"image-{index+1:02}",item["object"],scanner,cache,syft_vendor_base if "syft:build" in item["consumers"] else None)
             entry["consumers"]=item["consumers"]
             all_results[str(index+1)]=entry
             dump(reports/"index.json",all_results)
@@ -1516,7 +1539,7 @@ def scan(directory, compose, preprod):
         dump(reports/"base-dispositions.json",base_dispositions)
         syft_builders=[row for row in all_results.values() if "syft:build" in row["consumers"]]
         if len(syft_builders)!=1 or syft_builders[0]["status"]!="measured":raise ValueError("Missing measured actual Syft compiler stage")
-        actual_syft_vendor_coordinates=verify_syft_vendor_identity(syft_builders[0]["image"],record["tools"]["syft"]["stages"]["build"]["image"])
+        actual_syft_vendor_coordinates=verify_syft_vendor_identity(syft_builders[0]["image"],syft_stage["image"],syft_vendor_base)
         dependency_findings,incomplete_native=resolved_dependencies(directory,reports,preprod,actual_syft_vendor_coordinates)
         source_findings=scan_source(directory,reports,scanner,cache)
         dump(reports/"source-summary.json",{"revision":record["revision"],"findings":source_findings,

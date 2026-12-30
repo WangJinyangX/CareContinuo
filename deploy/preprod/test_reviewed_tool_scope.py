@@ -4,7 +4,7 @@ import json
 import unittest
 
 from reviewed_tool_scope import (disposition, original_records, role_kind,
-    policy_document, exact_parent, syft_rows, selected_replacement_paths, verify_syft_vendor_identity, GO_VENDOR_MANIFESTS, GO_TOOL_VENDOR_MODULES)
+    policy_document, exact_parent, syft_rows, selected_replacement_paths, verify_syft_vendor_identity, GO_VENDOR_MANIFESTS, GO_TOOL_VENDOR_MODULES, SYFT_GO_BASE, SYFT_GO_BASE_REFERENCE, vendor_base_archive_proof, reviewed_syft_vendor_base)
 
 M = "example.invalid/ordinary-module"
 V = "1.2.3"
@@ -109,6 +109,11 @@ class ExactToolScopeTests(unittest.TestCase):
         a["responses"]=[response([GO,ALIAS])];self.assertEqual(len(original_records(a)),2)
         a["originalPages"][1]=page([q[0]|{"page_token":"unknown"}],[response([ALIAS])])
         with self.assertRaises(ValueError):original_records(a)
+        # An exact repeated positive on a legal continuation must not vanish
+        # into the merged dict. Retain original raw pages and reject it.
+        a["originalPages"][1]=page(second,[response([GO,ALIAS])])
+        with self.assertRaisesRegex(ValueError,"Duplicate original advisory wire occurrences: 1"):
+            original_records(a)
     def test_exact_compiled_parent_known_only(self):
         p=policy_document();d=p["advisories"]["GHSA-fjhj-hvgg-j937"]; row=next(x for x in p["tools"]["trivy"]["reviewedCoordinateRows"] if x["reviewedRole"]=="actualCompiledOrTested")
         k=(*row["coordinate"],"GHSA-fjhj-hvgg-j937")
@@ -116,16 +121,25 @@ class ExactToolScopeTests(unittest.TestCase):
         other=copy.deepcopy(d);other["affected"]=other["affected"][:3];self.assertFalse(exact_parent(other,k,row))
         other=copy.deepcopy(d);other["rawSHA256"]="0"*64;self.assertFalse(exact_parent(other,k,row))
     def test_actual_vendor_layer_identity_and_exact_coordinates_not_borrowed(self):
-        layer="sha256:"+"a"*64; packed="sha256:"+"b"*64
-        stage={"configDigest":"sha256:"+"c"*64,"platformId":"sha256:"+"d"*64,"layers":[layer]}
-        image=stage|{"archiveCoverage":{"verifiedDiffIDs":[layer],"packedLayerDigests":[packed],"syftGoVendorManifests":{name:{"bytes":size,"sha256":digest,"diffID":layer,"packedLayerDigest":packed,"coordinates":[list(c) for c in sorted(coords)]} for name,(size,digest,coords) in GO_VENDOR_MANIFESTS.items()}}}
-        coords=verify_syft_vendor_identity(image,stage);self.assertEqual({n for n,v in coords},GO_TOOL_VENDOR_MODULES)
+        base=copy.deepcopy(SYFT_GO_BASE);layer=base["layers"][2];packed=base["packedLayerDigests"][2]
+        layers=base["layers"]+["sha256:"+"a"*64];packs=base["packedLayerDigests"]+["sha256:"+"b"*64]
+        stage={"configDigest":"sha256:"+"c"*64,"platformId":"sha256:"+"d"*64,"layers":layers,"platform":{"os":"linux","architecture":"amd64"}}
+        official={"ref":SYFT_GO_BASE_REFERENCE,"configDigest":base["configDigest"],"layers":base["layers"],"platform":stage["platform"],"registry":{k:base[k] for k in ("rootDigest","configDigest","platformManifestDigest")} | {"compressedLayers":base["packedLayerDigests"]}}
+        self.assertEqual(reviewed_syft_vendor_base(official,stage),base)
+        with self.assertRaises(ValueError):reviewed_syft_vendor_base(official|{"ref":"synthetic.invalid/other"},stage)
+        proof=vendor_base_archive_proof(base,layers,packs)
+        image=stage|{"archiveCoverage":{"verifiedDiffIDs":layers,"packedLayerDigests":packs,"syftGoVendorBaseProof":proof,"syftGoVendorManifests":{name:{"bytes":size,"sha256":digest,"diffID":layer,"packedLayerDigest":packed,"coordinates":[list(c) for c in sorted(coords)]} for name,(size,digest,coords) in GO_VENDOR_MANIFESTS.items()}}}
+        coords=verify_syft_vendor_identity(image,stage,base);self.assertEqual({n for n,v in coords},GO_TOOL_VENDOR_MODULES)
         for kind in ("sha256","packedLayerDigest","coordinates"):
             other=copy.deepcopy(image);row=next(iter(other["archiveCoverage"]["syftGoVendorManifests"].values()));row[kind]=[] if kind=="coordinates" else "0"*64
-            with self.assertRaises(ValueError):verify_syft_vendor_identity(other,stage)
+            with self.assertRaises(ValueError):verify_syft_vendor_identity(other,stage,base)
         other=copy.deepcopy(image);other["archiveCoverage"]["syftGoVendorManifests"].pop(next(iter(GO_VENDOR_MANIFESTS)))
-        with self.assertRaises(ValueError):verify_syft_vendor_identity(other,stage)
-        with self.assertRaises(ValueError):verify_syft_vendor_identity(image,stage|{"configDigest":"sha256:"+"0"*64})
+        with self.assertRaises(ValueError):verify_syft_vendor_identity(other,stage,base)
+        other=copy.deepcopy(image);row=next(iter(other["archiveCoverage"]["syftGoVendorManifests"].values()));row["diffID"]=layers[-1];row["packedLayerDigest"]=packs[-1]
+        with self.assertRaises(ValueError):verify_syft_vendor_identity(other,stage,base)
+        other=copy.deepcopy(image);other["archiveCoverage"]["syftGoVendorBaseProof"]["noLaterVendorTreeWritesOrWhiteoutsOrLinks"]=False
+        with self.assertRaises(ValueError):verify_syft_vendor_identity(other,stage,base)
+        with self.assertRaises(ValueError):verify_syft_vendor_identity(image,stage|{"configDigest":"sha256:"+"0"*64},base)
         row=actual("syft");p=reviewed(row,"syft")
         d=disposition("syft",p,report([GO,ALIAS]),{(M,V):row},True,vendor_coords={(M,V)})
         self.assertEqual(d["matchedReviewedNotApplicable"],0)

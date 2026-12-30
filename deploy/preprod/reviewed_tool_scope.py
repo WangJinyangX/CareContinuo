@@ -24,6 +24,38 @@ GO_TOOL_VENDOR_MODULES = frozenset(("github.com/google/pprof", "github.com/ianla
 # Exact public official Go1.27.5 distribution source manifests. These bytes
 # were independently matched to the official distribution and actual Trivy
 # builder, but the Syft builder must provide its OWN verified layer identity.
+# Verified exact Docker Official Image Go base from the two actual latest
+# selected stage receipts and public registry raw index/platform manifests.
+SYFT_GO_BASE_REFERENCE = "golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968"
+SYFT_GO_BASE = {
+    "rootDigest": "sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968",
+    "platformManifestDigest": "sha256:36cfc34f83827376c65008785f9be4be7928cfc9ac6c211f891b5380c15e4f5c",
+    "configDigest": "sha256:3eb57f1b6adebd88f6afa0ff32e7071071e3155c5bc6354b2997e993652b81dc",
+    "layers": ["sha256:75f1d9657d880da5f75298e8f40e9928bb6e260c50d26f97af196845307e3064", "sha256:f3f7da6b00d689095d7198427f2b81713afb62eef2faa85ccad5249302a7f84c", "sha256:c62b0148386f88f9c74f756825345851d7fd5983873fdf5b46e9c7b27207496f", "sha256:0651554b39f1440ea7b1938dcb3ce317b9992a18b0cd95272330a2d4a30804d5", "sha256:5f70bf18a086007016e948b04aed3b82103a36bea41755b6cddfaf10ace3c6ef"],
+    "packedLayerDigests": ["sha256:881fc932939efef04ca120ad44bbd2c0917851eb247aa4995428afb1e80ede17", "sha256:72f614bf3966409bd2ca80488bd492f9bf3a8f2d66f7d1b4404ded9f7ca83924", "sha256:690722e8f1df5048295007d73ea58a54f9aa14d3b57620d0c399b4aea0e5ad19", "sha256:9f2118ea6240aa9991ee11cc0aad94c98c666be58034065bbea453eef898e8ca", "sha256:4f4fb700ef54461cfa02571ae0db9a0dc1e0cdb5577484a6d75e68dc38e8acc1"],
+}
+GO_VENDOR_ROOTS = ("usr/local/go/src/vendor", "usr/local/go/src/cmd/vendor")
+
+
+def reviewed_syft_vendor_base(base, stage):
+    registry = base.get("registry", {})
+    actual = {"rootDigest": registry.get("rootDigest"), "platformManifestDigest": registry.get("platformManifestDigest"),
+              "configDigest": registry.get("configDigest"), "layers": base.get("layers"), "packedLayerDigests": registry.get("compressedLayers")}
+    if (base.get("ref") != SYFT_GO_BASE_REFERENCE or actual != SYFT_GO_BASE or base.get("configDigest") != actual["configDigest"]
+            or stage.get("platform") != base.get("platform") or stage.get("layers", [])[:len(actual["layers"])] != actual["layers"]):
+        raise ValueError("Actual Syft compiler does not descend from the exact reviewed official Go base")
+    return actual
+
+
+def vendor_base_archive_proof(base, actual_layers, actual_packed):
+    if not base or len(base.get("layers", [])) != len(base.get("packedLayerDigests", [])) or not base["layers"]:
+        raise ValueError("Missing verified official Go base layer chain")
+    count = len(base["layers"])
+    if actual_layers[:count] != base["layers"] or actual_packed[:count] != base["packedLayerDigests"] or len(actual_layers) != len(actual_packed) or len(actual_layers) < count:
+        raise ValueError("Actual Syft builder official Go layer prefix differs")
+    return {"officialBase": base, "protectedVendorRoots": list(GO_VENDOR_ROOTS), "checkedLaterLayerCount": len(actual_layers) - count, "noLaterVendorTreeWritesOrWhiteoutsOrLinks": True}
+
+
 GO_VENDOR_MANIFESTS = {
     "usr/local/go/src/vendor/modules.txt": (986, "94e8a66588033bd30b6547250898f776102314a08b2f6adbc05dc9caa0d0e65e", (
         ("golang.org/x/crypto", "0.52.1-0.20260526024921-9beb694f9766"), ("golang.org/x/net", "0.55.1-0.20261201025511-4a8894ccf416"), ("golang.org/x/sys", "0.45.0"), ("golang.org/x/text", "0.37.0"))),
@@ -56,7 +88,7 @@ def vendor_manifest_identity(path, data, diff_id, packed, expected):
     return {"bytes": size, "sha256": digest, "diffID": diff_id, "packedLayerDigest": packed, "coordinates": [list(pair) for pair in sorted(parsed)]}
 
 
-def verify_syft_vendor_identity(image, expected_image):
+def verify_syft_vendor_identity(image, expected_image, expected_base):
     """Actual Syft build-stage archive only; no borrowing Trivy's runtime result."""
     if any(image.get(k) != expected_image.get(k) for k in ("configDigest", "platformId", "layers")):
         raise ValueError("Actual Go vendor identity belongs to different build stage")
@@ -66,7 +98,10 @@ def verify_syft_vendor_identity(image, expected_image):
     actual = archive.get("syftGoVendorManifests", {})
     if layers != expected_image["layers"] or len(layers) != len(packed) or not layers or set(actual) != set(GO_VENDOR_MANIFESTS):
         raise ValueError("Incomplete actual Syft Go vendor selected-layer identity")
-    pairs = set(zip(layers, packed, strict=True))
+    if expected_base != SYFT_GO_BASE or archive.get("syftGoVendorBaseProof") != vendor_base_archive_proof(expected_base, layers, packed):
+        raise ValueError("Missing unchanged actual official compiler vendor source layer proof")
+    count = len(expected_base["layers"])
+    pairs = set(zip(layers[:count], packed[:count], strict=True))
     coords = set()
     for name, (size, digest, rows) in GO_VENDOR_MANIFESTS.items():
         a = actual[name]
@@ -120,6 +155,7 @@ def original_records(doc):
 
     wire = [{} for _ in queries]
     completed = set()
+    duplicate_wire_occurrences = 0
     expected_tokens = {i: None for i in range(len(queries))}
     seen_tokens = {i: set() for i in range(len(queries))}
     for page in doc.get("originalPages", []):
@@ -141,11 +177,19 @@ def original_records(doc):
             else:
                 completed.add(i)
             for n, modified in vulns(result).items():
-                if n in wire[i] and wire[i][n] != modified:
-                    raise ValueError("Inconsistent duplicate official response")
+                if n in wire[i]:
+                    if wire[i][n] != modified:
+                        raise ValueError("Inconsistent duplicate official response")
+                    # Count the original wire occurrence; never silently reduce
+                    # raw findings through a repeated ID on a later response page.
+                    duplicate_wire_occurrences += 1
                 wire[i][n] = modified
     if completed != set(range(len(queries))) or any(actual != vulns(r) for actual, r in zip(wire, responses, strict=True)):
         raise ValueError("Original official wire and merged records differ")
+    if duplicate_wire_occurrences:
+        # The full original wire pages are already retained by the scanner.
+        # A fixed numeric diagnostic and hard failure preserve this discrepancy.
+        raise ValueError(f"Duplicate original advisory wire occurrences: {duplicate_wire_occurrences}")
     return {(name, version, n): modified for (name, version), row in zip(coords, wire, strict=True) for n, modified in row.items()}
 
 
