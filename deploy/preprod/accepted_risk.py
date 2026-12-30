@@ -8,7 +8,7 @@ from pathlib import Path
 
 from reviewed_tool_scope import original_records
 
-POLICY_SHA = "384ec7a85e30f21bdf86ddba81d7878d4e77ba63274b4e26850eb6180fec2ccc"
+POLICY_SHA = "1f22496687832f96c6f20d47695fd3132118d6936d04bd6fa52bb318ac8c43d3"
 POLICY = Path(__file__).with_name("accepted_risk_policy.json")
 NORM = "vendor/golang.org/x/text/unicode/norm"
 TRIVY_TUPLE = ("VulnerabilityID","PkgName","InstalledVersion","FixedVersion","Severity","LastModifiedDate","Status")
