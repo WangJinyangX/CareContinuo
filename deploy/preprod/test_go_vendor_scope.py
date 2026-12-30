@@ -123,13 +123,42 @@ class ExactGoVendorScopeTests(unittest.TestCase):
     def test_aggregate_is_only_fixed_typed_fields(self):
         secret="UNTRUSTED-FREE-TEXT/never-print"
         result=g.safe_gate_projection(1,2,3,4,1,True,True,{"unresolvedOriginalFindings":5,"incompleteBaseCount":0},
-            {secret:{"status":"measured","consumers":[secret],"findings":{"HIGH":3},"error":secret},
+            {secret:{"status":"measured","consumers":[secret],"findings":dict.fromkeys(g.SEVERITIES,0)|{"HIGH":3},"error":secret},
              "2":{"status":"incomplete","consumers":["trivy:scanner-tools"],"findings":{"HIGH":secret}}},
             {secret:{"findings":1},"trivy-tool":{"findings":19,"unresolvedFindings":1,"acceptedRiskDisposition":{"acceptedRiskFindings":0},"raw":secret}})
         self.assertNotIn(secret,json.dumps(result));self.assertEqual(result["incompleteGoVendorScope"],1)
         self.assertEqual(result["unknownDependencyScopeCount"],1);self.assertIsNone(result["dependencyUnresolvedFinalSummary"])
         self.assertEqual(result["stageGroups"]["unknown"]["raw"],3);self.assertEqual(result["stageGroups"]["trivy"]["unknownCount"],1)
         self.assertEqual(result["dependencyScopes"]["trivy-tool"],{"raw":19,"unresolved":1,"acceptedRisk":0})
+
+
+    def test_missing_and_malformed_severity_counts_are_not_zero(self):
+        valid=dict.fromkeys(g.SEVERITIES,0)|{"HIGH":2}
+        wrong={"1":{"status":"incomplete","consumers":["trivy:scanner-tools"]}}
+        variants=[{}, {"HIGH":0}, valid|{"UNRECOGNIZED":0}, valid|{"HIGH":False}, valid|{"HIGH":"2"}, valid|{"LOW":-1}, []]
+        for i,findings in enumerate(variants,2):
+            wrong[str(i)]={"status":"incomplete","consumers":["trivy:scanner-tools"],"findings":findings,
+                           "acceptedRiskDisposition":{"unresolvedFindings":0}}
+        wrong["9"]={"status":"incomplete","consumers":["trivy:scanner-tools"],"findings":valid}
+        wrong["10"]={"status":"measured","consumers":["trivy:scanner-tools"],"findings":valid,
+                     "acceptedRiskDisposition":{"unresolvedFindings":1}}
+        projection=g.safe_gate_projection(0,0,0,0,0,False,False,{},wrong,{})
+        self.assertEqual(projection["stageGroups"]["trivy"],{"measured":1,"incomplete":9,"raw":4,"unresolved":3,"unknownCount":8})
+
+    def test_missing_dependency_scopes_block_favorable_final_summary(self):
+        def project(rows,hosted=False,preprod=False):
+            return g.safe_gate_projection(0,0,0,0,0,False,False,{},{},rows,hosted=hosted,preprod=preprod)
+        empty=project({});self.assertEqual(empty["missingDependencyScopeCount"],len(g.COMMON_SCOPES));self.assertIsNone(empty["dependencyUnresolvedFinalSummary"])
+        common={scope:{"findings":0} for scope in g.COMMON_SCOPES}
+        actual=project(common);self.assertEqual(actual["missingDependencyScopeCount"],0);self.assertEqual(actual["dependencyUnresolvedFinalSummary"],0)
+        for scope in ("trivy-tool","syft-tool"):
+            missing=dict(common);missing.pop(scope);actual=project(missing)
+            self.assertEqual(actual["missingDependencyScopeCount"],1);self.assertIsNone(actual["dependencyUnresolvedFinalSummary"])
+        hosted=common|{scope:{"findings":0} for scope in g.HOST_SCOPES}
+        self.assertEqual(project(hosted,True,True)["dependencyUnresolvedFinalSummary"],0)
+        self.assertEqual(project(hosted,True,False)["missingDependencyScopeCount"],1)
+        self.assertIsNone(project(hosted,True,False)["dependencyUnresolvedFinalSummary"])
+        self.assertEqual(project(hosted|{"python-ci":{"findings":5}},True,False)["dependencyUnresolvedFinalSummary"],5)
 
 
 if __name__ == "__main__":unittest.main()

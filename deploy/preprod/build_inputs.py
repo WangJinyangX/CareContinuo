@@ -1760,7 +1760,8 @@ def scan(directory, compose, preprod):
         if (source_findings or dependency_findings or incomplete_native or incomplete_maven_archives or incomplete_vendor_scope or incomplete_gosu or expired_risk_window or base_dispositions["unresolvedOriginalFindings"] or base_dispositions["incompleteBaseCount"] or
             any(r["status"]!="measured" or (not all(c.startswith("base:") for c in r["consumers"]) and r.get("acceptedRiskDisposition",{}).get("unresolvedFindings",sum(r["findings"].values()))) for r in all_results.values())):
             try:
-                projection=go_vendor_scope.safe_gate_projection(source_findings,dependency_findings,incomplete_native,incomplete_maven_archives,incomplete_vendor_scope,incomplete_gosu,expired_risk_window,base_dispositions,all_results,json.loads((reports/"resolved-advisories-summary.json").read_bytes()))
+                projection=go_vendor_scope.safe_gate_projection(source_findings,dependency_findings,incomplete_native,incomplete_maven_archives,incomplete_vendor_scope,incomplete_gosu,expired_risk_window,base_dispositions,all_results,json.loads((reports/"resolved-advisories-summary.json").read_bytes()),
+                    hosted=os.environ.get("GITHUB_ACTIONS")=="true" and os.environ.get("GITHUB_REPOSITORY")=="WangJinyangX/CareContinuo",preprod=preprod)
             except (OSError,ValueError,TypeError,KeyError,AttributeError):
                 projection={"projectionUnavailable":True}
             print("Stage scan aggregate blocked: "+json.dumps(projection,sort_keys=True,separators=(",",":")),flush=True)

@@ -183,18 +183,32 @@ def apply_scope(tool, disposition, records, actual_rows, replacements, actual_ve
 # values. An unknown shape reports incomplete, not a favorable zero.
 DEPENDENCY_SCOPES = ("go-build", "maven-build", "maven-ci", "maven-launcher", "node-embedded-npm", "node-host-os", "npm-build", "npm-ci", "npm-lock", "python-ci", "python-lock", "python-native-wheel", "python-runtime", "python-toolchain", "syft-tool", "trivy-tool")
 
+HOST_SCOPES = frozenset(("maven-ci", "node-embedded-npm", "node-host-os", "npm-ci"))
+VERIFY_ONLY_SCOPES = frozenset(("python-ci",))
+COMMON_SCOPES = frozenset(DEPENDENCY_SCOPES) - HOST_SCOPES - VERIFY_ONLY_SCOPES
+SEVERITIES = frozenset(("UNKNOWN", "LOW", "MEDIUM", "HIGH", "CRITICAL"))
+
+
+def required_dependency_scopes(hosted, preprod):
+    if type(hosted) is not bool or type(preprod) is not bool:
+        raise ValueError("Unknown aggregate dependency scope mode")
+    return COMMON_SCOPES | (HOST_SCOPES if hosted else set()) | (VERIFY_ONLY_SCOPES if hosted and not preprod else set())
+
 
 def count(value):
     return value if type(value) is int and 0 <= value < 2**31 else None
 
 
-def safe_gate_projection(source, dependency, native, maven, vendor_gaps, gosu, expired, base, stages, scope_summary):
+def safe_gate_projection(source, dependency, native, maven, vendor_gaps, gosu, expired, base, stages, scope_summary, *, hosted=False, preprod=False):
+    required = required_dependency_scopes(hosted, preprod)
     result = {"sourceFindings": count(source), "dependencyUnresolvedAtResolution": count(dependency), "incompleteNative": count(native),
               "incompleteGoVendorScope": count(vendor_gaps),
               "incompleteMavenArchives": count(maven), "incompleteGosu": gosu is not False, "riskWindowExpired": expired is not False,
               "baseUnresolved": count(base.get("unresolvedOriginalFindings")), "baseIncomplete": count(base.get("incompleteBaseCount")),
               "stageCount": count(len(stages)), "stageIncomplete": count(sum(r.get("status") != "measured" for r in stages.values())),
-              "dependencyScopes": {}, "unknownDependencyScopeCount": count(len(set(scope_summary) - set(DEPENDENCY_SCOPES)))}
+              "dependencyScopes": {}, "unknownDependencyScopeCount": count(len(set(scope_summary) - set(DEPENDENCY_SCOPES))),
+              "missingDependencyScopeCount": count(len(required - set(scope_summary))),
+              "unexpectedKnownDependencyScopeCount": count(len((set(scope_summary) & set(DEPENDENCY_SCOPES)) - required))}
     for name in DEPENDENCY_SCOPES:
         if name not in scope_summary:
             continue
@@ -202,7 +216,7 @@ def safe_gate_projection(source, dependency, native, maven, vendor_gaps, gosu, e
         result["dependencyScopes"][name] = {"raw": count(item.get("findings")), "unresolved": count(item.get("unresolvedFindings", item.get("findings"))),
             "acceptedRisk": count(item.get("acceptedRiskDisposition", {}).get("acceptedRiskFindings", 0))}
     final_counts = [row["unresolved"] for row in result["dependencyScopes"].values()]
-    result["dependencyUnresolvedFinalSummary"] = (count(sum(final_counts)) if not result["unknownDependencyScopeCount"]
+    result["dependencyUnresolvedFinalSummary"] = (count(sum(final_counts)) if result["unknownDependencyScopeCount"] == result["missingDependencyScopeCount"] == result["unexpectedKnownDependencyScopeCount"] == 0
         and all(v is not None for v in final_counts) else None)
     # Independent fixed stage groups; a mixed consumer contributes to each
     # applicable group; an unrecognized group is counted, not printed.
@@ -225,8 +239,11 @@ def safe_gate_projection(source, dependency, native, maven, vendor_gaps, gosu, e
                 roles.add("application")
             else:
                 roles.add("unknown")
-        numbers = [count(v) for v in row.get("findings", {}).values()]
-        raw = count(sum(numbers)) if all(v is not None for v in numbers) else None
+        findings = row.get("findings")
+        # An incomplete scan may fail before producing any raw severity counts.
+        # Missing/extra/invalid severities are unknown, not a measured zero.
+        numbers = [count(v) for v in findings.values()] if type(findings) is dict and set(findings) == SEVERITIES else None
+        raw = count(sum(numbers)) if numbers is not None and all(v is not None for v in numbers) else None
         unresolved = count(row.get("acceptedRiskDisposition", {}).get("unresolvedFindings", raw))
         for g in roles or {"unknown"}:
             target = groups[g]
