@@ -35,6 +35,8 @@ jobs:
       COMPOSE_FILE: compose.yaml:deploy/compose/verify.yaml
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2 # PR merge and its exact source-head commit for bounded preverification scope
       - name: Apply the available official mapped host glibc maintenance update
         run: bash deploy/preprod/host-apt-repair.sh
       - uses: actions/setup-java@v5
@@ -156,6 +158,8 @@ jobs:
       CARE_TEST_PYTHON: python3
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2 # PR merge and its exact source-head commit for bounded preverification scope
       - name: Apply the available official mapped host glibc maintenance update
         run: bash deploy/preprod/host-apt-repair.sh
       - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0

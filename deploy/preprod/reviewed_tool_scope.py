@@ -128,7 +128,7 @@ def policy_document():
     return doc
 
 
-def original_records(doc):
+def original_records(doc, *, ecosystem="Go"):
     """Reconcile all complete querybatch records with the original official wire pages."""
     queries, responses = doc.get("queries"), doc.get("responses")
     if doc.get("complete") is not True or not isinstance(queries, list) or not queries or not isinstance(responses, list) or len(queries) != len(responses):
@@ -136,7 +136,7 @@ def original_records(doc):
     coords = []
     for q in queries:
         pkg = q.get("package", {})
-        if pkg.get("ecosystem") != "Go" or not isinstance(pkg.get("name"), str) or not isinstance(q.get("version"), str) or not pkg["name"] or not q["version"]:
+        if pkg.get("ecosystem") != ecosystem or not isinstance(pkg.get("name"), str) or not isinstance(q.get("version"), str) or not pkg["name"] or not q["version"]:
             raise ValueError("Unexpected actual Go advisory coordinate")
         coords.append((pkg["name"], q["version"]))
     if len(set(coords)) != len(coords):

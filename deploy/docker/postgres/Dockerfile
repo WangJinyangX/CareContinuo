@@ -1,5 +1,5 @@
 FROM golang:1.27.5-alpine3.24@sha256:b06f2e2c1335c73a9a528db388690cf5190e2d93d1352bfe962ddd2cfc21b968 AS gosu
-ENV CGO_ENABLED=0 GOTOOLCHAIN=local
+ENV CGO_ENABLED=0 GOTOOLCHAIN=local GOENV=off GOWORK=off GOFLAGS=""
 RUN apk upgrade --no-cache && apk add --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3>=3.5.9-r2' bash coreutils
 WORKDIR /src
 ADD --checksum=sha256:2b70da8a5480fafedc16bb1fc91b572f064d03df736cbd91a616af2f1b66ab51 https://codeload.github.com/tianon/gosu/tar.gz/29b939aa5bd4dc588af765b8248f6e39150d2565 /tmp/gosu.tar.gz
@@ -11,7 +11,13 @@ RUN tar -xzf /tmp/gosu.tar.gz --strip-components=1 \
     && tar -xOzf /tmp/fake-git.tar.gz fake-git-aaa875961611764a86a21cf80c250929a7786179/fake-git.sh > /usr/local/bin/git \
     && echo '6ffaef5b0b820070c02253fb27bd07f62d1e501e757f71d8b501f1c8e17d828e  /usr/local/bin/git' | sha256sum -c - \
     && chmod 0755 /usr/local/bin/git && mkdir .git \
+    && sha256sum go.mod go.sum > /tmp/gosu-compile-locks.sha256 \
     && FAKEGIT_GO_REVISION=1.20 FAKEGIT_GO_SEMVER=v1.20.0 go build -mod=readonly -trimpath -buildvcs=true -ldflags='-d -w' -o /gosu . \
+    && GOPROXY=off GOSUMDB=off FAKEGIT_GO_REVISION=1.20 FAKEGIT_GO_SEMVER=v1.20.0 go list -mod=readonly -trimpath -buildvcs=true -ldflags='-d -w' -deps -f '{{.ImportPath}}' . > /tmp/gosu-compiled-packages.txt \
+    && go env -json GOVERSION GOOS GOARCH CGO_ENABLED GOTOOLCHAIN GOENV GOWORK GOAMD64 GOFLAGS > /tmp/gosu-compile-env.json \
+    && sha256sum -c /tmp/gosu-compile-locks.sha256 \
+    && sha256sum /gosu > /tmp/gosu-compile-binary.sha256 \
+    && (status=0; go tool nm -size /gosu > /tmp/gosu-nm.txt 2>/dev/null || status=$?; printf '%s\n' "$status" > /tmp/gosu-nm-status.txt) \
     && go version -m /gosu > /tmp/gosu-build-info \
     && go list -mod=readonly -m -json all > /tmp/gosu-module-graph.json \
     && grep -F v1.20.0 /tmp/gosu-build-info \

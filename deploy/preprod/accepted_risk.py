@@ -1,0 +1,182 @@
+"""One short-lived, independently reviewed PR scope; original risks stay visible."""
+import hashlib
+import json
+import re
+from collections import Counter
+from datetime import datetime, timezone
+from pathlib import Path
+
+from reviewed_tool_scope import original_records
+
+POLICY_SHA = "5dbbb0427c16974f458eb7aec99c5f58f8a573438ea435a0a804834d4f7bd587"
+POLICY = Path(__file__).with_name("accepted_risk_policy.json")
+NORM = "vendor/golang.org/x/text/unicode/norm"
+TRIVY_TUPLE = ("VulnerabilityID","PkgName","InstalledVersion","FixedVersion","Severity","LastModifiedDate","Status")
+
+
+def sha(data):
+    return hashlib.sha256(data).hexdigest()
+
+
+def policy_document():
+    data=POLICY.read_bytes()
+    if sha(data)!=POLICY_SHA:raise ValueError("Unreviewed temporary accepted-risk snapshot")
+    policy=json.loads(data)
+    if policy["schema"]!=1 or any(len(policy["host"]["jobs"][j]["rows"])!=7 for j in ("verify","preproduction")) or len(policy["keycloak"]["rpmRaw62"])!=62:
+        raise ValueError("Unexpected fixed risk policy scope")
+    return policy
+
+
+def bind_context(policy, env, build, merge_parents, source_parents, *, preprod, at=None):
+    """Only one direct correction after c9 on PR35, attempt 1, before expiry.
+    A new independent source and official status review is needed for any
+    later acceptance/promotion; never apply this snapshot on main/tag/dispatch.
+    """
+    at=datetime.now(timezone.utc) if at is None else at
+    job="preproduction" if preprod else "verify"
+    revision=build.get("revision")
+    if (env.get("GITHUB_ACTIONS")!="true" or env.get("GITHUB_REPOSITORY")!=policy["repository"]
+            or env.get("GITHUB_EVENT_NAME")!="pull_request" or env.get("GITHUB_REF")!="refs/pull/35/merge"
+            or env.get("GITHUB_HEAD_REF")!="build/stage-evidence" or env.get("GITHUB_BASE_REF")!="main"
+            or env.get("GITHUB_JOB")!=job or env.get("GITHUB_RUN_ATTEMPT")!="1"
+            or not re.fullmatch(r"[1-9][0-9]{0,19}",env.get("GITHUB_RUN_ID",""))
+            or revision!=env.get("GITHUB_SHA") or not re.fullmatch(r"[0-9a-f]{40}",revision or "")
+            or not re.fullmatch(r"[0-9a-f]{40}",build.get("tree","")) or len(merge_parents)!=3
+            or merge_parents[:2]!=[revision,policy["baseSHA"]] or
+            source_parents!=[merge_parents[2],policy["candidateParentSHA"]]
+            or not re.fullmatch(r"[0-9a-f]{40}",merge_parents[2]) or not (
+                datetime.fromisoformat(policy["validFrom"])<=at<datetime.fromisoformat(policy["expiresAt"]))):
+        return None
+    return {"repository":policy["repository"],"pullRequest":35,"revision":revision,"tree":build["tree"],
+            "sourceHead":merge_parents[2],"run":env["GITHUB_RUN_ID"],"attempt":1,"job":job,
+            "checkedAt":at.isoformat(),"expiresAt":policy["expiresAt"],"policySHA256":POLICY_SHA,
+            "promotionAllowed":False,"postRunIndependentOfficialStatusReviewRequired":True}
+
+
+def result(raw_count, rows, context, *, reason, original_sha, previously_reviewed=0):
+    if type(raw_count) is not int or raw_count<0 or type(previously_reviewed) is not int or previously_reviewed<0 or len(rows)+previously_reviewed>raw_count:
+        raise ValueError("Invalid raw risk accounting")
+    return {"rawOriginalFindings":raw_count,"previouslyReviewedNotApplicable":previously_reviewed,
+            "unresolvedBeforeAcceptedRisk":raw_count-previously_reviewed,"acceptedRiskFindings":len(rows),
+            "unresolvedFindings":raw_count-previously_reviewed-len(rows),"acceptedUnremediatedRiskRows":rows,
+            "reason":reason,"currentOriginalReportSHA256":original_sha,
+            "preverificationContext":context,"promotionAllowed":False}
+
+
+def expire(disposition):
+    """Preserve a former candidate decision, but never count expired rows."""
+    return {**disposition,"expiredCandidateRows":disposition["acceptedUnremediatedRiskRows"],
+            "acceptedUnremediatedRiskRows":[],"acceptedRiskFindings":0,
+            "unresolvedFindings":disposition["unresolvedBeforeAcceptedRisk"],
+            "reason":"snapshot expired before completion; all unremediated candidate rows unresolved"}
+
+
+def mapped_roles(actual, source, version):
+    found=[]
+    for row in actual["dynamicLibraries"]:
+        for owner in row.get("installedPackages",[]):
+            if (owner.get("source"),owner.get("sourceVersion"))==(source,version):
+                found.append({"binary":owner["binary"],"binaryVersion":owner["binaryVersion"],"fileSHA256":row["sha256"]})
+    return Counter(tuple(sorted(v.items())) for v in found)
+
+
+def host_risks(policy, context, actual, original, original_sha, findings):
+    rows=[]
+    if context:
+        wanted=policy["host"]["jobs"][context["job"]]
+        actual_records=original_records(original,ecosystem="Ubuntu:26.04:LTS")
+        expected={(v["source"],v["sourceVersion"],v["id"]):v["providerModified"] for v in wanted["rows"]}
+        if (actual_records==expected and findings==len(expected)==7 and actual["distribution"]==wanted["actualDistribution"]
+                and actual["runtime"]["glibc"]==wanted["actualGlibc"] and actual["files"]["bin/node"]==wanted["actualNodeFileSHA256"]
+                and all(v["fixedVersions"]==[] and v["officialSupportedNoNewPublishedSource"] is True and
+                        mapped_roles(actual,v["source"],v["sourceVersion"])==Counter(tuple(sorted(x.items())) for x in v["actualMappedBinaryRoles"])
+                        for v in wanted["rows"])):
+            rows=wanted["rows"]
+    return result(findings,rows,context,reason="actual hosted runner no compatible source patch; disposable CI Node tool only" if rows else "host current role, raw IDs, window, or physical source differs",original_sha=original_sha)
+
+
+def tool_risk(policy,context,tool,record,directory,original,original_sha,disposition,actual_syft_vendor):
+    rows=[]
+    count=disposition["unresolvedFindings"]
+    if context and tool in ("trivy","syft"):
+        g=policy["go5970"]
+        wanted=g["jobs"][context["job"]][tool]
+        target=(g["officialPackage"],g["officialVendorVersion"],g["officialID"])
+        actual=original_records(original)
+        candidates=[v for v in disposition["unresolvedOriginalRows"] if (tuple(v["coordinate"]),v["id"],v["modified"])==(target[:2],target[2],g["providerModified"])]
+        raw=directory/(tool+"-tool")
+        testname="test-packages.json" if tool=="trivy" else "test-packages.txt"
+        compile=(raw/"compiled-packages.txt").read_bytes()
+        tests=(raw/testname).read_bytes()
+        # The Trivy parser already verifies this exact JSON-stream graph and
+        # the compiler vendor manifests. Syft has its own measured immutable
+        # official-Go base, ordered layers, protected vendor tree and manifests.
+        if tool=="trivy":
+            from trivy_tool import json_stream
+            test_present=any(x.get("ImportPath")==NORM for x in json_stream(tests))
+            vendor_present=(record.get("toolSourceProof",{}).get("goVersion")=="go1.27.5"
+                and record["resolvedInputs"].get("go-stdlib-vendors.txt")==sha((raw/"go-stdlib-vendors.txt").read_bytes())
+                and record["resolvedInputs"].get("go-tool-vendors.txt")==sha((raw/"go-tool-vendors.txt").read_bytes()))
+        else:
+            test_present=NORM in tests.decode("utf8").splitlines()
+            vendor_present=actual_syft_vendor is not None and target[:2] in actual_syft_vendor
+        if (disposition["actualIdentityMatches"] is True and len(candidates)==1 and actual.get(target)==g["providerModified"]
+                and wanted["currentVendorRecord"]==[target[0],target[1],g["providerModified"]]
+                and record["binarySha256"]==wanted["scannerBinarySHA256"]
+                and sha(compile)==record["resolvedInputs"]["compiled-packages.txt"]==wanted["actualCompilationGraphSHA256"]
+                and sha(tests)==record["resolvedInputs"][testname]==wanted["actualTestGraphSHA256"]
+                and NORM in compile.decode("utf8").splitlines() and test_present and vendor_present
+                and wanted["actualCompilationExactVendorPackagePresent"] is True and wanted["actualTestExactVendorPackagePresent"] is True):
+            rows=[{"coordinate":list(target[:2]),"id":target[2],"modified":g["providerModified"],
+                   "officialDetailSHA256":g["officialDetailSHA256"],"officialNoCompatibleGoReleaseSHA256":g["priorOfficialSupportedLineBlockerSHA256"],
+                   "binarySHA256":record["binarySha256"],"compileGraphSHA256":sha(compile),"testGraphSHA256":sha(tests),
+                   "role":"actual auxiliary scanner build/test graph includes exact Go vendor norm; not a formal runtime waiver",
+                   "historicalSameIDOccurrencesRetained":sum(1 for k in actual if k[2]==target[2] and k!=target)}]
+    raw_count=disposition["rawOriginalFindings"]
+    prior=disposition["matchedReviewedNotApplicable"]
+    if raw_count!=count+prior:raise ValueError("Unreconciled original tool risk counts")
+    return result(raw_count,rows,context,reason="current exact auxiliary Go vendor unresolved row; no supported compatible Go backport" if rows else "auxiliary actual compiler/source/vendor/risk identity not matched",original_sha=original_sha,previously_reviewed=prior)
+
+
+def image_risks(policy,context,entry,report,report_sha,source_hashes,live,findings):
+    rows=[]
+    k=policy["keycloak"]
+    if (context and context["job"]=="preproduction" and entry["consumers"]==["preprod:idp"]
+            and entry["status"]=="measured" and entry["reportSha256"]==report_sha
+            and all(entry["image"].get(n)==v for n,v in k["actualOfficialImage"].items())
+            and source_hashes==k["publicMitigationSourceSHA256"]
+            and live=={"onlyInternalIdentityNetwork":True,"noDirectPublishedPorts":True,
+                      "exactReadOnlyRealmMount":True,"webLoopbackOnly":True}
+            and entry["findings"]==k["originalSeverityCounts"] and findings==63):
+        # All original occurrences must match, even if a scanner later reports
+        # a duplicate, a new coordinate, or a changed provider revision.
+        expected={tuple(v[n] for n in TRIVY_TUPLE):v for v in k["rpmRaw62"]}
+        java=k["javaRaw1"]
+        expected[tuple(java[n] for n in TRIVY_TUPLE)]=java
+        matched=[]
+        for report_result in report.get("Results",[]):
+            for finding in report_result.get("Vulnerabilities") or []:
+                key=tuple(finding.get(n) for n in TRIVY_TUPLE)
+                want=expected.get(key)
+                ident=finding.get("PkgIdentifier",{})
+                package=[p for p in report_result.get("Packages",[]) if ident.get("UID") and p.get("Identifier")==ident]
+                if want is None or key in matched or len(package)!=1:
+                    return result(findings,[],context,reason="unexpected/duplicate or unbound actual identity-provider advisory",original_sha=report_sha)
+                pkg=package[0]
+                if pkg.get("Name")!=want["PkgName"]:
+                    return result(findings,[],context,reason="identity-provider actual package mismatch",original_sha=report_sha)
+                if want is java:
+                    if (report_result.get("Type")!="jar" or pkg.get("Version")!=java["InstalledVersion"] or
+                            ident.get("PURL")!="pkg:maven/io.opentelemetry/opentelemetry-api@1.62.0" or
+                            java.get("upstreamLibraryFixExists") is not True or
+                            java.get("sameSupportedKeycloak26.8.4QuarkusPatchLineNotReleasedAtRecordedObservation") is not True):
+                        return result(findings,[],context,reason="actual integrated Java platform evidence differs",original_sha=report_sha)
+                elif (report_result.get("Type")!="redhat" or ident.get("PURL")!=want["actualPURL"] or
+                      pkg.get("ID")!=finding.get("PkgID") or
+                      any(pkg.get(n)!=want[v] for n,v in (("Version","actualBinaryVersion"),("Release","actualBinaryRelease"),
+                      ("Arch","actualPackageArch"),("SrcName","actualSourceName"),("SrcVersion","actualSourceVersion"),("SrcRelease","actualSourceRelease")))):
+                    return result(findings,[],context,reason="actual RPM release/source/architecture differs",original_sha=report_sha)
+                matched.append(key)
+        if len(expected)==len(matched)==63 and set(expected)==set(matched):
+            rows=list(expected.values())
+    return result(findings,rows,context,reason="actual preproduction synthetic identity service; vendor no compatible fix (Java upstream library fix exists); runtime risk retained" if rows else "actual identity service raw/physical/current-scope evidence differs",original_sha=report_sha)

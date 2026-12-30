@@ -1,0 +1,187 @@
+import base64
+import copy
+import json
+import unittest
+from datetime import datetime, timezone
+from tempfile import TemporaryDirectory
+from pathlib import Path
+
+import accepted_risk as ar
+import gosu_scope as gs
+from seal_evidence import accepted_risk_counts
+
+
+def report(ecosystem, rows):
+    queries=[]; responses=[]
+    for n,v,i,m in rows:
+        q={"package":{"ecosystem":ecosystem,"name":n},"version":v}
+        if q not in queries:
+            queries.append(q);responses.append({"vulns":[]})
+        responses[queries.index(q)]["vulns"].append({"id":i,"modified":m})
+    wire=base64.b64encode(json.dumps({"results":responses}).encode()).decode()
+    return {"complete":True,"queries":queries,"responses":responses,
+            "originalPages":[{"queryIndices":list(range(len(queries))),"queries":queries,"responseBase64":wire}]}
+
+
+class AcceptedRiskTests(unittest.TestCase):
+    def setUp(self):
+        self.policy=ar.policy_document()
+        self.context={"job":"verify"}
+
+    def test_context_is_short_exact_nonpromotion(self):
+        p=self.policy;rev="1"*40;head="2"*40
+        e={"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":p["repository"],"GITHUB_EVENT_NAME":"pull_request",
+           "GITHUB_REF":"refs/pull/35/merge","GITHUB_HEAD_REF":"build/stage-evidence","GITHUB_BASE_REF":"main",
+           "GITHUB_JOB":"verify","GITHUB_RUN_ATTEMPT":"1","GITHUB_RUN_ID":"123456","GITHUB_SHA":rev}
+        b={"revision":rev,"tree":"3"*40}
+        merge=[rev,p["baseSHA"],head];source=[head,p["candidateParentSHA"]]
+        at=datetime.fromisoformat(p["validFrom"])
+        def check(e=e,b=b,merge=merge,source=source,at=at,preprod=False):
+            return ar.bind_context(p,e,b,merge,source,preprod=preprod,at=at)
+        self.assertFalse(check()["promotionAllowed"])
+        for k,v in (("GITHUB_REPOSITORY","other/repo"),("GITHUB_EVENT_NAME","workflow_dispatch"),("GITHUB_REF","refs/pull/36/merge"),
+                    ("GITHUB_RUN_ATTEMPT","2"),("GITHUB_JOB","release"),("GITHUB_HEAD_REF","other"),("GITHUB_SHA","4"*40)):
+            with self.subTest(key=k):self.assertIsNone(check(e={**e,k:v}))
+        self.assertIsNone(check(merge=[rev,"4"*40,head]))
+        self.assertIsNone(check(source=[head,"4"*40]))
+        self.assertIsNone(check(at=datetime.fromisoformat(p["expiresAt"])))
+        self.assertIsNone(check(preprod=True))
+
+    def host_fixture(self):
+        wanted=self.policy["host"]["jobs"]["verify"]
+        actual={"distribution":wanted["actualDistribution"],"runtime":{"glibc":wanted["actualGlibc"]},"files":{"bin/node":wanted["actualNodeFileSHA256"]},"dynamicLibraries":[]}
+        for sv in {(v["source"],v["sourceVersion"]) for v in wanted["rows"]}:
+            one=next(v for v in wanted["rows"] if (v["source"],v["sourceVersion"])==sv)
+            for b in one["actualMappedBinaryRoles"]:
+                actual["dynamicLibraries"].append({"sha256":b["fileSHA256"],"installedPackages":[{"source":sv[0],"sourceVersion":sv[1],"binary":b["binary"],"binaryVersion":b["binaryVersion"]}]})
+        rows=[(r["source"],r["sourceVersion"],r["id"],r["providerModified"]) for r in wanted["rows"]]
+        return actual,rows
+
+    def test_host_all_seven_original_and_exact_physical(self):
+        actual,rows=self.host_fixture()
+        def eval(a=actual,r=rows,context=self.context):
+            return ar.host_risks(self.policy,context,a,report("Ubuntu:26.04:LTS",r),"a"*64,len(r))
+        v=eval();self.assertEqual((v["rawOriginalFindings"],v["acceptedRiskFindings"],v["unresolvedFindings"]),(7,7,0))
+        wrong=copy.deepcopy(actual);wrong["dynamicLibraries"][0]["sha256"]="0"*64
+        self.assertEqual(eval(a=wrong)["unresolvedFindings"],7)
+        wrong=copy.deepcopy(actual);wrong["files"]["bin/node"]["sha256"]="0"*64
+        self.assertEqual(eval(a=wrong)["unresolvedFindings"],7)
+        self.assertEqual(eval(r=[(*rows[0][:3],"changed"),*rows[1:]])["unresolvedFindings"],7)
+        self.assertEqual(eval(r=rows+[("glibc","new","NEW","changed")])["unresolvedFindings"],8)
+        self.assertEqual(eval(context=None)["unresolvedFindings"],7)
+
+    def test_host_duplicate_wire_rejected(self):
+        actual,rows=self.host_fixture()
+        d=report("Ubuntu:26.04:LTS",rows)
+        d["originalPages"].append(copy.deepcopy(d["originalPages"][0]))
+        with self.assertRaises(ValueError):ar.host_risks(self.policy,self.context,actual,d,"a"*64,7)
+
+    def test_tool_accepts_exact_unresolved_vendor_only_not_same_id_history(self):
+        p=copy.deepcopy(self.policy)
+        g=p["go5970"];n,v,i,m=g["officialPackage"],g["officialVendorVersion"],g["officialID"],g["providerModified"]
+        with TemporaryDirectory() as tmp:
+            d=Path(tmp);raw=d/"syft-tool";raw.mkdir()
+            compile=(ar.NORM+"\n").encode();test=compile+b"some.other.package\n"
+            for name,data in (("compiled-packages.txt",compile),("test-packages.txt",test)):(raw/name).write_bytes(data)
+            w=g["jobs"]["verify"]["syft"];w["actualCompilationGraphSHA256"]=ar.sha(compile);w["actualTestGraphSHA256"]=ar.sha(test)
+            rec={"binarySha256":w["scannerBinarySHA256"],"resolvedInputs":{"compiled-packages.txt":ar.sha(compile),"test-packages.txt":ar.sha(test)}}
+            disp={"actualIdentityMatches":True,"rawOriginalFindings":3,"matchedReviewedNotApplicable":1,"unresolvedFindings":2,
+                  "unresolvedOriginalRows":[{"coordinate":[n,v],"id":i,"modified":m},{"coordinate":[n,"0.31.0"],"id":i,"modified":m}]}
+            rr=report("Go",[(n,v,i,m),(n,"0.31.0",i,m),("already-reviewed","1.0","OLD","old")])
+            def eval(record=rec,original=rr,disposition=disp,vendor={(n,v)},context=self.context):
+                return ar.tool_risk(p,context,"syft",record,d,original,"b"*64,disposition,vendor)
+            result=eval()
+            self.assertEqual((3,1,1,1),tuple(result[k] for k in ("rawOriginalFindings","previouslyReviewedNotApplicable","acceptedRiskFindings","unresolvedFindings")))
+            self.assertEqual(result["acceptedUnremediatedRiskRows"][0]["historicalSameIDOccurrencesRetained"],1)
+            for k,params in (("vendor",{"vendor":set()}),("identity",{"disposition":{**disp,"actualIdentityMatches":False}}),
+                             ("binary",{"record":{**rec,"binarySha256":"f"*64}}),
+                             ("modified",{"original":report("Go",[(n,v,i,"changed"),(n,"0.31.0",i,m),("already-reviewed","1.0","OLD","old")])}),
+                             ("context",{"context":None})):
+                with self.subTest(k=k):self.assertEqual(eval(**params)["unresolvedFindings"],2)
+            (raw/"test-packages.txt").write_bytes(b"bad graph\n")
+            self.assertEqual(eval()["unresolvedFindings"],2)
+
+    def keycloak_fixture(self):
+        p=self.policy["keycloak"];groups={}
+        for i,w in enumerate(p["rpmRaw62"]+[p["javaRaw1"]]):
+            java=w is p["javaRaw1"];kind="jar" if java else "redhat"
+            r=groups.setdefault(kind,{"Type":kind,"Packages":[],"Vulnerabilities":[]})
+            ident={"PURL":"pkg:maven/io.opentelemetry/opentelemetry-api@1.62.0" if java else w["actualPURL"],
+                   "UID":ar.sha((str(i)+w["PkgName"]).encode())[:16]}
+            pkg={"Identifier":ident,"Name":w["PkgName"],"Version":w["InstalledVersion"] if java else w["actualBinaryVersion"]}
+            if not java:
+                pkg.update({"ID":"pkg"+str(i),"Release":w["actualBinaryRelease"],"Arch":w["actualPackageArch"],
+                    "SrcName":w["actualSourceName"],"SrcVersion":w["actualSourceVersion"],"SrcRelease":w["actualSourceRelease"]})
+            finding={n:w[n] for n in ar.TRIVY_TUPLE};finding["PkgIdentifier"]=ident
+            if not java:finding["PkgID"]=pkg["ID"]
+            r["Packages"].append(pkg);r["Vulnerabilities"].append(finding)
+        entry={"consumers":["preprod:idp"],"status":"measured","reportSha256":"c"*64,
+               "image":p["actualOfficialImage"],"findings":p["originalSeverityCounts"]}
+        live={k:True for k in ("onlyInternalIdentityNetwork","noDirectPublishedPorts","exactReadOnlyRealmMount","webLoopbackOnly")}
+        return entry,{"Results":list(groups.values())},live
+
+    def test_idp_exact_scope_and_unmodified_original_all_63(self):
+        entry,raw,live=self.keycloak_fixture();ctx={"job":"preproduction"}
+        hashes=self.policy["keycloak"]["publicMitigationSourceSHA256"]
+        def eval(entry=entry,raw=raw,live=live,ctx=ctx,hashes=hashes):
+            return ar.image_risks(self.policy,ctx,entry,raw,"c"*64,hashes,live,63)
+        result=eval();self.assertEqual((result["rawOriginalFindings"],result["acceptedRiskFindings"],result["unresolvedFindings"]),(63,63,0))
+        for params in ({"entry":{**entry,"consumers":["preprod:idp","api:final"]}},{"ctx":None},
+                       {"live":{**live,"webLoopbackOnly":False}},{"hashes":{}},
+                       {"entry":{**entry,"image":{**entry["image"],"layers":[]}}}):
+            with self.subTest(keys=list(params)):self.assertEqual(eval(**params)["unresolvedFindings"],63)
+        for field in ("InstalledVersion","LastModifiedDate","VulnerabilityID","FixedVersion"):
+            wrong=copy.deepcopy(raw);wrong["Results"][0]["Vulnerabilities"][0][field]="changed"
+            with self.subTest(field=field):self.assertEqual(eval(raw=wrong)["unresolvedFindings"],63)
+        wrong=copy.deepcopy(raw);wrong["Results"][0]["Packages"][0]["SrcName"]="changed"
+        self.assertEqual(eval(raw=wrong)["unresolvedFindings"],63)
+
+    def test_public_projection_does_not_hide_unrepaired_risks(self):
+        item=ar.result(10,[{"id":"public"}],self.context,reason="fixture",original_sha="d"*64,previously_reviewed=5)
+        counts=accepted_risk_counts(item,10);self.assertEqual((10,5,1,4),tuple(counts[k] for k in ("rawOriginalFindings","previouslyReviewedNotApplicable","acceptedRiskFindings","unresolvedFindings")))
+        with self.assertRaises(ValueError):accepted_risk_counts({**item,"unresolvedFindings":0},10)
+        expired=ar.expire(item);self.assertEqual(accepted_risk_counts(expired,10)["unresolvedFindings"],5)
+        self.assertEqual(expired["expiredCandidateRows"],item["acceptedUnremediatedRiskRows"])
+
+
+class GosuScopeTests(unittest.TestCase):
+    def fixture(self):
+        sha="a"*64;locks={"go.mod":"b"*64,"go.sum":"c"*64};payload={".":["file",493,sha,True]}
+        raw={"gosu-compile-locks.sha256":("b"*64+"  go.mod\n"+"c"*64+"  go.sum\n").encode(),
+            "gosu-compile-binary.sha256":(sha+"  /gosu\n").encode(),"gosu-compile-env.json":json.dumps(gs.ENV).encode(),
+            "gosu-compiled-packages.txt":b"runtime\ngithub.com/moby/sys/user\ngithub.com/tianon/gosu\n",
+            "gosu-nm-status.txt":b"0\n","gosu-nm.txt":b"  1234 12 T runtime.main\n  2345 23 T main.main\n"}
+        info=b"/gosu: go1.27.5\n\tpath\tgithub.com/tianon/gosu\n\tmod\tgithub.com/tianon/gosu\tv1.20.0\t\n"
+        info+=b"".join(b"\tbuild\t"+(k+"="+v+"\n").encode() for k,v in {"CGO_ENABLED":"0","GOOS":"linux","GOARCH":"amd64","GOAMD64":"v1","-trimpath":"true","-buildmode":"exe","-compiler":"gc",
+            "vcs":"git","vcs.revision":"1.20","vcs.modified":"false"}.items())
+        raw["gosu-build-info"]=info
+        kw={"source_locks":locks,"before":payload,"after":payload,"builder":{"configDigest":"x","layers":["a"]},
+            "final":{"configDigest":"y","layers":["b"]},"build_info":info}
+        return raw,kw
+
+    def test_gosu_positive_is_scope_only(self):
+        raw,kw=self.fixture();p=gs.proof(raw,**kw)
+        self.assertEqual(p["state"],"not-observed-in-complete-graph-and-nm")
+        self.assertTrue(p["scopeCompleteForCollection"]);self.assertIn("not-assessed",p["actualVulnerabilityDisposition"])
+        self.assertEqual(p["nmExactNormSymbols"],0)
+        self.assertEqual(p["actualCopiedBinarySHA256"],"a"*64)
+
+    def test_gosu_norm_and_unknown_never_become_a_pass(self):
+        raw,kw=self.fixture()
+        changes={"gosu-compiled-packages.txt":(gs.NORM+"\n").encode()+raw["gosu-compiled-packages.txt"]}
+        self.assertEqual(gs.proof({**raw,**changes},**kw)["state"],"actual-norm-observed")
+        row=(gs.NORM+".Form.method\n").encode()
+        self.assertEqual(gs.proof({**raw,"gosu-nm.txt":raw["gosu-nm.txt"]+b"3456 10 T "+row},**kw)["state"],"actual-norm-observed")
+        for nm,status in ((b"",b"0\n"),(b"unrecognised\n",b"0\n"),(b"",b"1\n")):
+            with self.subTest(status=status):
+                p=gs.proof({**raw,"gosu-nm-status.txt":status,"gosu-nm.txt":nm},**kw)
+                self.assertEqual(p["state"],"unknown-nm-unavailable-or-ambiguous")
+                self.assertFalse(p["scopeCompleteForCollection"]);self.assertIsNone(p["nmExactNormSymbols"])
+
+    def test_gosu_wrong_copy_magic_lock_graph_env_reject(self):
+        raw,kw=self.fixture()
+        for name,data in (("gosu-compile-binary.sha256",b"wrong"),("gosu-compile-locks.sha256",b"wrong"),
+                          ("gosu-compile-env.json",b"{}"),("gosu-compiled-packages.txt",b"runtime\n")):
+            with self.subTest(name=name),self.assertRaises(ValueError):gs.proof({**raw,name:data},**kw)
+        with self.assertRaises(ValueError):gs.proof(raw,**{**kw,"after":{".":["file",493,"a"*64,False]}})
+        with self.assertRaises(ValueError):gs.proof(raw,**{**kw,"before":{".":["file",493,"a"*64,False]},"after":{".":["file",493,"a"*64,False]}})

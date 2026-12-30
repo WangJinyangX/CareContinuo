@@ -23,6 +23,8 @@ import tomllib
 from tempfile import TemporaryDirectory, SpooledTemporaryFile
 from contextlib import nullcontext
 import maven_archive_scope as maven_scope
+import gosu_scope
+import accepted_risk
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'web'))
 from npm_evidence import reconcile as npm_reconcile, graph_plan as npm_graph_plan
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'agent'))
@@ -543,6 +545,34 @@ def export_inventory(image_id, location, track_elf=False, jar_capture=None, expe
     finally:
         run("docker", "rm", "-v", cid, stdout=subprocess.DEVNULL)
 
+def collect_bound_gosu_reports(stage):
+    """Read only the seven named fixed build reports, never start a container."""
+    verify_archive_export_image(stage)
+    cid=output("docker","create","--pull","never","--platform","linux/amd64","--network","none",
+               "--entrypoint","/evidence-not-executed",stage["ref"])
+    if not re.fullmatch(r"[0-9a-f]{64}",cid):raise ValueError("Unexpected stopped Gosu evidence container")
+    raw={}
+    try:
+        actual=output("docker","container","inspect","--format","{{.Image}}",cid)
+        if actual not in {stage["id"],stage["platformId"],stage["configDigest"]}:
+            raise ValueError("Gosu evidence container differs from selected stage")
+        for name in gosu_scope.FILES:
+            with subprocess.Popen(["docker","cp",f"{cid}:/tmp/{name}","-"],stdout=subprocess.PIPE) as proc:
+                with tarfile.open(fileobj=proc.stdout,mode="r|*") as archive:
+                    member=archive.next()
+                    if member is None or member.name!=name or not member.isfile() or member.size>16*1024*1024:
+                        raise ValueError("Unexpected Gosu evidence archive member")
+                    data=archive.extractfile(member).read(member.size+1)
+                    if len(data)!=member.size or archive.next() is not None:
+                        raise ValueError("Incomplete or extra Gosu evidence archive bytes")
+                    raw[name]=data
+                if proc.wait():raise ValueError("Actual Gosu evidence copy failed")
+        verify_archive_export_image(stage)
+        return raw
+    finally:
+        run("docker","rm","-v",cid,stdout=subprocess.DEVNULL)
+
+
 def compare_payload(before, after):
     if any(after.get(key) != value for key, value in before.items() if key != "." or len(before)==1):
         raise ValueError("Final payload differs from the selected build stage")
@@ -748,10 +778,10 @@ def build(directory, compose, project):
         # For the agent, obtain actual ELF magic from the same export bytes
         # used by the existing copied-payload hash check, with no second pull.
         api_application_archives={} if service=="api" else None
-        before_payload=export_inventory(stage["ref"],src,track_elf=service=="agent",jar_capture=api_application_archives,
-            expected_image=stage if service=="api" else None)
-        after_payload=export_inventory(row["final"]["ref"],dst,track_elf=service=="agent",
-            expected_image=row["final"] if service=="api" else None)
+        before_payload=export_inventory(stage["ref"],src,track_elf=service in {"agent","postgres"},jar_capture=api_application_archives,
+            expected_image=stage if service in {"api","postgres"} else None)
+        after_payload=export_inventory(row["final"]["ref"],dst,track_elf=service in {"agent","postgres"},
+            expected_image=row["final"] if service in {"api","postgres"} else None)
         row["copiedPayload"]=compare_payload(before_payload,after_payload)
         stage_name, path = REPORTS[service]
         name = service + "-resolved-inputs" + Path(path).suffix
@@ -819,6 +849,10 @@ def build(directory, compose, project):
             extra=directory/"gosu-build-info.txt"
             extract_report(row["stages"][stage_name]["image"]["ref"],"/tmp/gosu-build-info",extra)
             row["linkedGoBuildInfoSha256"]=digest(extra)
+            raw_gosu=collect_bound_gosu_reports(stage)
+            row["gosuActualDependencyAndELFScope"]=gosu_scope.proof(raw_gosu,
+                source_locks={name:digest(Path("deploy/docker/postgres")/name) for name in ("go.mod","go.sum")},
+                before=before_payload,after=after_payload,builder=stage,final=row["final"],build_info=extra.read_bytes())
             row["copiedGosuLicense"]=compare_payload(
                 export_inventory(row["stages"][stage_name]["image"]["ref"],"/src/LICENSE"),
                 export_inventory(row["final"]["ref"],"/usr/share/licenses/gosu/LICENSE"))
@@ -1335,7 +1369,52 @@ def trivy_tool_coordinates(directory,reports):
     return [(name,version.removeprefix("v")) for name,version in pairs]
 
 
-def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordinates):
+def risk_context(policy,record,preprod):
+    # A PR's synthetic merge commit includes both immutable parent headers.
+    # Use only these public Git object identities, never private event fields.
+    if os.environ.get("GITHUB_EVENT_NAME")!="pull_request" or os.environ.get("GITHUB_REF")!="refs/pull/35/merge":
+        return None
+    def parents(commit):
+        text=output("git","cat-file","commit",commit).split("\n\n",1)[0]
+        return [commit]+[line.removeprefix("parent ") for line in text.splitlines() if line.startswith("parent ")]
+    try:
+        merge=parents(record["revision"])
+        source=parents(merge[2]) if len(merge)==3 else []
+    except (subprocess.CalledProcessError,OSError,ValueError):return None
+    return accepted_risk.bind_context(policy,os.environ,record,merge,source,preprod=preprod)
+
+def current_idp_deployment_role(compose,cid):
+    """Only structural facts for this exact running synthetic IDP and Web.
+    Read no realm bytes, secret mount source, environment, or network addresses.
+    """
+    project=output("docker","inspect","--format",'{{index .Config.Labels "com.docker.compose.project"}}',cid)
+    names=output("docker","inspect","--format",'{{range $k, $_ := .NetworkSettings.Networks}}{{println $k}}{{end}}',cid).splitlines()
+    only_identity=False
+    if project=="carecontinuo-preprod-ci" and names==[project+"_identity"]:
+        metadata=output("docker","network","inspect","--format",
+            '{{.Internal}} {{index .Labels "com.docker.compose.project"}} {{index .Labels "com.docker.compose.network"}}',names[0])
+        only_identity=metadata=="true "+project+" identity"
+    configured=json.loads(output("docker","inspect","--format","{{json .HostConfig.PortBindings}}",cid))
+    published=json.loads(output("docker","inspect","--format","{{json .NetworkSettings.Ports}}",cid))
+    no_direct=not configured and not any((published or {}).values())
+    realm=output("docker","inspect","--format",
+        '{{range .Mounts}}{{if eq .Destination "/opt/keycloak/data/import/care-realm.json"}}{{println .Type .RW}}{{end}}{{end}}',cid)
+    webids=output(*compose,"ps","-q","web").splitlines()
+    loopback=False
+    if len(webids)==1:
+        ports=json.loads(output("docker","inspect","--format","{{json .NetworkSettings.Ports}}",webids[0]))
+        actual=ports.get("8443/tcp") or []
+        mount=output("docker","inspect","--format",
+            '{{range .Mounts}}{{if eq .Destination "/etc/nginx/conf.d/default.conf"}}{{println .Type .RW .Source}}{{end}}{{end}}',webids[0])
+        loopback=(len(actual)==1 and actual[0].get("HostIp")=="127.0.0.1" and
+                  actual[0].get("HostPort")=="18443" and
+                  all(not value for key,value in ports.items() if key!="8443/tcp") and
+                  mount=="bind false "+str(Path("deploy/preprod/nginx.conf").resolve()))
+    return {"onlyInternalIdentityNetwork":only_identity,"noDirectPublishedPorts":no_direct,
+            "exactReadOnlyRealmMount":realm=="bind false","webLoopbackOnly":loopback}
+
+
+def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordinates, risk_policy, risk_context):
     queries={}
     build_record=json.loads((directory/"build-inputs.json").read_bytes())
     api_build=build_record["services"]["api"]
@@ -1517,6 +1596,17 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
                 raise ValueError("Reviewed tool scope does not account for every original finding")
             result[scope]["reviewedScopeDisposition"]=disposition
             result[scope]["unresolvedFindings"]=disposition["unresolvedFindings"]
+            accepted=accepted_risk.tool_risk(risk_policy,risk_context,scope.removesuffix("-tool"),
+                build_record["tools"][scope.removesuffix("-tool")],directory,
+                json.loads((reports/(scope+"-osv.json")).read_bytes()),digest(reports/(scope+"-osv.json")),
+                disposition,actual_syft_vendor_coordinates if scope=="syft-tool" else None)
+            result[scope]["acceptedRiskDisposition"]=accepted
+            result[scope]["unresolvedFindings"]=accepted["unresolvedFindings"]
+        if scope=="node-host-os":
+            accepted=accepted_risk.host_risks(risk_policy,risk_context,host,
+                json.loads((reports/(scope+"-osv.json")).read_bytes()),digest(reports/(scope+"-osv.json")),findings)
+            result[scope]["acceptedRiskDisposition"]=accepted
+            result[scope]["unresolvedFindings"]=accepted["unresolvedFindings"]
         dump(reports/"resolved-advisories-summary.json",result)
     return sum(item.get("unresolvedFindings",item["findings"]) for item in result.values()),incomplete_native,archive_gaps
 
@@ -1550,6 +1640,9 @@ def scan(directory, compose, preprod):
     if record["revision"]!=output("git","rev-parse","HEAD"):raise ValueError("Build evidence is stale")
     reports=directory/"stage-reports"; reports.mkdir()
     unique={}
+    risk_policy=accepted_risk.policy_document()
+    context=risk_context(risk_policy,record,preprod)
+    idp_role=None
     def add(obj, consumer):
         current=image(obj["ref"])
         if current["layers"]!=obj["layers"] or current["platformId"]!=obj["platformId"]:
@@ -1574,6 +1667,9 @@ def scan(directory, compose, preprod):
         if not ref:raise ValueError("Missing actual Keycloak registry digest")
         r=registry_identity(ref,reports/"registry-idp")
         add(bind_config(idp,r["configDigest"],r["platformManifestDigest"]),"preprod:idp")
+        if context is not None:
+            try:idp_role=current_idp_deployment_role(compose,ids[0])
+            except (subprocess.CalledProcessError,OSError,ValueError,TypeError,KeyError):idp_role=None
     if set(record.get("tools",{}))!={"syft","trivy"}:raise ValueError("Missing same-Bake verification tools")
     for name,tool in record["tools"].items():
         for stage,item in tool["stages"].items():add(item["image"],name+":"+stage)
@@ -1592,6 +1688,13 @@ def scan(directory, compose, preprod):
         for index,item in enumerate(unique.values()):
             entry=scan_image(reports/f"image-{index+1:02}",item["object"],scanner,cache,syft_vendor_base if "syft:build" in item["consumers"] else None)
             entry["consumers"]=item["consumers"]
+            if entry["consumers"]==["preprod:idp"] and entry["status"]=="measured":
+                original=reports/f"image-{index+1:02}"/"vulnerabilities.json"
+                accepted=accepted_risk.image_risks(risk_policy,context,entry,json.loads(original.read_bytes()),digest(original),
+                    {name:digest(Path(name)) for name in risk_policy["keycloak"]["publicMitigationSourceSHA256"]},
+                    idp_role,sum(entry["findings"].values()))
+                entry["acceptedRiskDisposition"]=accepted
+                entry["actualDeploymentRole"]=idp_role
             all_results[str(index+1)]=entry
             dump(reports/"index.json",all_results)
         # Original base counts stay immutable; only exact descendant scans
@@ -1621,12 +1724,26 @@ def scan(directory, compose, preprod):
         syft_builders=[row for row in all_results.values() if "syft:build" in row["consumers"]]
         if len(syft_builders)!=1 or syft_builders[0]["status"]!="measured":raise ValueError("Missing measured actual Syft compiler stage")
         actual_syft_vendor_coordinates=verify_syft_vendor_identity(syft_builders[0]["image"],syft_stage["image"],syft_vendor_base)
-        dependency_findings,incomplete_native,incomplete_maven_archives=resolved_dependencies(directory,reports,preprod,actual_syft_vendor_coordinates)
+        dependency_findings,incomplete_native,incomplete_maven_archives=resolved_dependencies(directory,reports,preprod,actual_syft_vendor_coordinates,risk_policy,context)
         source_findings=scan_source(directory,reports,scanner,cache)
         dump(reports/"source-summary.json",{"revision":record["revision"],"findings":source_findings,
                                            "sha256":digest(reports/"source-vulnerabilities.json")})
-        if (source_findings or dependency_findings or incomplete_native or incomplete_maven_archives or base_dispositions["unresolvedOriginalFindings"] or base_dispositions["incompleteBaseCount"] or
-            any(r["status"]!="measured" or (not all(c.startswith("base:") for c in r["consumers"]) and sum(r["findings"].values())) for r in all_results.values())):
+        gosu_collection=record["services"]["postgres"].get("gosuActualDependencyAndELFScope",{})
+        incomplete_gosu=not gosu_collection.get("scopeCompleteForCollection") or gosu_collection.get("state")!="not-observed-in-complete-graph-and-nm"
+        expired_risk_window=context is not None and datetime.now(timezone.utc)>=datetime.fromisoformat(context["expiresAt"])
+        if expired_risk_window:
+            summary=reports/"resolved-advisories-summary.json"
+            decisions=json.loads(summary.read_bytes())
+            for scope in decisions.values():
+                if "acceptedRiskDisposition" in scope:
+                    scope["acceptedRiskDisposition"]=accepted_risk.expire(scope["acceptedRiskDisposition"])
+                    scope["unresolvedFindings"]=scope["acceptedRiskDisposition"]["unresolvedFindings"]
+            dump(summary,decisions)
+            for entry in all_results.values():
+                if "acceptedRiskDisposition" in entry:entry["acceptedRiskDisposition"]=accepted_risk.expire(entry["acceptedRiskDisposition"])
+            dump(reports/"index.json",all_results)
+        if (source_findings or dependency_findings or incomplete_native or incomplete_maven_archives or incomplete_gosu or expired_risk_window or base_dispositions["unresolvedOriginalFindings"] or base_dispositions["incompleteBaseCount"] or
+            any(r["status"]!="measured" or (not all(c.startswith("base:") for c in r["consumers"]) and r.get("acceptedRiskDisposition",{}).get("unresolvedFindings",sum(r["findings"].values()))) for r in all_results.values())):
             raise SystemExit("Known findings or incomplete stage reports require triage")
     finally:
         run("docker","volume","rm",cache)

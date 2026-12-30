@@ -59,6 +59,18 @@ def inventory(source):
 def safe(value):
     return value if isinstance(value,str) and SAFE_VALUE.fullmatch(value) else None
 
+def accepted_risk_counts(value, raw_count):
+    if not isinstance(value,dict):raise ValueError("Invalid risk disposition")
+    keys=("rawOriginalFindings","previouslyReviewedNotApplicable","unresolvedBeforeAcceptedRisk","acceptedRiskFindings","unresolvedFindings")
+    counts={key:value.get(key) for key in keys}
+    if (any(type(n) is not int or n<0 for n in counts.values()) or counts["rawOriginalFindings"]!=raw_count or
+            counts["unresolvedBeforeAcceptedRisk"]+counts["previouslyReviewedNotApplicable"]!=raw_count or
+            counts["acceptedRiskFindings"]+counts["unresolvedFindings"]!=counts["unresolvedBeforeAcceptedRisk"] or
+            len(value.get("acceptedUnremediatedRiskRows",[]))!=counts["acceptedRiskFindings"] or value.get("promotionAllowed") is not False):
+        raise ValueError("Unreconciled public accepted-risk counts")
+    return {**counts,"promotionAllowed":False,"postRunIndependentReviewRequired":True}
+
+
 def projection(source):
     result={"scope":"Only a minimal public finding projection; original reports are encrypted.",
             "images":[],"resolvedDependencyReports":[]}
@@ -101,12 +113,16 @@ def projection(source):
                  "configDigest":safe(img.get("configDigest")),"status":safe(item.get("status")),
                  "coverage":{name:item.get("coverage",{}).get(name) for name in ("osPackages","languagePackages","sbomComponents")},
                  "counts":item.get("findings")}
+            if "acceptedRiskDisposition" in item:
+                row["acceptedRiskCounts"]=accepted_risk_counts(item["acceptedRiskDisposition"],sum(item["findings"].values()))
             file=reports/f"image-{int(k):02}"/"vulnerabilities.json"
             if file.exists():
                 report=json.loads(file.read_bytes())
                 row["advisories"]=[{key:safe(v.get(key)) for key in ("VulnerabilityID","PkgName","InstalledVersion","FixedVersion","Severity")}
                                    for r in report.get("Results",[]) for v in r.get("Vulnerabilities") or []]
             result["images"].append(row)
+    summary=reports/"resolved-advisories-summary.json"
+    dependency_summary=json.loads(summary.read_bytes()) if summary.is_file() else {}
     for file in sorted(reports.glob("*-osv.json")):
         doc=json.loads(file.read_bytes())
         result["resolvedDependencyReports"].append({"report":file.name,"queryCount":len(doc.get("queries",[])),
@@ -114,6 +130,11 @@ def projection(source):
             "advisories":[{"package":safe(q.get("package",{}).get("name")),"version":safe(q.get("version")),
                           "ids":[safe(v.get("id")) for v in r.get("vulns",[])]}
                          for q,r in zip(doc.get("queries",[]),doc.get("responses",[])) if r.get("vulns")]})
+        scope=file.name.removesuffix("-osv.json")
+        scope_summary=dependency_summary.get(scope,{})
+        if "acceptedRiskDisposition" in scope_summary:
+            result["resolvedDependencyReports"][-1]["acceptedRiskCounts"]=accepted_risk_counts(
+                scope_summary["acceptedRiskDisposition"],sum(len(r.get("vulns",[])) for r in doc["responses"]))
     native_file=reports/"python-native-wheel-coverage.json"
     if native_file.exists():
         native=json.loads(native_file.read_bytes())
