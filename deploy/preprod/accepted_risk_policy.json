@@ -1,7 +1,7 @@
 {
   "baseSHA": "9a74b94c2b3d8070b9afb37dbbd7ad7eb4246642",
-  "candidateParentSHA": "0eac31fd026c43a4aa07d39676dc8116f766718f",
-  "currentOfficialMaintenancePreverificationReceiptSHA256": "f151c1dc124e03d17282bf9e06ad7b76acffdd423776e3f9e07af91926ade5e6",
+  "candidateParentSHA": "0dd5ba43fb507085cadf1bcfb2da9830da0c0461",
+  "currentOfficialMaintenancePreverificationReceiptSHA256": "839f9f80b7d82c040f44db19d14b8cfd1645f8cb063bb125fa4751e359d1bd56",
   "expiresAt": "2026-12-30T22:00:22Z",
   "go5970": {
     "jobs": {
