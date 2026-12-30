@@ -110,10 +110,14 @@ def syft_root_component_repair(policy,ref,source,finding,evidence,child,crow,sbo
     if len(matches)!=1:return reject("rootPackageNotUnique")
     actual=matches[0];identifier=actual.get("Identifier",{});layer=actual.get("Layer",{})
     layer_pair=(layer.get("DiffID"),layer.get("Digest"))
-    if (identifier.get("PURL")!=rule["purl"] or identifier.get("UID")!=rule["uid"] or
+    # Trivy v0.77 UID is a per-package/path hash, not a portable content identity.
+    # Retain historic UID but bind the current canonical unique UID within this
+    # actual verified raw inventory and the unchanged exact PURL/layer/SBOM gate.
+    current_uid=identifier.get("UID")
+    if (identifier.get("PURL")!=rule["purl"] or not isinstance(current_uid,str) or not re.fullmatch(r"[1-9a-f][0-9a-f]{0,15}",current_uid) or
             layer_pair not in set(zip(layers,packed,strict=True)) or
             any(c.get("purl")==rule["purl"] for c in foreign) or
-            sum(p.get("Identifier",{}).get("UID")==rule["uid"] for g in groups for p in g["Packages"])!=1 or
+            sum(p.get("Identifier",{}).get("UID")==current_uid for g in groups for p in g["Packages"])!=1 or
             sum(p.get("Identifier",{}).get("PURL")==rule["purl"] for g in groups for p in g["Packages"])!=1):
         return reject("rootUIDPURLOrLayerMismatch")
     props=sbom.get("metadata",{}).get("component",{}).get("properties",[])
@@ -134,7 +138,7 @@ def syft_root_component_repair(policy,ref,source,finding,evidence,child,crow,sbo
             # discarded when checking positives for this root component.
             if not r.get("Packages"):return reject("positiveWithoutInventory")
             vi=v.get("PkgIdentifier",{});vl=v.get("Layer",{});fp=(vi.get("PURL"),vl.get("DiffID"),vl.get("Digest"))
-            if vi.get("UID")==rule["uid"] or vi.get("PURL")==rule["purl"] or v.get("InstalledVersion")==rule["current"]:return reject("currentRootPositive")
+            if vi.get("UID") in (rule["uid"],current_uid) or vi.get("PURL")==rule["purl"] or v.get("InstalledVersion")==rule["current"]:return reject("currentRootPositive")
             if fp not in {(p["purl"],p["diffID"],p["packedLayerDigest"]) for p in foreign}:return reject("foreignPositiveIdentityMismatch")
             same=[p for g in groups for p in g["Packages"] if p.get("Identifier",{}).get("UID")==vi.get("UID") and
                   p.get("Identifier",{}).get("PURL")==vi.get("PURL") and p.get("Name")==package and package_version(p)==v.get("InstalledVersion") and
@@ -145,7 +149,8 @@ def syft_root_component_repair(policy,ref,source,finding,evidence,child,crow,sbo
             comparison.get("comparison") not in ("=",">")):return reject("actualAPKComparisonMismatch")
     if diagnostic is not None:diagnostic["reviewedRootComponentCheck"]="provedRootRepair"
     return {"disposition":"reviewed-exact-root-apk-component-fixed-other-stage-findings-retained",
-            "currentRootAPKDatabaseSHA256":apk["sha256"],"currentRootPackagePURL":rule["purl"],"currentRootPackageUID":rule["uid"],
+            "currentRootAPKDatabaseSHA256":apk["sha256"],"currentRootPackagePURL":rule["purl"],"currentRootPackageUID":current_uid,"historicalReviewedRootPackageUID":rule["uid"],
+            "officialCurrentPackageUIDSemanticsReceiptSHA256":"11f20feeed4ee8d62fc1ea4c5616bb76455ed806653d95719dc04bf6a44adfbd",
             "currentRootPackageLayer":{"DiffID":layer_pair[0],"Digest":layer_pair[1]},"actualVersions":[rule["current"]],
             "fixedVersionComparisons":[comparison],"currentRootOriginalIDPositiveCount":0,"currentRootSBOMMatches":1,
             "otherActualStageFindingsRemain":sum(evidence["rawCounts"].values()),"reviewedScopeSHA256":SYFT_ROOT_POLICY_SHA256}

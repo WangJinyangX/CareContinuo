@@ -418,6 +418,8 @@ def current_tool_disposition(tool, directory, reports, build, project_root, vend
     actual_identity_matches = (record["binarySha256"] == frozen["binarySHA256"] and record["recipeSha256"] == frozen["recipeSHA256"]
         and all(record["resolvedInputs"].get(n) == s and sha((raw / n).read_bytes()) == s for n, s in expected.items())
         and all(sha((project_root / n).read_bytes()) == s for n, s in frozen["helperGitContentSHA256"].items()))
+    if tool=="syft" and record.get("maintenanceProfile")==syft_maintenance.PROFILE:
+        actual_identity_matches=syft_maintenance.reviewed_identity_matches(record,raw,POLICY_SHA)
     if tool == "trivy":
         rows = trivy_rows(json.loads((reports / "trivy-tool-roles.json").read_bytes()))
         expected_coords = set(rows)
@@ -468,7 +470,7 @@ def current_tool_disposition(tool, directory, reports, build, project_root, vend
             current=rows.get(key[:2])
             if historical_metadata_scope.exact_code_scope(metadata_policy,key,records[key],current,role_kind(tool,current) if current is not None else None,metadata_absent,item) is not None:
                 metadata_matches+=1
-        result["maintenanceCandidateProjection"]={"publicIdentity":{
+        result["maintenanceCandidateProjection"]={"currentReviewedIdentityMatched":actual_identity_matches,"publicIdentity":{
             "binarySHA256":record["binarySha256"],"recipeSHA256":record["recipeSha256"],"sourceHelpers":record["sourceHelpers"],
             "rawEvidenceSHA256":record["resolvedInputs"],"maintenanceManifestSHA256":syft_maintenance.MANIFEST_SHA256},
             "fixedRoleFacts":{"compiledExactGoVendorNorm":"vendor/golang.org/x/text/unicode/norm" in (raw/"compiled-packages.txt").read_text(encoding="utf8").splitlines(),

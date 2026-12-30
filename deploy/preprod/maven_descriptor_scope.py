@@ -54,7 +54,7 @@ def exact_pom_only(physical, coordinate,version,realm_jars):
             not any(k.startswith(prefix) for k in realm_jars))
 
 
-def disposition(scope, preprod, original, archive, physical, realms, realm_receipt, *, policy=None):
+def disposition(scope, preprod, original, archive, physical, realms, realm_receipt, *, policy=None, material_wire_sha=None):
     """All original complete Maven wire positives remain; only exact POM roles matched."""
     if scope not in ("maven-build","maven-ci"):raise ValueError("Unknown Maven descriptor scope")
     policy=policy_document() if policy is None else policy
@@ -64,6 +64,9 @@ def disposition(scope, preprod, original, archive, physical, realms, realm_recei
     mode="package" if scope=="maven-build" else "resolve" if preprod else "verify"
     app=archive.get("application");app_identity={"bytes":app["bytes"],"sha256":app["sha256"]} if app is not None else None
     realm_jars=realm_receipt.get("actualPluginRealmJars",{})
+    material_digest=sha(canonical(physical))
+    if material_wire_sha is not None and (not isinstance(material_wire_sha,str) or not HEX.fullmatch(material_wire_sha)):
+        raise ValueError("Malformed fixed Maven fingerprint identity")
     identity_checks={
         "completeArchiveCoverage":archive.get("physicalArchiveCoverageComplete") is True,
         "executionMode":archive.get("binding",{}).get("mode")==mode,
@@ -71,7 +74,7 @@ def disposition(scope, preprod, original, archive, physical, realms, realm_recei
         "embeddedOrigins":archive.get("verifiedEmbeddedPublicOrigins")==frozen["verifiedEmbeddedPublicOrigins"],
         "applicationIdentity":app_identity==frozen["application"],
         "physicalMaterialCount":len(physical)==frozen["physicalMaterialCount"],
-        "physicalMaterialDigest":sha(canonical(physical))==frozen["physicalMaterialSHA256"],
+        "physicalMaterialDigest":material_digest==frozen["physicalMaterialSHA256"],
         "realmJarCount":len(realm_jars)==frozen["realmJarCount"]==realms.get("physicalRealmJars"),
         "realmJarIdentity":all(physical.get(k)==v for k,v in realm_jars.items()),
     }
@@ -107,10 +110,12 @@ def disposition(scope, preprod, original, archive, physical, realms, realm_recei
                                      "implementationRole":o["implementationRole"],"physicalMaterialSHA256":frozen["physicalMaterialSHA256"],"policySHA256":POLICY_SHA256});continue
         unresolved.append({**common,"reason":reason})
     return {"scope":"Exact old Maven POM-only records; no arbitrary class relocation or blanket Java clearance.","rawOriginalFindings":len(records),"matchedReviewedNotApplicable":len(resolved),"unresolvedFindings":len(unresolved),"actualScopeIdentityMatches":identity,"actualScopeIdentityChecks":identity_checks,
+            "actualPhysicalMaterialDigestComparison":{"expectedReviewedSHA256":frozen["physicalMaterialSHA256"],
+                "currentCanonicalMapSHA256":material_digest,"currentFingerprintWireSHA256":material_wire_sha},
             "matchedOriginalRows":resolved,"unresolvedOriginalRows":unresolved,"policySHA256":POLICY_SHA256}
 
-# Only fixed booleans and numeric reason buckets: never export identities,
-# artifacts, raw advisory rows or an arbitrary failure message.
+# Only fixed booleans, numeric reason buckets and three validated whole-list
+# digest strings; never export material paths, rows or arbitrary messages.
 IDENTITY_CHECKS = frozenset(("completeArchiveCoverage","executionMode","archiveCounts","embeddedOrigins","applicationIdentity",
                              "physicalMaterialCount","physicalMaterialDigest","realmJarCount","realmJarIdentity"))
 REASON_KEYS = {
@@ -134,9 +139,17 @@ def safe_projection(summary):
             result[scope]={"available":False};continue
         checks=d.get("actualScopeIdentityChecks")
         rows=d.get("unresolvedOriginalRows")
+        comparison=d.get("actualPhysicalMaterialDigestComparison")
+        names={"expectedReviewedSHA256","currentCanonicalMapSHA256","currentFingerprintWireSHA256"}
+        if (type(comparison) is not dict or set(comparison)!=names or
+                any(not isinstance(comparison[k],str) or not HEX.fullmatch(comparison[k]) for k in names-{"currentFingerprintWireSHA256"}) or
+                (comparison["currentFingerprintWireSHA256"] is not None and
+                 (not isinstance(comparison["currentFingerprintWireSHA256"],str) or not HEX.fullmatch(comparison["currentFingerprintWireSHA256"])))):
+            result[scope]={"available":False};continue
         numbers=[d.get(k) for k in ("rawOriginalFindings","matchedReviewedNotApplicable","unresolvedFindings")]
         if (type(checks) is not dict or set(checks)!=IDENTITY_CHECKS or any(type(v) is not bool for v in checks.values()) or
                 type(d.get("actualScopeIdentityMatches")) is not bool or d["actualScopeIdentityMatches"]!=all(checks.values()) or
+                checks["physicalMaterialDigest"]!=(comparison["expectedReviewedSHA256"]==comparison["currentCanonicalMapSHA256"]) or
                 any(type(v) is not int or v<0 or v>=2**31 for v in numbers) or numbers[0]!=numbers[1]+numbers[2] or
                 type(rows) is not list or len(rows)!=numbers[2] or any(type(r) is not dict for r in rows)):
             result[scope]={"available":False};continue
@@ -148,5 +161,5 @@ def safe_projection(summary):
             else:counters[key]+=1
         result[scope]={"available":True,"raw":numbers[0],"matched":numbers[1],"unresolved":numbers[2],
                        "identityChecks":{k:checks[k] for k in sorted(IDENTITY_CHECKS)},
-                       "reasonCounts":counters,"unknownReasonCount":unknown}
+                       "reasonCounts":counters,"unknownReasonCount":unknown,"physicalMaterialDigestComparison":comparison}
     return result

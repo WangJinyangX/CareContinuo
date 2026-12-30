@@ -1,8 +1,9 @@
 """Exact public Syft maintenance input pins and candidate-only graph evidence.
 
-The official Go resolver creates the actual selected graph. This module never
-extends an older role/identity disposition to the new binary; independent
-current scope review is still required. No raw tool report is made public.
+The official Go resolver creates the actual selected graph. A new binary may
+bind the independently reviewed exact current identity only; every original
+finding still requires its exact actual role/material/provider rule.
+No raw tool report is made public.
 """
 import base64
 import hashlib
@@ -17,6 +18,8 @@ CLOSURE_MOD=RECIPE_ROOT/"maintenance-package-closure-v2.go.mod"
 CLOSURE_SUM=RECIPE_ROOT/"maintenance-package-closure-v2.go.sum"
 CLOSURE_MOD_SHA256="bcb3258ef5714251ae0f7a870f3f657a734f4dc44eaf1a43e4ab8d55ba545a4d"
 CLOSURE_SUM_SHA256="d90cdcb214e3adddb72c56a15890664e8571cc97374fc1fca31064a42a653a4d"
+ACTUAL_IDENTITY_POLICY=Path(__file__).with_name("reviewed-syft-maintenance-identity-v2.json")
+ACTUAL_IDENTITY_POLICY_SHA256="4ed18bea7f02ee3dfaa71c3d57e973310f680265d5ec5b5a77037008e66d4fb7"
 PROFILE="1.58.0-carecontinuo.2"
 HEX=re.compile(r"[a-f0-9]{64}")
 VERSION=re.compile(r"v(0|[1-9]\d*)\.(0|[1-9]\d*)\.(0|[1-9]\d*)(?:-([0-9A-Za-z.-]+))?(?:\+([0-9A-Za-z.-]+))?")
@@ -70,6 +73,32 @@ def verify_helpers(record):
     expected={n:sha((RECIPE_ROOT/n).read_bytes()) for n in SOURCE_HELPER_NAMES}
     if current!=expected or expected["maintenance-inputs-v2.tsv"]!=MANIFEST_SHA256 or expected["maintenance-package-closure-v2.go.mod"]!=CLOSURE_MOD_SHA256 or expected["maintenance-package-closure-v2.go.sum"]!=CLOSURE_SUM_SHA256 or record.get("maintenanceProfile")!=PROFILE:
         raise ValueError("Actual same-stage Syft maintenance helper/profile changed")
+
+
+def reviewed_identity_document():
+    data=ACTUAL_IDENTITY_POLICY.read_bytes()
+    if sha(data)!=ACTUAL_IDENTITY_POLICY_SHA256:raise ValueError("Unreviewed actual maintained Syft identity")
+    d=json.loads(data)
+    if (d.get("schema")!="carecontinuo-reviewed-syft-maintenance-actual-identity-v2" or d.get("profile")!=PROFILE
+            or d.get("maintenanceManifestSHA256")!=MANIFEST_SHA256 or d.get("notIndependentCurrentFindingDisposition") is not True
+            or d.get("notCurrentGoVendorScopeApproval") is not True
+            or set(d["sourceHelpers"])!=SOURCE_HELPER_NAMES or set(d["stableRawEvidenceSHA256"])!=RAW_DIGEST_NAMES-{"module-downloads.json","test-result.txt"}
+            or any(not HEX.fullmatch(v) for v in (d["binarySHA256"],d["recipeSHA256"],*d["sourceHelpers"].values(),*d["stableRawEvidenceSHA256"].values()))):
+        raise ValueError("Unexpected precise reviewed maintained Syft identity")
+    return d
+
+
+def reviewed_identity_matches(record,raw,prior_role_policy_sha,*,reviewed=None):
+    reviewed=reviewed_identity_document() if reviewed is None else reviewed
+    expected=reviewed["stableRawEvidenceSHA256"]
+    # This only rebinds the exact new build identity. Every old advisory
+    # decision still requires its existing actual role and material matching.
+    return (reviewed["previousRolePolicySHA256"]==prior_role_policy_sha and record.get("maintenanceProfile")==PROFILE
+            and record.get("binarySha256")==reviewed["binarySHA256"] and record.get("recipeSha256")==reviewed["recipeSHA256"]
+            and sha((RECIPE_ROOT/"Dockerfile").read_bytes())==reviewed["recipeSHA256"]
+            and record.get("sourceHelpers")==reviewed["sourceHelpers"]
+            and all(sha((RECIPE_ROOT/n).read_bytes())==v for n,v in reviewed["sourceHelpers"].items())
+            and all(record.get("resolvedInputs",{}).get(n)==v and sha((raw/n).read_bytes())==v for n,v in expected.items()))
 
 
 def sum_rows(data):
@@ -180,7 +209,7 @@ def safe_projection(summary):
     facts=v.get("fixedRoleFacts")
     names=frozenset(("selected","compiled","tested","linked","preAuditZIP","isolatedAuditAdditionalZIP","rawOriginal",
                      "priorReviewedRowsExactRole","priorReviewedRowsProviderMatches","priorMetadataRowsCurrentMatch"))
-    if (type(identities) is not dict or set(identities)!={"binarySHA256","recipeSHA256","sourceHelpers","rawEvidenceSHA256","maintenanceManifestSHA256"} or
+    if (type(v.get("currentReviewedIdentityMatched")) is not bool or type(identities) is not dict or set(identities)!={"binarySHA256","recipeSHA256","sourceHelpers","rawEvidenceSHA256","maintenanceManifestSHA256"} or
             type(identities.get("sourceHelpers")) is not dict or set(identities["sourceHelpers"])!=SOURCE_HELPER_NAMES or
             type(identities.get("rawEvidenceSHA256")) is not dict or set(identities["rawEvidenceSHA256"])!=RAW_DIGEST_NAMES or
             identities.get("maintenanceManifestSHA256")!=MANIFEST_SHA256 or identities["sourceHelpers"]["maintenance-inputs-v2.tsv"]!=MANIFEST_SHA256 or
@@ -189,4 +218,4 @@ def safe_projection(summary):
             any(not isinstance(x,str) or not HEX.fullmatch(x) for x in (identities.get("binarySHA256"),identities.get("recipeSHA256"),*identities["sourceHelpers"].values(),*identities["rawEvidenceSHA256"].values())) or
             type(counts) is not dict or set(counts)!=names or any(type(x) is not int or not 0<=x<2**31 for x in counts.values())):
         return {"available":False}
-    return {"available":True,"publicIdentity":identities,"counts":counts,"fixedRoleFacts":facts,"candidateOnly":True,"independentNewIdentityReviewed":False}
+    return {"available":True,"publicIdentity":identities,"counts":counts,"fixedRoleFacts":facts,"candidateOnly":True,"independentNewIdentityReviewed":v["currentReviewedIdentityMatched"]}

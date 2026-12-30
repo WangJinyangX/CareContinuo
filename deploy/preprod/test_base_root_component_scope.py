@@ -65,6 +65,25 @@ class ExactGoBaseRootComponentTests(unittest.TestCase):
                 if scenario=="wrong-apk-compare":cmp=lambda *_:{"method":"synthetic","atOrAboveFixed":True,"comparison":"="}
                 self.assertIsNone(syft_root_component_repair(*a,cmp))
 
+    def test_current_uid_is_actual_unique_canonical_not_historical_equivalence(self):
+        a=self.fixture();raw=a[5]["Results"][0];pkg=raw["Packages"][0]
+        old=a[0]["rootPackages"]["busybox"]["uid"];pkg["Identifier"]["UID"]="123abc"
+        current=syft_root_component_repair(*a,self.compare)
+        self.assertEqual(current["currentRootPackageUID"],"123abc")
+        self.assertEqual(current["historicalReviewedRootPackageUID"],old)
+        for uid in ("0","01","ABC","not-hex","a"*17):
+            pkg["Identifier"]["UID"]=uid
+            self.assertIsNone(syft_root_component_repair(*a,self.compare))
+        pkg["Identifier"]["UID"]="123abc";foreign=raw["Packages"][1];orig=foreign["Identifier"]["UID"]
+        foreign["Identifier"]["UID"]="123abc"
+        self.assertIsNone(syft_root_component_repair(*a,self.compare))
+        foreign["Identifier"]["UID"]=orig
+        for uid in ("123abc",old):
+            raw["Vulnerabilities"].append({"VulnerabilityID":a[3]["id"],"PkgName":"busybox",
+                "InstalledVersion":"1.30.1-r5","PkgIdentifier":{"UID":uid},"Layer":pkg["Layer"]})
+            self.assertIsNone(syft_root_component_repair(*a,self.compare))
+            raw["Vulnerabilities"].pop()
+
     def test_additional_alpine_result_without_inventory_cannot_hide_a_positive(self):
         for inventory in (None,[]):
             for identified in (True,False):

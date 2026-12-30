@@ -84,6 +84,23 @@ class MavenDescriptorCodeScopeTests(unittest.TestCase):
                        {**d,"unresolvedOriginalRows":[]},{**d,"actualScopeIdentityMatches":True}):
             self.assertEqual(project(broken),{"available":False})
 
+    def test_fixed_digest_diagnostic_does_not_relax_canonical_gate(self):
+        policy,n,old,new,ident,physical,archive,summary,realm,coords,positives=self.fixture()
+        frozen=policy["scopes"]["verify:build"];wire=m.sha(b"synthetic wire")
+        # A historical match only in the wire digest must remain unresolved.
+        frozen["physicalMaterialSHA256"]=wire
+        item=m.disposition("maven-build",False,report(coords,positives),archive,physical,summary,realm,
+                           policy=policy,material_wire_sha=wire)
+        self.assertEqual(item["unresolvedFindings"],1)
+        def safe(d):return m.safe_projection({"maven-build":{"reviewedDescriptorScopeDisposition":d}})["maven-build"]
+        got=safe(item)
+        self.assertEqual(got["physicalMaterialDigestComparison"],{"expectedReviewedSHA256":wire,
+                         "currentCanonicalMapSHA256":m.sha(m.canonical(physical)),"currentFingerprintWireSHA256":wire})
+        self.assertFalse(got["identityChecks"]["physicalMaterialDigest"])
+        for value in ("private arbitrary",True,{"path":"private"}):
+            broken=copy.deepcopy(item);broken["actualPhysicalMaterialDigestComparison"]["currentFingerprintWireSHA256"]=value
+            self.assertEqual(safe(broken),{"available":False})
+
     def test_actual_build_scope_keeps_maven_artifacts_distinct_from_python_physical(self):
         tree=ast.parse(Path(m.__file__).with_name("build_inputs.py").read_text())
         fn=next(n for n in ast.walk(tree) if isinstance(n,ast.FunctionDef) and n.name=="resolved_dependencies")

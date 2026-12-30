@@ -1,5 +1,6 @@
 import ast, copy, json, unittest
 from pathlib import Path
+from tempfile import TemporaryDirectory
 import syft_maintenance as s
 
 
@@ -72,13 +73,39 @@ class SyftMaintenanceTests(unittest.TestCase):
         counts=dict.fromkeys(("selected","compiled","tested","linked","preAuditZIP","isolatedAuditAdditionalZIP","rawOriginal",
                              "priorReviewedRowsExactRole","priorReviewedRowsProviderMatches","priorMetadataRowsCurrentMatch"),1)
         facts={"compiledExactGoVendorNorm":True,"testedExactGoVendorNorm":True,"officialGoVendorScopeMatched":False}
-        def proj(h,c,f=facts):return s.safe_projection({"syft-tool":{"reviewedScopeDisposition":{"maintenanceCandidateProjection":{"publicIdentity":h,"counts":c,"fixedRoleFacts":f}}}})
+        def proj(h,c,f=facts,reviewed=False):return s.safe_projection({"syft-tool":{"reviewedScopeDisposition":{"maintenanceCandidateProjection":{"publicIdentity":h,"counts":c,"fixedRoleFacts":f,"currentReviewedIdentityMatched":reviewed}}}})
         good=proj(hashes,counts);self.assertTrue(good["available"]);self.assertFalse(good["independentNewIdentityReviewed"])
+        self.assertTrue(proj(hashes,counts,reviewed=True)["independentNewIdentityReviewed"])
+        self.assertEqual(proj(hashes,counts,reviewed="unknown"),{"available":False})
         secret="UNTRUSTED_PRIVATE"
         bad=copy.deepcopy(hashes);bad["rawEvidenceSHA256"][secret]="f"*64
         for h,c in ((bad,counts),({**hashes,"binarySHA256":secret},counts),(hashes,{**counts,"selected":True})):
             got=proj(h,c);self.assertFalse(got["available"]);self.assertNotIn(secret,json.dumps(got))
         self.assertEqual(proj(hashes,counts,{**facts,"compiledExactGoVendorNorm":secret}),{"available":False})
+
+    def test_new_identity_requires_exact_actual_stable_raw_helper_recipe_and_prior_policy(self):
+        actual=s.reviewed_identity_document()
+        self.assertEqual(len(actual["stableRawEvidenceSHA256"]),20)
+        self.assertEqual(set(actual["actualDynamicRawEvidenceSHA256ByJob"]),{"verify","preproduction"})
+        self.assertTrue(all(set(x)=={"module-downloads.json","test-result.txt"} for x in actual["actualDynamicRawEvidenceSHA256ByJob"].values()))
+        self.assertFalse(actual["actualObservedFixedRoleFacts"]["officialGoVendorScopeMatched"])
+        with TemporaryDirectory() as td:
+            raw=Path(td);fake=copy.deepcopy(actual)
+            for n in fake["stableRawEvidenceSHA256"]:
+                data=("synthetic:"+n).encode()
+                (raw/n).write_bytes(data);fake["stableRawEvidenceSHA256"][n]=s.sha(data)
+            rec={"maintenanceProfile":s.PROFILE,"binarySha256":fake["binarySHA256"],
+                 "recipeSha256":fake["recipeSHA256"],"sourceHelpers":fake["sourceHelpers"],
+                 "resolvedInputs":fake["stableRawEvidenceSHA256"]}
+            prior=fake["previousRolePolicySHA256"]
+            self.assertTrue(s.reviewed_identity_matches(rec,raw,prior,reviewed=fake))
+            for changed in ({**rec,"binarySha256":"0"*64},{**rec,"recipeSha256":"1"*64},
+                            {**rec,"sourceHelpers":{}},{**rec,"maintenanceProfile":"unknown"},
+                            {**rec,"resolvedInputs":{}}):
+                self.assertFalse(s.reviewed_identity_matches(changed,raw,prior,reviewed=fake))
+            self.assertFalse(s.reviewed_identity_matches(rec,raw,"2"*64,reviewed=fake))
+            (raw/"compiled-packages.txt").write_bytes(b"changed")
+            self.assertFalse(s.reviewed_identity_matches(rec,raw,prior,reviewed=fake))
 
     def test_old_review_identity_remains_actual_not_candidate_flag(self):
         p=Path(s.__file__).with_name("reviewed_tool_scope.py");tree=ast.parse(p.read_text())

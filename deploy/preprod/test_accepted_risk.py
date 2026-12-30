@@ -5,6 +5,7 @@ import unittest
 from datetime import datetime, timezone
 from tempfile import TemporaryDirectory
 from pathlib import Path
+from unittest.mock import patch
 
 import accepted_risk as ar
 import gosu_scope as gs
@@ -105,6 +106,32 @@ class AcceptedRiskTests(unittest.TestCase):
                 with self.subTest(k=k):self.assertEqual(eval(**params)["unresolvedFindings"],2)
             (raw/"test-packages.txt").write_bytes(b"bad graph\n")
             self.assertEqual(eval()["unresolvedFindings"],2)
+
+    def test_new_syft_go5970_requires_current_reviewed_identity_and_complete_vendor_scope(self):
+        p=copy.deepcopy(self.policy);sm=ar.syft_maintenance
+        p["syftMaintenanceGo5970IdentityScopeSHA256"]=sm.ACTUAL_IDENTITY_POLICY_SHA256
+        g=p["go5970"];n,v,i,m=g["officialPackage"],g["officialVendorVersion"],g["officialID"],g["providerModified"]
+        graph=(ar.NORM+"\n").encode();sha=ar.sha(graph)
+        wanted={"binarySHA256":"a"*64,"stableRawEvidenceSHA256":{"compiled-packages.txt":sha,"test-packages.txt":sha},
+                "actualObservedFixedRoleFacts":{"compiledExactGoVendorNorm":True,"testedExactGoVendorNorm":True}}
+        rec={"maintenanceProfile":sm.PROFILE,"binarySha256":"a"*64,"resolvedInputs":{"compiled-packages.txt":sha,"test-packages.txt":sha}}
+        disp={"actualIdentityMatches":True,"goVendorScopeDisposition":{"matched":True},"rawOriginalFindings":1,
+              "matchedReviewedNotApplicable":0,"unresolvedFindings":1,"unresolvedOriginalRows":[{"coordinate":[n,v],"id":i,"modified":m}]}
+        rr=report("Go",[(n,v,i,m)])
+        with TemporaryDirectory() as td,patch.object(sm,"reviewed_identity_document",return_value=wanted):
+            d=Path(td);raw=d/"syft-tool";raw.mkdir()
+            for name in ("compiled-packages.txt","test-packages.txt"):(raw/name).write_bytes(graph)
+            def evaluate(policy=p,record=rec,disposition=disp,original=rr,vendor={(n,v)},context=self.context):
+                return ar.tool_risk(policy,context,"syft",record,d,original,"b"*64,disposition,vendor)
+            self.assertEqual(evaluate()["acceptedRiskFindings"],1)
+            for kwargs in ({"policy":{k:value for k,value in p.items() if k!="syftMaintenanceGo5970IdentityScopeSHA256"}},
+                           {"disposition":{**disp,"goVendorScopeDisposition":{"matched":False}}},
+                           {"disposition":{**disp,"actualIdentityMatches":False}},
+                           {"record":{**rec,"binarySha256":"0"*64}},{"vendor":set()},{"context":None},
+                           {"original":report("Go",[(n,v,i,"changed")])}):
+                self.assertEqual(evaluate(**kwargs)["acceptedRiskFindings"],0)
+            (raw/"test-packages.txt").write_bytes(b"changed")
+            self.assertEqual(evaluate()["acceptedRiskFindings"],0)
 
     def test_exact_legacy_docker_audit_only_preserves_other_unknown(self):
         p=copy.deepcopy(self.policy);p["trivyLegacyDockerAuditRiskScopeSHA256"]=ar.LEGACY_DOCKER_SCOPE_SHA

@@ -1,0 +1,70 @@
+{
+  "actualDynamicRawEvidenceSHA256ByJob": {
+    "preproduction": {
+      "module-downloads.json": "eafb5a587d45c4e8b25bc5f3ade176a7b9bcff6456972ad42c4666a84856867a",
+      "test-result.txt": "5fb78e31bbff5a1d16a36f511a625e9661c5dfeb182d73b2fd2b46422eff6a0e"
+    },
+    "verify": {
+      "module-downloads.json": "66bab57699f63dd6e210a9346ddc84ad4bdf22bd384599171aee09ea0857e128",
+      "test-result.txt": "c0a581013b5ae3e2926a7a396c02503a5f1c9699335db266bc246412e9957631"
+    }
+  },
+  "actualIndependentIdentityReviewReceiptSHA256": "a5461e6d53bfe6183ded5dc35059182c3a3f0cf2da4d77d0c13eb2fc07af777c",
+  "actualObservedCounts": {
+    "compiled": 296,
+    "isolatedAuditAdditionalZIP": 553,
+    "linked": 296,
+    "preAuditZIP": 319,
+    "priorMetadataRowsCurrentMatch": 136,
+    "priorReviewedRowsExactRole": 3577,
+    "priorReviewedRowsProviderMatches": 3584,
+    "rawOriginal": 3671,
+    "selected": 870,
+    "tested": 217
+  },
+  "actualObservedFixedRoleFacts": {
+    "compiledExactGoVendorNorm": true,
+    "officialGoVendorScopeMatched": false,
+    "testedExactGoVendorNorm": true
+  },
+  "actualReviewedRun": 52815209919,
+  "actualReviewedSourceHead": "6a9f3983edb63df4f2210eb7a95bf8c72d0a4fc5",
+  "binarySHA256": "63a6c6a7bf1a5f0061d2ada4aea3ee460ced962ab64fb7e8fc9ac0534c7a6c1f",
+  "maintenanceManifestSHA256": "c6a17deb4eedbf15b7b8e9224f829b04c24d5f173c9f7414d4ea09873505ebbe",
+  "notCurrentGoVendorScopeApproval": true,
+  "notIndependentCurrentFindingDisposition": true,
+  "previousPreciseRoleAndProviderRulesMustMatchEveryCurrentOriginalRow": true,
+  "previousRolePolicySHA256": "d7965c340e525745c1cee81bc72f9807a77a592af7e83a29b85a6c7c80adbd40",
+  "profile": "1.58.0-carecontinuo.2",
+  "recipeSHA256": "13b6170b9cfb766b0f1408e624f58ecfcc558581c7ba6b5b370aa09b8b97b1f1",
+  "schema": "carecontinuo-reviewed-syft-maintenance-actual-identity-v2",
+  "scope": "Exact actual maintained Syft identity only. Keep previous immutable reviewed row scope, require actual new raw/provider/role/material/replacement/vendor matches, no binary-independent waiver.",
+  "sourceHelpers": {
+    "build-syft.sh": "73d58d016999a03f42081893b0f54c740fc41f019d2120a6ddb9306c4e88125a",
+    "maintenance-inputs-v2.tsv": "c6a17deb4eedbf15b7b8e9224f829b04c24d5f173c9f7414d4ea09873505ebbe",
+    "maintenance-package-closure-v2.go.mod": "bcb3258ef5714251ae0f7a870f3f657a734f4dc44eaf1a43e4ab8d55ba545a4d",
+    "maintenance-package-closure-v2.go.sum": "d90cdcb214e3adddb72c56a15890664e8571cc97374fc1fca31064a42a653a4d"
+  },
+  "stableRawEvidenceSHA256": {
+    "LICENSE": "c71d239df91726fc519c6eb72d318ec65820627232b2f796219e87dcf35d0ab4",
+    "actual-module-materials-after-audit.txt": "ef800f6f9499695bb4ab076f5318a124a991a8014744822b16897dd72bb8c201",
+    "actual-module-materials.txt": "ef800f6f9499695bb4ab076f5318a124a991a8014744822b16897dd72bb8c201",
+    "actual-module-zips.txt": "b60656e510dd5e5a4275357f62d306c800ab02d1b29213e57a50f83064a22510",
+    "audit-module-materials.txt": "d68248b8add0dbd31ec6116a41c70921947f7bedec307dab349ac6c971e5bf3d",
+    "binary.sha256": "634147dd6fbee7a270842f21203fc3427ac38e3fe0a3a674481f0e5d64476b3d",
+    "build-info.txt": "13d8525b2c8d281c1b8fb46dcc6b0f7d020bd14561274b57f8da3c3d64472d0e",
+    "compiled-packages.txt": "4af034abf63cb486d04c00e0721a33532765de49917b61ce4abcb4e0903593a9",
+    "go.mod": "bcb3258ef5714251ae0f7a870f3f657a734f4dc44eaf1a43e4ab8d55ba545a4d",
+    "go.sum": "3e6b5a0aa7d4295d8e430ba0167c22eadacb84d62a1506f5640a000085e70fcb",
+    "module-graph.txt": "849a29fc819ee78207d7cf37d3df1448d376ed205d1d0276b8a59e77662a2d4c",
+    "official-source.json": "579ead7a16b29b8c7bf840f9aa7f5b236d45da138b3baa8913604994fdee5778",
+    "original-go-mod.json": "e4838dd8af906d1b70e2e042166a2388fa561ee6b7fafe160a8cdc218f6daa78",
+    "original-go.mod": "8694269398ffcddd2aa23d954fe26482a31ba99fb6b1996ba56422a96f7fdbbe",
+    "original-go.sum": "247e5558217835710dec907268f1451e85e36d996a8e852031d8f3ed7bd1b913",
+    "patched-go-mod.json": "2e6c5881ddec23006f23f7c12ed7b27691c356915f8f0ab11a950b6e1f8b68af",
+    "selected-modules.json": "fd71672269017958a4fb241f8af7e02b40b7762bea6b4c36f88ef3d568ab4b22",
+    "test-packages.txt": "9a9fd5b2713d14d8e618ff9191f1b11693d2a9d33ce1501d71dcbe90a48eb60f",
+    "version.txt": "af96adfe77696a9de22c46543769e20b24577cf4463551ceb3ea62ec5f6e45ad",
+    "xnet-source.json": "5674e9b9df1efb72c9b8d7a0dc5b167731362557893d7c34b2200752c8f03ffb"
+  }
+}

@@ -7,6 +7,7 @@ from datetime import datetime, timezone
 from pathlib import Path
 
 from reviewed_tool_scope import original_records, trivy_rows, role_kind, selected_replacement_paths
+import syft_maintenance
 
 POLICY_SHA = "9d3c6042932ce4559d9276f70db0728f19e3bba6b41e256b573e47512ad3b9ef"
 POLICY = Path(__file__).with_name("accepted_risk_policy.json")
@@ -31,6 +32,8 @@ def policy_document():
         raise ValueError("Unexpected fixed risk policy scope")
     if "trivyLegacyDockerAuditRiskScopeSHA256" in policy and policy["trivyLegacyDockerAuditRiskScopeSHA256"]!=LEGACY_DOCKER_SCOPE_SHA:
         raise ValueError("Unexpected fixed legacy Docker audit risk scope")
+    if "syftMaintenanceGo5970IdentityScopeSHA256" in policy and policy["syftMaintenanceGo5970IdentityScopeSHA256"]!=syft_maintenance.ACTUAL_IDENTITY_POLICY_SHA256:
+        raise ValueError("Unexpected exact maintained Syft GO5970 risk identity scope")
     return policy
 
 
@@ -156,6 +159,19 @@ def tool_risk(policy,context,tool,record,directory,original,original_sha,disposi
         g=policy["go5970"]
         wanted=g["jobs"][context["job"]][tool]
         target=(g["officialPackage"],g["officialVendorVersion"],g["officialID"])
+        current_reviewed_scope=True
+        if tool=="syft" and record.get("maintenanceProfile")==syft_maintenance.PROFILE:
+            # Old binary risk is never transferred. New conditional identity
+            # applies only after the whole actual vendor proof and current
+            # reviewed maintenance identity match this precise published scope.
+            current_reviewed_scope=(policy.get("syftMaintenanceGo5970IdentityScopeSHA256")==syft_maintenance.ACTUAL_IDENTITY_POLICY_SHA256
+                                    and disposition.get("goVendorScopeDisposition",{}).get("matched") is True)
+            if current_reviewed_scope:
+                new=syft_maintenance.reviewed_identity_document();st=new["stableRawEvidenceSHA256"];facts=new["actualObservedFixedRoleFacts"]
+                wanted={"currentVendorRecord":[target[0],target[1],g["providerModified"]],"scannerBinarySHA256":new["binarySHA256"],
+                        "actualCompilationGraphSHA256":st["compiled-packages.txt"],"actualTestGraphSHA256":st["test-packages.txt"],
+                        "actualCompilationExactVendorPackagePresent":facts["compiledExactGoVendorNorm"],"actualTestExactVendorPackagePresent":facts["testedExactGoVendorNorm"]}
+
         actual=original_records(original)
         candidates=[v for v in disposition["unresolvedOriginalRows"] if (tuple(v["coordinate"]),v["id"],v["modified"])==(target[:2],target[2],g["providerModified"])]
         raw=directory/(tool+"-tool")
@@ -174,7 +190,7 @@ def tool_risk(policy,context,tool,record,directory,original,original_sha,disposi
         else:
             test_present=NORM in tests.decode("utf8").splitlines()
             vendor_present=actual_syft_vendor is not None and target[:2] in actual_syft_vendor
-        if (disposition["actualIdentityMatches"] is True and len(candidates)==1 and actual.get(target)==g["providerModified"]
+        if (current_reviewed_scope and disposition["actualIdentityMatches"] is True and len(candidates)==1 and actual.get(target)==g["providerModified"]
                 and wanted["currentVendorRecord"]==[target[0],target[1],g["providerModified"]]
                 and record["binarySha256"]==wanted["scannerBinarySHA256"]
                 and sha(compile)==record["resolvedInputs"]["compiled-packages.txt"]==wanted["actualCompilationGraphSHA256"]

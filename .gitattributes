@@ -25,3 +25,5 @@ deploy/preprod/reviewed-maven-descriptor-code-scope-v1.json text eol=lf
 deploy/docker/syft/maintenance-package-closure-v2.go.mod text eol=lf
 deploy/docker/syft/maintenance-package-closure-v2.go.sum text eol=lf
 deploy/preprod/trivy-legacy-docker-audit-risk-v1.json text eol=lf
+
+deploy/preprod/reviewed-syft-maintenance-identity-v2.json text eol=lf

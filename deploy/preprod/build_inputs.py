@@ -1631,9 +1631,9 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
         if scope in ("maven-build","maven-ci"):
             raw=json.loads((reports/(scope+"-osv.json")).read_bytes())
             if scope=="maven-build":
-                desc=maven_descriptor_scope.disposition(scope,preprod,raw,stage_scope,maven_stage_artifacts,maven_stage_realms,maven)
+                desc=maven_descriptor_scope.disposition(scope,preprod,raw,stage_scope,maven_stage_artifacts,maven_stage_realms,maven,material_wire_sha=digest(directory/"api-resolved-inputs.sha256"))
             else:
-                desc=maven_descriptor_scope.disposition(scope,preprod,raw,ci_archive_scope,ci_artifacts,ci_maven_realms,ci_receipt)
+                desc=maven_descriptor_scope.disposition(scope,preprod,raw,ci_archive_scope,ci_artifacts,ci_maven_realms,ci_receipt,material_wire_sha=digest(reports/"maven-ci-artifacts.sha256"))
             if desc["rawOriginalFindings"]!=findings:raise ValueError("Maven descriptor scope does not account for all original raw findings")
             result[scope]["reviewedDescriptorScopeDisposition"]=desc
             result[scope]["unresolvedFindings"]=desc["unresolvedFindings"]
