@@ -39,6 +39,11 @@ class AcceptedRiskTests(unittest.TestCase):
         def check(e=e,b=b,merge=merge,source=source,at=at,preprod=False):
             return ar.bind_context(p,e,b,merge,source,preprod=preprod,at=at)
         self.assertFalse(check()["promotionAllowed"])
+        self.assertTrue(check()["postRunIndependentOfficialStatusReviewRequired"])
+        self.assertEqual(check()["currentOfficialMaintenancePreverificationReceiptSHA256"],p["currentOfficialMaintenancePreverificationReceiptSHA256"])
+        self.assertIsNone(check(source=[head,"e68aa966842a425bb79400b83e4836c64494e422"]))
+        for receipt in (None,"not-a-reviewed-sha"):
+            self.assertIsNone(ar.bind_context({**p,"currentOfficialMaintenancePreverificationReceiptSHA256":receipt},e,b,merge,source,preprod=False,at=at))
         for k,v in (("GITHUB_REPOSITORY","other/repo"),("GITHUB_EVENT_NAME","workflow_dispatch"),("GITHUB_REF","refs/pull/36/merge"),
                     ("GITHUB_RUN_ATTEMPT","2"),("GITHUB_JOB","release"),("GITHUB_HEAD_REF","other"),("GITHUB_SHA","4"*40)):
             with self.subTest(key=k):self.assertIsNone(check(e={**e,k:v}))

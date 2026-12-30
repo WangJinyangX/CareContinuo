@@ -1,6 +1,7 @@
 {
   "baseSHA": "9a74b94c2b3d8070b9afb37dbbd7ad7eb4246642",
-  "candidateParentSHA": "e68aa966842a425bb79400b83e4836c64494e422",
+  "candidateParentSHA": "58b1ac73b2fe1fcb6896a57794aa8d3ff235bd04",
+  "currentOfficialMaintenancePreverificationReceiptSHA256": "1f97f7b12ee0fdd7db4122337cfe17320d6dc01a61da67a7ec56b51c6f4349dc",
   "expiresAt": "2026-12-30T22:00:22Z",
   "go5970": {
     "jobs": {

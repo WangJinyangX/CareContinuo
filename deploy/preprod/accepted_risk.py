@@ -8,7 +8,7 @@ from pathlib import Path
 
 from reviewed_tool_scope import original_records
 
-POLICY_SHA = "d53df19cbb1f41bd92a9d2c0ec8a6a92e77efb120afa336fb3832e1eb229eda3"
+POLICY_SHA = "d0d6ed0959f38e0bf560656d7b2b33f1c4882c60209cb2299216ced392b82541"
 POLICY = Path(__file__).with_name("accepted_risk_policy.json")
 NORM = "vendor/golang.org/x/text/unicode/norm"
 TRIVY_TUPLE = ("VulnerabilityID","PkgName","InstalledVersion","FixedVersion","Severity","LastModifiedDate","Status")
@@ -22,20 +22,24 @@ def policy_document():
     data=POLICY.read_bytes()
     if sha(data)!=POLICY_SHA:raise ValueError("Unreviewed temporary accepted-risk snapshot")
     policy=json.loads(data)
-    if policy["schema"]!=1 or any(len(policy["host"]["jobs"][j]["rows"])!=7 for j in ("verify","preproduction")) or len(policy["keycloak"]["rpmRaw62"])!=62:
+    receipt=policy.get("currentOfficialMaintenancePreverificationReceiptSHA256")
+    if (policy["schema"]!=1 or type(receipt) is not str or not re.fullmatch(r"[0-9a-f]{64}",receipt)
+            or any(len(policy["host"]["jobs"][j]["rows"])!=7 for j in ("verify","preproduction")) or len(policy["keycloak"]["rpmRaw62"])!=62):
         raise ValueError("Unexpected fixed risk policy scope")
     return policy
 
 
 def bind_context(policy, env, build, merge_parents, source_parents, *, preprod, at=None):
-    """Only the directly reviewed follow-up to e68aa96 on PR35, attempt 1, before expiry.
+    """Only the directly reviewed follow-up to the fixed policy parent on PR35, attempt 1, before expiry.
     A new independent source and official status review is needed for any
     later acceptance/promotion; never apply this snapshot on main/tag/dispatch.
     """
     at=datetime.now(timezone.utc) if at is None else at
     job="preproduction" if preprod else "verify"
     revision=build.get("revision")
-    if (env.get("GITHUB_ACTIONS")!="true" or env.get("GITHUB_REPOSITORY")!=policy["repository"]
+    receipt=policy.get("currentOfficialMaintenancePreverificationReceiptSHA256")
+    if (type(receipt) is not str or not re.fullmatch(r"[0-9a-f]{64}",receipt)
+            or env.get("GITHUB_ACTIONS")!="true" or env.get("GITHUB_REPOSITORY")!=policy["repository"]
             or env.get("GITHUB_EVENT_NAME")!="pull_request" or env.get("GITHUB_REF")!="refs/pull/35/merge"
             or env.get("GITHUB_HEAD_REF")!="build/stage-evidence" or env.get("GITHUB_BASE_REF")!="main"
             or env.get("GITHUB_JOB")!=job or env.get("GITHUB_RUN_ATTEMPT")!="1"
@@ -50,6 +54,7 @@ def bind_context(policy, env, build, merge_parents, source_parents, *, preprod, 
     return {"repository":policy["repository"],"pullRequest":35,"revision":revision,"tree":build["tree"],
             "sourceHead":merge_parents[2],"run":env["GITHUB_RUN_ID"],"attempt":1,"job":job,
             "checkedAt":at.isoformat(),"expiresAt":policy["expiresAt"],"policySHA256":POLICY_SHA,
+            "currentOfficialMaintenancePreverificationReceiptSHA256":receipt,
             "promotionAllowed":False,"postRunIndependentOfficialStatusReviewRequired":True}
 
 
