@@ -10,7 +10,7 @@ from reviewed_tool_scope import original_records, trivy_rows, role_kind, selecte
 import syft_maintenance
 import go_norm_alias_scope as norm
 
-POLICY_SHA = "489b13f7293a55122c8e393cedfe131f84d926711566c4a1f35e5d6a49c48798"
+POLICY_SHA = "6f99c3323877c3b93a0d0a73470af144d7ed0db152737304e9f682a6986bdf59"
 POLICY = Path(__file__).with_name("accepted_risk_policy.json")
 LEGACY_DOCKER_SCOPE = Path(__file__).with_name("trivy-legacy-docker-audit-risk-v1.json")
 LEGACY_DOCKER_SCOPE_SHA = "60befd0e1904eae1ff09c203ebed06b90a155e4f8eb777b3b06a33e45ab9ed02"

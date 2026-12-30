@@ -1,7 +1,7 @@
 {
   "baseSHA": "9a74b94c2b3d8070b9afb37dbbd7ad7eb4246642",
-  "candidateParentSHA": "7939ddead3085700318838c768b525dbaa49e87b",
-  "currentOfficialMaintenancePreverificationReceiptSHA256": "2a9bc6cea1d5fdc467f734525f92067cc1961a3184d34f7a4be305a6340f6e3b",
+  "candidateParentSHA": "56c1930eb89c7d103687f093ee70ab251284e0ed",
+  "currentOfficialMaintenancePreverificationReceiptSHA256": "71ec267ae4700181f43af409671442b19d4f13f57e32c2b2ea277531d734d72b",
   "expiresAt": "2026-12-30T22:00:22Z",
   "go5970": {
     "jobs": {
@@ -70,6 +70,7 @@
     "providerModified": "2026-12-19T13:12:48.073289Z",
     "vendorTreeKnownCompilers": "Go1.27.5 official currently supported tar, same pinned vendor 0.37; no official supported1.27.5 or1.26.12 norm backport, prior exact public official lineage review retained. Known actual tool source roles; not claiming affected function or symbol reached in scanner binary."
   },
+  "goNormTwoOfficialRecordScopeSHA256": "3e1b1d474b4bf2b67e40eed127ad7fec8d3f9ffa13105778b90edbdddf957a53",
   "host": {
     "jobs": {
       "preproduction": {
