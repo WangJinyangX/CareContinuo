@@ -9,8 +9,9 @@ from pathlib import Path
 from reviewed_tool_scope import original_records, trivy_rows, role_kind, selected_replacement_paths
 import syft_maintenance
 import go_norm_alias_scope as norm
+import go_vendor_scope as vendor_scope
 
-POLICY_SHA = "77cfb032c3dfdde8f3b11ebd95f4fdf0e0df311cde6754417277eef024002050"
+POLICY_SHA = "df5201330bd8c6bb2b7cc8282b08183d9d29667afe8cb4d836e1d163d2d6d936"
 POLICY = Path(__file__).with_name("accepted_risk_policy.json")
 LEGACY_DOCKER_SCOPE = Path(__file__).with_name("trivy-legacy-docker-audit-risk-v1.json")
 LEGACY_DOCKER_SCOPE_SHA = "60befd0e1904eae1ff09c203ebed06b90a155e4f8eb777b3b06a33e45ab9ed02"
@@ -163,6 +164,54 @@ def legacy_docker_candidates(policy, context, tool, record, directory, original,
              "binarySHA256":record["binarySha256"],"role":"real vulnerable selected ZIP only in isolated post-build audit; no compiled/tested/linked/build-tool/vendor use and no compatible published same-path fix; original raw retained"} for x in scope["officialRecords"]]
 
 
+def exact_syft_auxiliary_identity(policy,context,record,disposition):
+    spec=policy.get("syftAuxiliaryScope",{})
+    current=disposition.get("maintenanceCandidateProjection",{})
+    return (context is not None and spec.get("latestOfficial")=="v1.58.0" and record.get("maintenanceProfile")==spec.get("maintenanceProfile")==syft_maintenance.PROFILE
+        and record.get("binarySha256")==spec.get("binarySHA256") and record.get("recipeSha256")==spec.get("recipeSHA256")
+        and disposition.get("actualIdentityMatches") is True and current.get("currentReviewedIdentityMatched") is True
+        and disposition.get("goVendorScopeDisposition",{}).get("matched") is True)
+
+
+def syft_auxiliary_dependency_candidates(policy,context,record,disposition,already):
+    if not exact_syft_auxiliary_identity(policy,context,record,disposition):return []
+    spec=policy["syftAuxiliaryScope"]
+    wanted={(v["package"],v["version"],v["id"],v["reason"]) for v in spec["dependencyRows"]}
+    if len(wanted)!=10 or len(spec["dependencyRows"])!=10:return []
+    known={(tuple(v["coordinate"]),v["id"]) for v in already};rows=[]
+    for item in disposition["unresolvedOriginalRows"]:
+        coord=tuple(item["coordinate"]);ident=item["id"]
+        if (coord,ident) in known:continue
+        reason=vendor_scope.PUBLIC_TOOL_REASONS.get(item.get("reason"),"other-or-unknown")
+        if (*coord,ident,reason) in wanted:
+            rows.append({"coordinate":list(coord),"id":ident,"modified":item["modified"],"reason":reason,
+                         "role":"separate measured Syft auxiliary source/build input; latest whole upstream tool retained; original unremediated row is not an application/runtime claim"})
+    return rows
+
+
+def syft_auxiliary_build_risks(policy,context,record,source_disposition,entry,final_entry,report,report_sha):
+    findings=sum(entry["findings"].values());rows=[]
+    if (exact_syft_auxiliary_identity(policy,context,record,source_disposition)
+            and entry.get("consumers")==["syft:build"] and entry.get("status")=="measured" and entry.get("reportSha256")==report_sha
+            and final_entry.get("consumers")==["syft:final"] and final_entry.get("status")=="measured" and sum(final_entry.get("findings",{}).values())==0
+            and entry.get("image",{}).get("configDigest")==record["stages"]["build"]["image"]["configDigest"]
+            and entry.get("image",{}).get("layers")==record["stages"]["build"]["image"]["layers"]
+            and final_entry.get("image",{}).get("configDigest")==record["final"]["configDigest"]):
+        spec=policy["syftAuxiliaryScope"]
+        fields=("VulnerabilityID","PkgName","InstalledVersion","FixedVersion","Severity")
+        known=Counter({tuple(i["fields"]):i["count"] for i in spec["buildAdvisoryOccurrences"]})
+        if len(known)!=len(spec["buildAdvisoryOccurrences"]) or sum(known.values())!=spec["observedStageRawCount"]:raise ValueError("Invalid exact prior public Syft build occurrence scope")
+        def safe(value):return value if isinstance(value,str) and re.fullmatch(r"[A-Za-z0-9_@.\-+:/]{1,200}",value) else None
+        actual=[v for result in report.get("Results",[]) for v in result.get("Vulnerabilities") or []]
+        if len(actual)==findings:
+            for finding in actual:
+                key=tuple(safe(finding.get(n)) for n in fields)
+                if known[key]>0 and all(key[i] is not None for i in (0,1,2,4)):
+                    known[key]-=1
+                    rows.append({**dict(zip(fields,key)),"role":"isolated measured Syft build stage only, not copied into product or current zero-finding Syft final; existing original finding retained"})
+    return result(findings,rows,context,reason="separate exact Syft auxiliary build occurrences, latest compatible whole tool maintained; raw risks retained" if rows else "current auxiliary build scope not established",original_sha=report_sha)
+
+
 def tool_risk(policy,context,tool,record,directory,original,original_sha,disposition,actual_syft_vendor,trivy_roles_raw=None):
     rows=[]
     count=disposition["unresolvedFindings"]
@@ -242,10 +291,12 @@ def tool_risk(policy,context,tool,record,directory,original,original_sha,disposi
                                  "historicalSameIDOccurrencesRetained":sum(1 for k in actual if k[2]==norm.GHSA_ID and k!=alias_key)})
     legacy=legacy_docker_candidates(policy,context,tool,record,directory,actual,disposition,trivy_roles_raw) if tool=="trivy" and context else []
     rows.extend(legacy)
+    auxiliary=syft_auxiliary_dependency_candidates(policy,context,record,disposition,rows) if tool=="syft" else []
+    rows.extend(auxiliary)
     raw_count=disposition["rawOriginalFindings"]
     prior=disposition["matchedReviewedNotApplicable"]
     if raw_count!=count+prior:raise ValueError("Unreconciled original tool risk counts")
-    return result(raw_count,rows,context,reason=("current exact auxiliary no-compatible-fix risk; isolated audit-only vulnerable source retained" if legacy else "current exact auxiliary Go vendor unresolved row; no supported compatible Go backport" if rows else "auxiliary actual compiler/source/vendor/risk identity not matched"),original_sha=original_sha,previously_reviewed=prior)
+    return result(raw_count,rows,context,reason=("separate exact Syft auxiliary source scope, no newer compatible whole release; original risk retained" if auxiliary else "current exact auxiliary no-compatible-fix risk; isolated audit-only vulnerable source retained" if legacy else "current exact auxiliary Go vendor unresolved row; no supported compatible Go backport" if rows else "auxiliary actual compiler/source/vendor/risk identity not matched"),original_sha=original_sha,previously_reviewed=prior)
 
 
 def image_risks(policy,context,entry,report,report_sha,source_hashes,live,findings):
@@ -318,9 +369,9 @@ def publisher_source_risks(policy,context,scope,native_scopes,original,original_
                         for row in doc.get("cargoDeclarations",[]):
                             coord=(row.get("name"),row.get("version"))
                             if coord in declaring:
-                                valid=(row.get("scope")=="required" and (w.get("name"),w.get("version"))==(p["name"],p["version"])
+                                valid=(env=="ci" and abi=="glibc" and row.get("scope")=="required" and (w.get("name"),w.get("version"))==(p["name"],p["version"])
                                     and w.get("wheelSha256")==p["approvedWheelSHA256ByABI"].get(abi) and (abi!="musl" or doc.get("sha256")==p["actualMuslPublisherSBOMSHA256"]))
                                 declaring[coord].append({"scope":env,"abi":abi,"wheelSHA256":w.get("wheelSha256"),"valid":valid})
-            if all(values and all(v["valid"] for v in values) and any(v["scope"]=="runtime" for v in values) for values in declaring.values()):
+            if all(values and all(v["valid"] for v in values) and all(v["scope"]=="ci" for v in values) for values in declaring.values()):
                 rows=[{**wanted[k],"modified":records[k],"actualDeclaredWheelRoles":declaring[k[:2]],"role":"underlying crate has a fix; current exact official publisher has no compatible published fixed wheel; full original finding retained"} for k in sorted(wanted)]
     return result(findings,rows,context,reason="exact current published-wheel or lock-source role with no compatible official published replacement; original raw retained" if rows else "current publisher, source, coordinate or role remains unresolved",original_sha=original_sha)

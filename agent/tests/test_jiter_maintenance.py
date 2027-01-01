@@ -9,6 +9,7 @@ import tomllib
 import pytest
 from packaging.tags import Tag
 import jiter_maintenance as J
+import pydantic_maintenance as P
 import native_wheel_evidence as N
 
 
@@ -88,7 +89,7 @@ def test_formal_runtime_binder_does_not_treat_derivative_as_official(monkeypatch
     script=ROOT.parent/"deploy/preprod/build_inputs.py"
     tree=ast.parse(script.read_bytes())
     fun=next(x for x in tree.body if isinstance(x,ast.FunctionDef) and x.name=="checked_python_installer")
-    ns={"Path":Path,"json":json,"tomllib":tomllib,"jiter":J,
+    ns={"Path":Path,"json":json,"tomllib":tomllib,"jiter":J,"pydantic_native":P,
         "digest":lambda p:hashlib.sha256(p.read_bytes()).hexdigest(),
         "python_name":lambda n:n,
         "python_packages":lambda rows:[(x["name"],x["version"]) for x in rows],
@@ -96,22 +97,25 @@ def test_formal_runtime_binder_does_not_treat_derivative_as_official(monkeypatch
         "unbound_bundled_members":lambda x:[]}
     exec(compile(ast.Module(body=[fun],type_ignores=[]),str(script),"exec"),ns)
     monkeypatch.chdir(ROOT.parent)
+    origin=next(x for x in tomllib.loads((ROOT/"uv.lock").read_text(encoding="utf8"))["package"] if x["name"]=="pydantic-core")
+    pydantic_official=next(w for w in origin["wheels"] if w["hash"]=="sha256:cbfde3ad127786f1dea1a6cd89a5eb824a16203f24743ad2b4e07506f43bc844")
     def case(group,selected):
-        inv=tmp_path/"inventory.json";inv.write_text(json.dumps([{"name":"jiter","version":selected["version"]}]))
+        second=P.selected_record() if group=="runtime" else {"name":"pydantic-core","version":"2.50.5","url":pydantic_official["url"],"size":pydantic_official["size"],"sha256":pydantic_official["hash"]}
+        inv=tmp_path/"inventory.json";inv.write_text(json.dumps([{"name":x["name"],"version":x["version"]} for x in (selected,second)]))
         report=tmp_path/"report.json";report.write_text(json.dumps({
             "group":group,"lockSha256":"sha256:"+ns["digest"](ROOT/"uv.lock"),
             "projectSha256":"sha256:"+ns["digest"](ROOT/"pyproject.toml"),
             "actualInventorySha256":"sha256:"+ns["digest"](inv),"environment":{"sys_platform":"linux"},
-            "actualSelectedWheels":[selected],"toolchain":[{"name":"installer","version":"1.1.0"},{"name":"packaging","version":"26.3"}],
+            "actualSelectedWheels":[selected,second],"toolchain":[{"name":"installer","version":"1.1.0"},{"name":"packaging","version":"26.3"}],
             "nativeWheelEvidence":{"wheels":[]}}))
         return ns["checked_python_installer"](report,inv,group)
     derivative=J.selected_record()
-    assert case("runtime",derivative)[0]==[("jiter",J.MAINTAINED_VERSION)]
+    assert case("runtime",derivative)[0]==[("jiter",J.MAINTAINED_VERSION),("pydantic-core",P.MAINTAINED_VERSION)]
     old=next(w for w in ORIGIN["wheels"] if w["hash"]==J.UPSTREAM_MUSL_WHEEL["hash"])
     official={"name":"jiter","version":"0.19.0","url":old["url"],"size":old["size"],"sha256":old["hash"]}
     with pytest.raises(ValueError,match="exactly the maintained"):case("runtime",official)
     with pytest.raises(ValueError,match="CI glibc"):case("dev",derivative)
-    assert case("dev",official)[0]==[("jiter","0.19.0")]
+    assert case("dev",official)[0]==[("jiter","0.19.0"),("pydantic-core","2.50.5")]
 
 
 def test_exact_source_notice_payload_and_libgcc_attribution():

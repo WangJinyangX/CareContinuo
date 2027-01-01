@@ -1,0 +1,119 @@
+{
+  "bomFormat": "CycloneDX",
+  "components": [
+    {
+      "bom-ref": "urn:sha256:ad0b0c92cb1cab5a16967ef42a07b93337ef769890c9bdc2c90ecf6c171f6e5e",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "ad0b0c92cb1cab5a16967ef42a07b93337ef769890c9bdc2c90ecf6c171f6e5e"
+        }
+      ],
+      "name": "pydantic_core/_pydantic_core.cpython-313-x86_64-linux-musl.so",
+      "type": "file"
+    },
+    {
+      "bom-ref": "urn:sha256:e8cafa985a8a31eab3f00569bfe3dbd52b4d02127e4f04792e8f80d6d98117aa",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "e8cafa985a8a31eab3f00569bfe3dbd52b4d02127e4f04792e8f80d6d98117aa"
+        }
+      ],
+      "name": "pydantic_core.libs/libgcc_s-5ea51dd8.so.1",
+      "properties": [
+        {
+          "name": "dot7:source-apk-sha256",
+          "value": "393dcd32629f06d7d85409c272d142d0c082772d10b87ef55ee82f47de3be637"
+        },
+        {
+          "name": "dot7:source-file-sha256",
+          "value": "5ea51dd885b6fc691eccc569d0bda739204204f6161e97075b26dc9c050d1ca1"
+        },
+        {
+          "name": "dot7:source-commit",
+          "value": "423a8ad043d07f2c7546c8ec3e2b0384cda360ae"
+        },
+        {
+          "name": "dot7:alpine-declared-package-license",
+          "value": "GPL-2.0-or-later AND LGPL-2.1-or-later"
+        },
+        {
+          "name": "dot7:binary-repair",
+          "value": "SONAME/hash renamed; ELF code, 220 normalized dynamic symbols and all 21 other section bodies match original; dynamic/GNU hash/string-table addresses adjusted."
+        },
+        {
+          "name": "dot7:license-scope",
+          "value": "Package-declared expression and GCC versioned license/representative source notices retained; not file-by-file public redistribution clearance."
+        }
+      ],
+      "purl": "pkg:apk/alpine/libgcc@15.2.0-r5?arch=x86_64",
+      "type": "library",
+      "version": "15.2.0-r5"
+    },
+    {
+      "bom-ref": "urn:dot7:external-abi:libc.musl-x86_64.so.1",
+      "name": "libc.musl-x86_64.so.1",
+      "properties": [
+        {
+          "name": "dot7:role",
+          "value": "External ABI requirement, NOT bundled in wheel; exact provider/version must bind at each actual consumer."
+        }
+      ],
+      "scope": "required",
+      "type": "library"
+    }
+  ],
+  "dependencies": [
+    {
+      "dependsOn": [
+        "urn:sha256:ad0b0c92cb1cab5a16967ef42a07b93337ef769890c9bdc2c90ecf6c171f6e5e"
+      ],
+      "ref": "pkg:pypi/pydantic-core@2.50.5%2Bjy10.1"
+    },
+    {
+      "dependsOn": [
+        "urn:sha256:e8cafa985a8a31eab3f00569bfe3dbd52b4d02127e4f04792e8f80d6d98117aa",
+        "urn:dot7:external-abi:libc.musl-x86_64.so.1"
+      ],
+      "ref": "urn:sha256:ad0b0c92cb1cab5a16967ef42a07b93337ef769890c9bdc2c90ecf6c171f6e5e"
+    },
+    {
+      "dependsOn": [
+        "urn:dot7:external-abi:libc.musl-x86_64.so.1"
+      ],
+      "ref": "urn:sha256:e8cafa985a8a31eab3f00569bfe3dbd52b4d02127e4f04792e8f80d6d98117aa"
+    },
+    {
+      "dependsOn": [],
+      "ref": "urn:dot7:external-abi:libc.musl-x86_64.so.1"
+    }
+  ],
+  "metadata": {
+    "component": {
+      "bom-ref": "pkg:pypi/pydantic-core@2.50.5%2Bjy10.1",
+      "hashes": [
+        {
+          "alg": "SHA-256",
+          "content": "900b7c6f3b59766fd2c9920c386d26d93eac8c23815515693c52f9007bac7988"
+        }
+      ],
+      "name": "pydantic-core",
+      "properties": [
+        {
+          "name": "dot7:artifact",
+          "value": "pydantic_core-2.50.5+jy10.1-cp313-cp313-musllinux_1_2_x86_64.whl"
+        },
+        {
+          "name": "dot7:scope",
+          "value": "Native-only external supplemental SBOM, NOT embedded Maturin auditwheel SBOM; Cargo embedded SBOM independently retained."
+        }
+      ],
+      "purl": "pkg:pypi/pydantic-core@2.50.5%2Bjy10.1",
+      "type": "library",
+      "version": "2.50.5+jy10.1"
+    }
+  },
+  "specVersion": "1.5",
+  "version": 1
+}

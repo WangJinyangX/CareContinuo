@@ -87,9 +87,12 @@ class AcceptedRiskTests(unittest.TestCase):
         p=self.policy; s=p["pythonCurrentPublisherScope"]; j=p["jiterCurrentLockedSourceScope"]; t="2027-01-01T01:00:00Z"
         rows=[(*r["coordinate"],r["id"],t) for r in s["rows"]]
         runtime={"abi":"musl","wheels":[{"name":"pydantic-core","version":"2.50.5","wheelSha256":s["approvedWheelSHA256ByABI"]["musl"],"publisherDocuments":[{"sha256":s["actualMuslPublisherSBOMSHA256"],"cargoDeclarations":[{"name":n,"version":v,"scope":"required"} for n,v in sorted({tuple(r["coordinate"]) for r in s["rows"]})]}]}, {"name":"jiter","version":j["maintainedVersion"],"wheelSha256":j["maintainedWheelSHA256"],"publisherDocuments":[{"cargoDeclarations":[{"name":"jiter","version":"0.19.0","scope":"required"}]}]}]}
-        def evaluate(scopes={"runtime":runtime},rr=rows,ctx=self.context,kind="python-native-wheel"):
+        ci={"abi":"glibc","wheels":[copy.deepcopy(runtime["wheels"][0])]}
+        ci["wheels"][0]["wheelSha256"]=s["approvedWheelSHA256ByABI"]["glibc"]
+        def evaluate(scopes=None,rr=rows,ctx=self.context,kind="python-native-wheel"):
+            if scopes is None:scopes={"ci":ci} if kind=="python-native-wheel" else {"runtime":runtime}
             return ar.publisher_source_risks(p,ctx,kind,scopes,report("crates.io",rr),"a"*64,len(rr))
-        good=evaluate();self.assertEqual((good["rawOriginalFindings"],good["acceptedRiskFindings"],good["unresolvedFindings"]),(4,4,0));self.assertFalse(good["promotionAllowed"])
+        good=evaluate();self.assertEqual((good["rawOriginalFindings"],good["acceptedRiskFindings"],good["unresolvedFindings"]),(4,4,0));self.assertFalse(good["promotionAllowed"]);self.assertEqual(evaluate({"runtime":runtime})["unresolvedFindings"],4)
         wrong=copy.deepcopy(runtime);wrong["wheels"][0]["version"]="different"
         self.assertEqual(evaluate({"runtime":wrong})["unresolvedFindings"],4)
         wrong=copy.deepcopy(runtime);wrong["wheels"][0]["publisherDocuments"][0]["cargoDeclarations"][0]["scope"]="optional"
@@ -110,6 +113,28 @@ class AcceptedRiskTests(unittest.TestCase):
         self.assertEqual(out["unknownRows"],2);self.assertEqual(out["rows"],[{"package":"github.com/org/mod","version":"1.2.3","id":"GHSA-abcd-efgh-ijkl","reason":"other-or-unknown"}]);self.assertNotIn("private",json.dumps(out))
         native={"package":"pydantic-core","role":"bundled-native-source-unbound","wheelSha256":"sha256:"+"a"*64,"sha256":"b"*64,"bytes":100,"member":"sensitive/name.so"}
         out=g.public_unbound_native_rows({"runtime":{"unboundBundledNativeMembers":[native]}});self.assertEqual(out["unknownRows"],0);self.assertEqual(out["rows"][0]["nativeMemberSHA256"],"b"*64);self.assertNotIn("sensitive",json.dumps(out))
+
+    def test_exact_separate_syft_auxiliary_scope_keeps_products_and_new_rows_unresolved(self):
+        from go_vendor_scope import PUBLIC_TOOL_REASONS
+        p=self.policy;spec=p["syftAuxiliaryScope"]; reasons={value:key for key,value in PUBLIC_TOOL_REASONS.items()}
+        rec={"maintenanceProfile":spec["maintenanceProfile"],"binarySha256":spec["binarySHA256"],"recipeSha256":spec["recipeSHA256"],"stages":{"build":{"image":{"configDigest":"sha256:"+"1"*64,"layers":["sha256:"+"a"*64]}}},"final":{"configDigest":"sha256:"+"2"*64}}
+        remaining=[{"coordinate":[v["package"],v["version"]],"id":v["id"],"modified":"2027-01-01T00:00:00Z","reason":reasons[v["reason"]]} for v in spec["dependencyRows"]]
+        d={"actualIdentityMatches":True,"maintenanceCandidateProjection":{"currentReviewedIdentityMatched":True},"goVendorScopeDisposition":{"matched":True},"unresolvedOriginalRows":remaining}
+        got=ar.syft_auxiliary_dependency_candidates(p,self.context,rec,d,[]);self.assertEqual(len(got),10)
+        wrong=copy.deepcopy(d);wrong["unresolvedOriginalRows"][0]["reason"]="some other scope";self.assertEqual(len(ar.syft_auxiliary_dependency_candidates(p,self.context,rec,wrong,[])),9)
+        self.assertEqual(ar.syft_auxiliary_dependency_candidates(p,self.context,{**rec,"binarySha256":"x"*64},d,[]),[])
+        fields=("VulnerabilityID","PkgName","InstalledVersion","FixedVersion","Severity")
+        rows=[dict(zip(fields,item["fields"])) for item in spec["buildAdvisoryOccurrences"] for _ in range(item["count"])]
+        findings={v:sum(x["Severity"]==v for x in rows) for v in ("LOW","MEDIUM","HIGH","CRITICAL","UNKNOWN")}
+        entry={"consumers":["syft:build"],"status":"measured","reportSha256":"a"*64,"findings":findings,"image":rec["stages"]["build"]["image"]}
+        final={"consumers":["syft:final"],"status":"measured","findings":{"HIGH":0},"image":rec["final"]}
+        def evaluate(e=entry,f=final,rr=rows,current=d,ctx=self.context):return ar.syft_auxiliary_build_risks(p,ctx,rec,current,e,f,{"Results":[{"Vulnerabilities":rr}]},"a"*64)
+        ok=evaluate();self.assertEqual((ok["rawOriginalFindings"],ok["acceptedRiskFindings"],ok["unresolvedFindings"]),(227,227,0));self.assertFalse(ok["promotionAllowed"])
+        self.assertEqual(evaluate(e={**entry,"consumers":["agent:build","syft:build"]})["unresolvedFindings"],227)
+        self.assertEqual(evaluate(f={**final,"findings":{"HIGH":1}})["unresolvedFindings"],227)
+        wrong_rows=copy.deepcopy(rows);wrong_rows[0]["VulnerabilityID"]="GO-2099-9999"
+        self.assertEqual(evaluate(rr=wrong_rows)["unresolvedFindings"],1)
+        self.assertEqual(evaluate(ctx=None)["unresolvedFindings"],227)
 
     def test_host_duplicate_wire_rejected(self):
         actual,rows=self.host_fixture()

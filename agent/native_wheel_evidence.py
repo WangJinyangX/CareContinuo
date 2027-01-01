@@ -14,16 +14,35 @@ from urllib.parse import unquote
 import zipfile
 
 import jiter_maintenance as jiter
+import pydantic_maintenance as pydantic_native
 
 ROOTS={"jiter":"jiter-python","pydantic-core":"pydantic-core"}
 EXTENSIONS={"jiter":"jiter/jiter","pydantic-core":"pydantic_core/_pydantic_core"}
+
+
+def maintenance_provider(name):
+    return {"jiter":jiter,"pydantic-core":pydantic_native}.get(name)
+
+
+def selected_maintenance(row):
+    provider=maintenance_provider(row.get("name"))
+    if provider:return provider if provider.is_selected(row) else None
+    if "maintenanceDerivation" in row:raise ValueError("Unexpected maintained distribution")
+    return None
+
+
+def native_maintenance(entry):
+    provider=maintenance_provider(entry.get("name"))
+    if provider:return provider if provider.is_native_entry(entry) else None
+    if "maintenanceDerivation" in entry:raise ValueError("Unexpected maintained native distribution")
+    return None
 
 
 def native_member_role(package,member,maintained=False):
     expected=EXTENSIONS.get(package)
     if expected and member in (expected+".cpython-313-x86_64-linux-gnu.so",expected+".cpython-313-x86_64-linux-musl.so"):
         return "maintained-extension" if maintained else "publisher-extension"
-    if maintained and package=="jiter" and member==jiter.BUNDLED_LIBGCC:
+    if maintained and (provider:=maintenance_provider(package)) and member==provider.BUNDLED_LIBGCC:
         return "maintained-bundled-libgcc-source-bound"
     return "bundled-native-source-unbound"
 MAX_MEMBER=64*1024*1024
@@ -61,9 +80,10 @@ def check_record(rows,name,raw):
 def cargo_declarations(raw,package,version,maintained=False):
     if len(raw)>MAX_DOCUMENT:raise ValueError("Oversized publisher SBOM")
     if maintained:
-        if (package,version,sha(raw))!=("jiter",jiter.MAINTAINED_VERSION,jiter.SBOM_SHA):
-            raise ValueError("Maintained Jiter Cargo SBOM identity differs")
-        version=jiter.UPSTREAM_VERSION
+        provider=maintenance_provider(package)
+        if provider is None or (version,sha(raw))!=(provider.MAINTAINED_VERSION,provider.SBOM_SHA):
+            raise ValueError("Maintained Cargo SBOM identity differs")
+        version=provider.UPSTREAM_VERSION
     d=json.loads(raw)
     if d.get("bomFormat")!="CycloneDX" or d.get("specVersion")!="1.5":
         raise ValueError("Unsupported publisher native SBOM schema")
@@ -86,8 +106,9 @@ def cargo_declarations(raw,package,version,maintained=False):
             raise ValueError("Unbound publisher Cargo declaration")
         if (n,v) in result:raise ValueError("Duplicate publisher Cargo coordinate")
         result[n,v]={"name":n,"version":v,"scope":scope,"purl":purl}
-    if maintained and (len(result)!=34 or not set(result)<=jiter.cargo_coordinates(include_workspace=True)):
-        raise ValueError("Maintained Jiter SBOM is not bound to the actual Cargo lock")
+    if maintained:
+        if package=="jiter" and (len(result)!=34 or not set(result)<=jiter.cargo_coordinates(include_workspace=True)):raise ValueError("Maintained Jiter SBOM is not bound to the actual Cargo lock")
+        if package=="pydantic-core" and (len(result)!=87 or not set(result)<=pydantic_native.cargo_coordinates() or not {("serde_json","1.0.157"),("url","2.5.9")}<=set(result)):raise ValueError("Maintained Pydantic SBOM is not bound to its exact verified Cargo source lock")
     return [result[k] for k in sorted(result)]
 
 
@@ -112,7 +133,7 @@ def file_row(name,raw):
 
 
 def inspect_wheel(wheel,selected,site):
-    maintained=jiter.is_selected(selected)
+    maintained=selected_maintenance(selected)
     if wheel.name!=selected["filename"] or wheel.stat().st_size!=selected["size"]:
         raise ValueError("Native evidence wheel identity differs")
     with wheel.open("rb") as stream:
@@ -121,7 +142,7 @@ def inspect_wheel(wheel,selected,site):
     entry={"name":selected["name"],"version":selected["version"],"filename":selected["filename"],
            "wheelSha256":selected["sha256"],"wheelBytes":selected["size"],"nativeMembers":[],"publisherDocuments":[]}
     if maintained:
-        entry["maintenanceDerivation"]=jiter.derivation()
+        entry["maintenanceDerivation"]=maintained.derivation()
     with zipfile.ZipFile(wheel) as archive:
         info={i.filename:i for i in archive.infolist()}
         if len(info)!=len(archive.infolist()):raise ValueError("Duplicate locked wheel member")
@@ -167,7 +188,7 @@ def inspect_wheel(wheel,selected,site):
             else:
                 row["role"]=native_member_role(entry["name"],name,maintained)
                 entry["nativeMembers"].append(row)
-        if maintained:jiter.verify_native_members(entry["nativeMembers"])
+        if maintained:maintained.verify_native_members(entry["nativeMembers"])
         if sum(x["role"]==("maintained-extension" if maintained else "publisher-extension") for x in entry["nativeMembers"])!=1:
             raise ValueError("Expected exact one publisher extension in current native wheel")
     return entry
@@ -188,7 +209,7 @@ def exact_members(report):
         return data
     for entry in entries:
         name=entry["name"]
-        maintained=jiter.is_native_entry(entry)
+        maintained=native_maintenance(entry)
         if name in names:raise ValueError("Duplicate selected wheel evidence")
         names.add(name)
         if not entry["nativeMembers"]:
@@ -224,7 +245,7 @@ def exact_members(report):
             else:
                 if not NATIVE_SUFFIX.search(fn) or member.get("role")!=native_member_role(name,fn,maintained):raise ValueError("Unsupported selected Linux ELF member identity/role")
                 native[path]=h
-        if maintained:jiter.verify_native_members(entry["nativeMembers"])
+        if maintained:maintained.verify_native_members(entry["nativeMembers"])
         if sum(x["role"]==("maintained-extension" if maintained else "publisher-extension") for x in entry["nativeMembers"])!=1:
             raise ValueError("Missing selected publisher extension")
     if not set(ROOTS)<=names or not native or not cargo:
@@ -263,8 +284,8 @@ def verify_selected(report,selected,expected_abi):
     actual=[(x["name"],x["version"],x["filename"],x["wheelSha256"],x["wheelBytes"]) for x in entries]
     if actual!=expected:raise ValueError("Native coverage does not match all selected wheels")
     for x,chosen in zip(entries,selected,strict=True):
-        maintained=jiter.is_native_entry(x)
-        if maintained!=jiter.is_selected(chosen) or (maintained and expected_abi!="musl"):
+        maintained=native_maintenance(x)
+        if maintained!=selected_maintenance(chosen) or (maintained and expected_abi!="musl"):
             raise ValueError("Maintained Jiter selection and native ABI provenance differ")
         if x["nativeMembers"]:
             if (expected_abi=="musl" and "musllinux_" not in x["filename"] or expected_abi=="glibc" and "manylinux" not in x["filename"]):

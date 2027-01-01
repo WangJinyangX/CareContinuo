@@ -1,6 +1,6 @@
 {
   "baseSHA": "9a74b94c2b3d8070b9afb37dbbd7ad7eb4246642",
-  "candidateParentSHA": "e0f75c08005bf5e7e67715d1e0c4eed8f102445b",
+  "candidateParentSHA": "ff46a3127bbf92abe609cb4a00b0bdaf7f3cba55",
   "currentMaintenanceObservation": {
     "actualPriorRun": 53080563772,
     "actualSourceHead": "e0f75c08005bf5e7e67715d1e0c4eed8f102445b",
@@ -133,7 +133,123 @@
     "syftRemainingUnconfirmed": true,
     "unboundPydanticGccLibraryStillIncomplete": true
   },
-  "currentOfficialMaintenancePreverificationReceiptSHA256": "6923f86c4d85f8460916ff428a36dd274439d53e0b722f1adfb8a7250d9d562a",
+  "currentOfficialMaintenancePreverificationReceiptSHA256": "90cd6cca34e272a6aa71f7b8741a7fe8b7e8be1a16161c64c3052ee519b3d9bd",
+  "currentSyftAuxiliaryObservation": {
+    "actualBinarySHA256": "63a6c6a7bf1a5f0061d2ada4aea3ee460ced962ab64fb7e8fc9ac0534c7a6c1f",
+    "actualMaintenanceProfile": "1.58.0-carecontinuo.2",
+    "actualPreviousOfficialPolicyWindowAndEvidenceRetained": "6923f86c4d85f8460916ff428a36dd274439d53e0b722f1adfb8a7250d9d562a",
+    "actualPublicProjectionReceiptSHA256": "c58d6c3254422701e5a17370eb788d0cae5d1e0158b4aeea16381e829c5e64a4",
+    "actualRecipeSHA256": "13b6170b9cfb766b0f1408e624f58ecfcc558581c7ba6b5b370aa09b8b97b1f1",
+    "actualRun": 53085018363,
+    "currentOfficialRelease": {
+      "actualDerivedUpstreamVersion": "v1.58.0",
+      "actualProjectMaintenanceProfile": "1.58.0-carecontinuo.2",
+      "bytes": 190,
+      "endpoint": "https://proxy.golang.org/github.com/anchore/syft/@latest",
+      "httpStatus": 200,
+      "latest": "v1.58.0",
+      "noCompatibleNewOfficialWholeReleasePublished": true,
+      "observedUTC": "2027-01-01T04:21:56.382865+00:00",
+      "published": "2026-12-16T19:13:29Z",
+      "schema": "care-current-syft-official-same-tool-release-v1",
+      "sha256": "2c85ee4294120d2457244f4ae66d6964c6632898ab74a0555870f09a0c713204",
+      "underlyingModuleRiskNotClaimedFixed": true
+    },
+    "currentOfficialReleaseReceiptSHA256": "8aba7c6bed8cd6576d2c4656bce1895b5e00dd7e4a89c31c1354c9f529b8be99",
+    "entireRawRetained": true,
+    "exactPublicRemaining10": [
+      {
+        "id": "GHSA-685w-q87j-wqw3",
+        "package": "github.com/docker/distribution",
+        "reason": "actual-role-difference",
+        "version": "2.8.3+incompatible"
+      },
+      {
+        "id": "GO-2026-6778",
+        "package": "github.com/docker/distribution",
+        "reason": "actual-role-difference",
+        "version": "2.8.3+incompatible"
+      },
+      {
+        "id": "GO-2026-6940",
+        "package": "github.com/gobwas/ws",
+        "reason": "actual-role-difference",
+        "version": "1.2.1"
+      },
+      {
+        "id": "GO-2026-7150",
+        "package": "github.com/gobwas/ws",
+        "reason": "actual-role-difference",
+        "version": "1.2.1"
+      },
+      {
+        "id": "GHSA-6gx8-r37x-4vw8",
+        "package": "github.com/grpc-ecosystem/grpc-gateway",
+        "reason": "no-reviewed-scope",
+        "version": "1.16.0"
+      },
+      {
+        "id": "GO-2026-7077",
+        "package": "github.com/pkg/sftp",
+        "reason": "actual-role-difference",
+        "version": "1.10.1"
+      },
+      {
+        "id": "GO-2026-5320",
+        "package": "github.com/yuin/goldmark",
+        "reason": "actual-role-difference",
+        "version": "1.4.13"
+      },
+      {
+        "id": "GO-2026-6107",
+        "package": "go.etcd.io/etcd/client/pkg/v3",
+        "reason": "actual-role-difference",
+        "version": "3.5.1"
+      },
+      {
+        "id": "GHSA-fjhj-hvgg-j937",
+        "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+        "reason": "no-reviewed-scope",
+        "version": "1.48.0"
+      },
+      {
+        "id": "GO-2026-5781",
+        "package": "rsc.io/pdf",
+        "reason": "audit-source-only",
+        "version": "0.1.1"
+      }
+    ],
+    "nativeSourceGapNotWaived": true,
+    "noPromotionApproval": true,
+    "observedBuildConfigDigest": "sha256:5d278ba980c2992f9282e76054707693261814edc1018d4408f4665ce2e5f331",
+    "observedBuildCoverage": {
+      "languagePackages": 1393,
+      "osPackages": 18,
+      "sbomComponents": 1465
+    },
+    "observedBuildRawCounts": {
+      "CRITICAL": 14,
+      "HIGH": 104,
+      "LOW": 18,
+      "MEDIUM": 91,
+      "UNKNOWN": 0
+    },
+    "observedFinalConfigDigest": "sha256:c6ceaccbfcb4eb162c9b9d077ccad8d3662f8be2e4a825a5b5051b5714198b0f",
+    "observedFinalCoverage": {
+      "languagePackages": 298,
+      "osPackages": 17,
+      "sbomComponents": 317
+    },
+    "observedFinalRawCounts": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "LOW": 0,
+      "MEDIUM": 0,
+      "UNKNOWN": 0
+    },
+    "schema": "care-actual-syft-separate-build-and-auxiliary-public-current-scope-r1",
+    "sourceHead": "ff46a3127bbf92abe609cb4a00b0bdaf7f3cba55"
+  },
   "expiresAt": "2027-01-02T03:50:51Z",
   "go5970": {
     "jobs": {
@@ -2342,6 +2458,1381 @@
   "reviewedPriorRun": 52673432346,
   "reviewedScopeReceiptSHA256": "6997e46c3d16e21bea634c0f05ca6e81b2d32e159898f6681c05980a81cf59fc",
   "schema": 1,
+  "syftAuxiliaryScope": {
+    "binarySHA256": "63a6c6a7bf1a5f0061d2ada4aea3ee460ced962ab64fb7e8fc9ac0534c7a6c1f",
+    "buildAdvisoryOccurrences": [
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2018-1285",
+          "log4net",
+          "1.2.15",
+          "2.0.10",
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2018-1285",
+          "log4net",
+          "2.0.5",
+          "2.0.10",
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2020-36327",
+          "bundler",
+          "2.1.4",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 6,
+        "fields": [
+          "CVE-2021-20270",
+          "Pygments",
+          "2.6.1",
+          "2.7.4",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 6,
+        "fields": [
+          "CVE-2021-27291",
+          "Pygments",
+          "2.6.1",
+          "2.7.4",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-28831",
+          "busybox",
+          "1.30.1-r5",
+          "1.33.0-r5",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-28831",
+          "busybox",
+          "1.31.1-r19",
+          "1.33.0-r5",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2021-29937",
+          "telemetry",
+          "0.1.0",
+          "0.1.3",
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42374",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42374",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42375",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42375",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42378",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42378",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42379",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42379",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42380",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42380",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42381",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42381",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42382",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42382",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42383",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42383",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42384",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42384",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42385",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42385",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42386",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42386",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2021-43809",
+          "bundler",
+          "2.1.4",
+          null,
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2022-28391",
+          "busybox",
+          "1.30.1-r5",
+          "1.35.0-r7",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2022-28391",
+          "busybox",
+          "1.31.1-r19",
+          "1.35.0-r7",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2022-30065",
+          "busybox",
+          "1.30.1-r5",
+          "1.35.0-r17",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2022-30065",
+          "busybox",
+          "1.31.1-r19",
+          "1.35.0-r17",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2022-35954",
+          "@actions/core",
+          "1.6.0",
+          "1.9.1",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 6,
+        "fields": [
+          "CVE-2022-40896",
+          "Pygments",
+          "2.6.1",
+          "2.15.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2022-48174",
+          "busybox",
+          "1.30.1-r5",
+          "1.36.1-r2",
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2022-48174",
+          "busybox",
+          "1.31.1-r19",
+          "1.36.1-r2",
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 4,
+        "fields": [
+          "CVE-2023-32681",
+          "requests",
+          "2.22.0",
+          "2.31.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42363",
+          "busybox",
+          "1.30.1-r5",
+          "1.36.1-r27",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42363",
+          "busybox",
+          "1.31.1-r19",
+          "1.36.1-r27",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42364",
+          "busybox",
+          "1.30.1-r5",
+          "1.36.1-r30",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42364",
+          "busybox",
+          "1.31.1-r19",
+          "1.36.1-r30",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42365",
+          "busybox",
+          "1.30.1-r5",
+          "1.36.1-r30",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42365",
+          "busybox",
+          "1.31.1-r19",
+          "1.36.1-r30",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42366",
+          "busybox",
+          "1.30.1-r5",
+          "1.36.1-r25",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42366",
+          "busybox",
+          "1.31.1-r19",
+          "1.36.1-r25",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 4,
+        "fields": [
+          "CVE-2024-35195",
+          "requests",
+          "2.22.0",
+          "2.32.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2024-35195",
+          "requests",
+          "2.31.0",
+          "2.32.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2024-46981",
+          "redis",
+          "7.4.1-0",
+          null,
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 4,
+        "fields": [
+          "CVE-2024-47081",
+          "requests",
+          "2.22.0",
+          "2.32.4",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2024-47081",
+          "requests",
+          "2.31.0",
+          "2.32.4",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2024-51741",
+          "redis",
+          "7.4.1-0",
+          null,
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2024-58251",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r24",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2024-58251",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r24",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-21605",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-27151",
+          "redis",
+          "7.4.1-0",
+          null,
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-30399",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-32023",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2025-46394",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r27",
+          "LOW"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2025-46394",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r27",
+          "LOW"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-46686",
+          "redis",
+          "7.4.1-0",
+          "8.0.4",
+          "LOW"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-46817",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-46818",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-46819",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-48367",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-49844",
+          "redis",
+          "7.4.1-0",
+          null,
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-55248",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2025-60876",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r35",
+          "LOW"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2025-60876",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r35",
+          "LOW"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105239",
+          "log4net",
+          "1.2.15",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105239",
+          "log4net",
+          "2.0.5",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105241",
+          "log4net",
+          "1.2.15",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105241",
+          "log4net",
+          "2.0.5",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105242",
+          "log4net",
+          "1.2.15",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105242",
+          "log4net",
+          "2.0.5",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105243",
+          "log4net",
+          "1.2.15",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105243",
+          "log4net",
+          "2.0.5",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105244",
+          "log4net",
+          "2.0.5",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-114151",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-114152",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-114158",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-114159",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-118745",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-124747",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r35",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-124747",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r35",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-128081",
+          "AutoMapper",
+          "13.0.1",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-128082",
+          "AutoMapper",
+          "13.0.1",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-129510",
+          "log4net",
+          "1.2.15",
+          "3.6.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-129510",
+          "log4net",
+          "2.0.5",
+          "3.6.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-129511",
+          "log4net",
+          "1.2.15",
+          "3.6.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-129511",
+          "log4net",
+          "2.0.5",
+          "3.6.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-129512",
+          "log4net",
+          "1.2.15",
+          "3.6.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-129512",
+          "log4net",
+          "2.0.5",
+          "3.6.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-140044",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r32",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-140044",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r32",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-23479",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-23631",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-25243",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 4,
+        "fields": [
+          "CVE-2026-25645",
+          "requests",
+          "2.22.0",
+          "2.33.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-25645",
+          "requests",
+          "2.31.0",
+          "2.33.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-32175",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-32178",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "LOW"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-32933",
+          "AutoMapper",
+          "13.0.1",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-38753",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r34",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-38753",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r34",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-38754",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r33",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-38754",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r33",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-38755",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r35",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-38755",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r35",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-40021",
+          "log4net",
+          "1.2.15",
+          "3.3.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-40021",
+          "log4net",
+          "2.0.5",
+          "3.3.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 6,
+        "fields": [
+          "CVE-2026-4539",
+          "Pygments",
+          "2.6.1",
+          "2.20.0",
+          "LOW"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-45491",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-47302",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-50524",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-50528",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-50651",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-50659",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-58280",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-62898",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-62901",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-66822",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-69651",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-70197",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-96233",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "GHSA-992f-wf4w-x36v",
+          "merge-objects",
+          "1.0.5",
+          null,
+          "LOW"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "GHSA-p3jp-9v83-76w9",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "NSWG-ECO-411",
+          "merge-objects",
+          "1.0.5",
+          null,
+          "LOW"
+        ]
+      }
+    ],
+    "buildRawRole": [
+      "syft:build"
+    ],
+    "dependencyRows": [
+      {
+        "id": "GHSA-685w-q87j-wqw3",
+        "package": "github.com/docker/distribution",
+        "reason": "actual-role-difference",
+        "version": "2.8.3+incompatible"
+      },
+      {
+        "id": "GO-2026-6778",
+        "package": "github.com/docker/distribution",
+        "reason": "actual-role-difference",
+        "version": "2.8.3+incompatible"
+      },
+      {
+        "id": "GO-2026-6940",
+        "package": "github.com/gobwas/ws",
+        "reason": "actual-role-difference",
+        "version": "1.2.1"
+      },
+      {
+        "id": "GO-2026-7150",
+        "package": "github.com/gobwas/ws",
+        "reason": "actual-role-difference",
+        "version": "1.2.1"
+      },
+      {
+        "id": "GHSA-6gx8-r37x-4vw8",
+        "package": "github.com/grpc-ecosystem/grpc-gateway",
+        "reason": "no-reviewed-scope",
+        "version": "1.16.0"
+      },
+      {
+        "id": "GO-2026-7077",
+        "package": "github.com/pkg/sftp",
+        "reason": "actual-role-difference",
+        "version": "1.10.1"
+      },
+      {
+        "id": "GO-2026-5320",
+        "package": "github.com/yuin/goldmark",
+        "reason": "actual-role-difference",
+        "version": "1.4.13"
+      },
+      {
+        "id": "GO-2026-6107",
+        "package": "go.etcd.io/etcd/client/pkg/v3",
+        "reason": "actual-role-difference",
+        "version": "3.5.1"
+      },
+      {
+        "id": "GHSA-fjhj-hvgg-j937",
+        "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+        "reason": "no-reviewed-scope",
+        "version": "1.48.0"
+      },
+      {
+        "id": "GO-2026-5781",
+        "package": "rsc.io/pdf",
+        "reason": "audit-source-only",
+        "version": "0.1.1"
+      }
+    ],
+    "latestOfficial": "v1.58.0",
+    "maintenanceProfile": "1.58.0-carecontinuo.2",
+    "observedStageRawCount": 227,
+    "recipeSHA256": "13b6170b9cfb766b0f1408e624f58ecfcc558581c7ba6b5b370aa09b8b97b1f1",
+    "sourceObservationSHA256": "90cd6cca34e272a6aa71f7b8741a7fe8b7e8be1a16161c64c3052ee519b3d9bd"
+  },
   "syftMaintenanceGo5970IdentityScopeSHA256": "4ed18bea7f02ee3dfaa71c3d57e973310f680265d5ec5b5a77037008e66d4fb7",
   "syftMaintenanceMaterialInventoryScopeSHA256": "8299c70faaae558d732a65ed2fb96b00ca25913f8d6567013b1be23d8f4b8607",
   "trivyLegacyDockerAuditRiskScopeSHA256": "60befd0e1904eae1ff09c203ebed06b90a155e4f8eb777b3b06a33e45ab9ed02",

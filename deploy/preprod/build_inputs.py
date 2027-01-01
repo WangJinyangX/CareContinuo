@@ -34,6 +34,7 @@ sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'web'))
 from npm_evidence import reconcile as npm_reconcile, graph_plan as npm_graph_plan
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'agent'))
 import jiter_maintenance as jiter
+import pydantic_maintenance as pydantic_native
 from native_wheel_evidence import (verify_selected as verify_native_selected, verify_archives as verify_native_archives,
                                    verify_host as verify_native_host, unbound_bundled_members)
 from base_resolution import disposition as base_disposition, stable_go_floor, safe_root_component_projection
@@ -880,6 +881,18 @@ def build(directory, compose, project):
                 "expectedFileMapSHA256":hashlib.sha256(json.dumps(expected_legal,sort_keys=True,separators=(",",":")).encode()).hexdigest(),
                 "builderConfigDigest":stage["configDigest"],"finalConfigDigest":row["final"]["configDigest"],
                 "copiedPayload":compare_payload(legal_before,legal_after)}
+            legal_before=export_inventory(stage["ref"],"/app/third-party/pydantic-core",expected_image=stage)
+            legal_after=export_inventory(row["final"]["ref"],"/app/third-party/pydantic-core",expected_image=row["final"])
+            expected_legal=pydantic_native.verified_legal_payload()
+            for actual in (legal_before,legal_after):
+                if any(item[0] not in ("file","directory") for item in actual.values()) or {path:item[2] for path,item in actual.items() if item[0]=="file"}!=expected_legal:
+                    raise ValueError("Actual maintained Pydantic source/NOTICE payload differs")
+            if legal_before.keys()!=legal_after.keys():raise ValueError("Final maintained Pydantic notice paths differ")
+            row["maintainedPydanticLegalPhysical"]={"files":len(expected_legal),
+                "sourceIndexSHA256":pydantic_native.SOURCE_INDEX_SHA,
+                "expectedFileMapSHA256":hashlib.sha256(json.dumps(expected_legal,sort_keys=True,separators=(",",":")).encode()).hexdigest(),
+                "builderConfigDigest":stage["configDigest"],"finalConfigDigest":row["final"]["configDigest"],
+                "copiedPayload":compare_payload(legal_before,legal_after)}
         if service=="postgres":
             extra=directory/"gosu-build-info.txt"
             extract_report(row["stages"][stage_name]["image"]["ref"],"/tmp/gosu-build-info",extra)
@@ -1247,18 +1260,25 @@ def checked_python_installer(file,inventory,group):
     declared=tomllib.loads(lock.read_text(encoding="utf8"))["package"]
     registry={(python_name(row["name"]),row["version"]):row for row in declared if row["source"]=={"registry":"https://pypi.org/simple"}}
     derivative_count=0
+    pydantic_count=0
     for row in data["actualSelectedWheels"]:
-        if jiter.is_selected(row):
+        if row["name"]=="jiter" and jiter.is_selected(row):
             if group!="runtime":raise ValueError("Unexpected maintained Jiter in CI glibc role")
             jiter.origin(registry[("jiter",jiter.UPSTREAM_VERSION)])
             jiter.cargo_coordinates()
             derivative_count+=1
+        elif row["name"]=="pydantic-core" and pydantic_native.is_selected(row):
+            if group!="runtime":raise ValueError("Unexpected maintained Pydantic in CI glibc role")
+            pydantic_native.origin(registry[("pydantic-core",pydantic_native.UPSTREAM_VERSION)])
+            pydantic_native.cargo_coordinates()
+            pydantic_count+=1
         else:
+            if "maintenanceDerivation" in row:raise ValueError("Unexpected maintained Python distribution")
             candidates=registry[(python_name(row["name"]),row["version"])]["wheels"]
             if not any(w["hash"]==row["sha256"] and w["url"]==row["url"] and w["size"]==row["size"] for w in candidates):
                 raise ValueError("Actual wheel identity is not in lock")
-    if derivative_count!=int(group=="runtime"):
-        raise ValueError("Formal musl runtime must contain exactly the maintained Jiter derivative")
+    if derivative_count!=int(group=="runtime") or pydantic_count!=int(group=="runtime"):
+        raise ValueError("Formal musl runtime must contain exactly the maintained Jiter and Pydantic derivatives")
     tools={(python_name(row["name"]),row["version"]) for row in data["toolchain"]}
     if tools!={("installer","1.1.0"),("packaging","26.3")} or len(data["toolchain"])!=len(tools):
         raise ValueError("Unexpected actual wheel installer tool chain")
@@ -1527,6 +1547,13 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
         legal["builderConfigDigest"]!=agent_record["stages"]["build"]["image"]["configDigest"] or
         legal["finalConfigDigest"]!=agent_record["final"]["configDigest"] or legal["copiedPayload"]["additionalFinalEntries"]!=0):
         raise ValueError("Missing actual maintained Jiter final source/NOTICE bytes")
+    legal=agent_record["maintainedPydanticLegalPhysical"]
+    expected_legal=pydantic_native.verified_legal_payload()
+    if (legal["files"]!=len(expected_legal) or legal["sourceIndexSHA256"]!=pydantic_native.SOURCE_INDEX_SHA or
+        legal["expectedFileMapSHA256"]!=hashlib.sha256(json.dumps(expected_legal,sort_keys=True,separators=(",",":")).encode()).hexdigest() or
+        legal["builderConfigDigest"]!=agent_record["stages"]["build"]["image"]["configDigest"] or
+        legal["finalConfigDigest"]!=agent_record["final"]["configDigest"] or legal["copiedPayload"]["additionalFinalEntries"]!=0):
+        raise ValueError("Missing actual maintained Pydantic final source/NOTICE bytes")
     native_scopes={"runtime":native_runtime}
     queries["python-runtime"]=dependency_queries("PyPI",runtime)
     queries["python-lock"]=dependency_queries("PyPI",python_lock)
@@ -1812,6 +1839,16 @@ def scan(directory, compose, preprod):
         if len(syft_builders)!=1 or syft_builders[0]["status"]!="measured":raise ValueError("Missing measured actual Syft compiler stage")
         actual_syft_vendor_coordinates=verify_syft_vendor_identity(syft_builders[0]["image"],syft_stage["image"],syft_vendor_base)
         dependency_findings,incomplete_native,incomplete_maven_archives,incomplete_vendor_scope=resolved_dependencies(directory,reports,preprod,actual_syft_vendor_coordinates,risk_policy,context)
+        # Separate only the measured current Syft build helper from products and its own final image.
+        current_dependency_summary=json.loads((reports/"resolved-advisories-summary.json").read_bytes())
+        current_syft_scope=current_dependency_summary.get("syft-tool",{}).get("reviewedScopeDisposition",{})
+        syft_finals=[entry for entry in all_results.values() if entry.get("consumers")==["syft:final"]]
+        if len(syft_finals)==1:
+            for index,entry in all_results.items():
+                if entry.get("consumers")==["syft:build"] and entry.get("status")=="measured":
+                    original=reports/f"image-{int(index):02}"/"vulnerabilities.json"
+                    entry["acceptedRiskDisposition"]=accepted_risk.syft_auxiliary_build_risks(risk_policy,context,record["tools"]["syft"],current_syft_scope,entry,syft_finals[0],json.loads(original.read_bytes()),digest(original))
+            dump(reports/"index.json",all_results)
         source_findings=scan_source(directory,reports,scanner,cache)
         dump(reports/"source-summary.json",{"revision":record["revision"],"findings":source_findings,
                                            "sha256":digest(reports/"source-vulnerabilities.json")})

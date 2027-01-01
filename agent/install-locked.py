@@ -23,6 +23,7 @@ import venv
 import zipfile
 
 import jiter_maintenance as jiter
+import pydantic_maintenance as pydantic_native
 
 DOWNLOAD_EVENTS=[]
 REVIEWED_LOCK_SHA256="sha256:151b9bb4d638222c3b7bcab4294893298dd7f740b3603900f5c54b94983d5db6"
@@ -259,6 +260,7 @@ def main():
     p.add_argument("--resume-cache",type=Path,help="Only an existing scoped project-local private wheel cache")
     p.add_argument("--require-jiter-maintenance",action="store_true",help="Require the exact local maintained CP313 musl Jiter wheel for the formal runtime")
     p.add_argument("--jiter-legal-path",type=Path,help="Exact public maintained Jiter source and notice directory")
+    p.add_argument("--pydantic-legal-path",type=Path,help="Exact public Pydantic source and notice files")
     args=p.parse_args()
     # Every destination is an explicit new directory/file; no global Python,
     # user site-packages, or existing project environment is modified.
@@ -285,11 +287,16 @@ def main():
     maintain=jiter.use_for_tags(args.group,args.require_jiter_maintenance,sys_tags())
     effective=dict(packages)
     local_wheel=None
+    pydantic_wheel=None
     if maintain:
         if "jiter" not in names:raise ValueError("Missing locked Jiter in maintained runtime")
         jiter.origin(packages["jiter"])
         local_wheel=jiter.verified_local_wheel(legal_directory=args.jiter_legal_path)
         effective["jiter"]={**packages["jiter"],"version":jiter.MAINTAINED_VERSION}
+        if "pydantic-core" not in names:raise ValueError("Missing locked Pydantic core in maintained runtime")
+        pydantic_native.origin(packages["pydantic-core"])
+        pydantic_wheel=pydantic_native.verified_local_wheel(legal_directory=args.pydantic_legal_path)
+        effective["pydantic-core"]={**packages["pydantic-core"],"version":pydantic_native.MAINTAINED_VERSION}
         verify_root(root,project,effective)
     wheels=[];selected=[]
     for n in names:
@@ -299,6 +306,10 @@ def main():
             entry=jiter.selected_record()
             if entry["lockedDependencies"]!=sorted(edges(row,environment)):
                 raise ValueError("Maintained Jiter Python dependency edges differ")
+        elif maintain and n=="pydantic-core":
+            wheel=pydantic_wheel
+            entry=pydantic_native.selected_record()
+            if entry["lockedDependencies"]!=sorted(edges(row,environment)):raise ValueError("Maintained Pydantic Python dependency edges differ")
         else:
             item=select_wheel(row);wheel=verified_wheel(item,cache)
             entry={"name":n,"version":row["version"],"filename":wheel.name,"url":item["url"],
@@ -311,6 +322,9 @@ def main():
     env=os.environ.copy();env["PYTHONPATH"]=str(tools);env["PYTHONNOUSERSITE"]="1"
     subprocess.run([str(py),"-B","-m","installer","--validate-record","all","--no-compile-bytecode",*[str(x) for x in wheels]],cwd=work,env=env,check=True)
     env.pop("PYTHONPATH",None)
+    if maintain:
+        smoke="import importlib.metadata as m, pydantic, pydantic_core; from pydantic import BaseModel; M=type('Proof',(BaseModel,),{'__annotations__':{'value':int}}); assert m.version('pydantic-core')=='2.50.5+jy10.1' and pydantic.__version__=='2.14.4'; assert M.model_validate({'value':'17'}).model_dump()=={'value':17}"
+        subprocess.run([str(py),"-I","-B","-c",smoke],env=env,cwd=work,check=True)
     code="import importlib.metadata as m,json; print(json.dumps([{'name':x.metadata['Name'],'version':x.version,'license':x.metadata.get('License-Expression') or x.metadata.get('License')} for x in m.distributions()]))"
     actual=json.loads(subprocess.check_output([str(py),"-I","-B","-c",code],env=env,cwd=work))
     if len(actual)!=len(selected) or {(normalize(x["name"]),x["version"]) for x in actual}!={(x["name"],x["version"]) for x in selected}:

@@ -1,0 +1,1482 @@
+{
+  "actualCargoRegistryLockedCoordinates": 101,
+  "actualCompiledSourceCrates": 87,
+  "actualDeduplicatedOriginalNoticeBodies": 59,
+  "actualRootAndGCCNoticeRoles": 5,
+  "actualRustNoticeRoles": 152,
+  "actualSourceMaterialForGCC": 45,
+  "files": {
+    "gcc/alpine/0001-LoongArch-Only-allow-valid-binary-op-when-optimize-c.patch": {
+      "bytes": 4028,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "cacd4041f1a0d7fcc74a13323b30b0e0c879adb90bc3642fa43fc53c85e20b5a",
+      "sha512": "e91873055550eba051d9297bec5c6acd27abb9ee6ce8911cdd04b5faf37d77b6b2a7607ec588d2863f13f14b48af9398cb4ac42443d8567bfa5037dc6bd50404",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0001-LoongArch-Only-allow-valid-binary-op-when-optimize-c.patch"
+    },
+    "gcc/alpine/0001-posix_memalign.patch": {
+      "bytes": 1435,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "d7d611f683e53f42b8f4928ec044075f0f04e109fc4236260c9877abc3dbc882",
+      "sha512": "fd5cebc5deb1d588583424acbc1b5a6d8d6f5b1bfa9f4bdbc082cfd406723f423d87011ee30e04ed18128a7ed8021cbfc9262becff5419125dc1afb6f407defa",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0001-posix_memalign.patch"
+    },
+    "gcc/alpine/0001-tree-object-size.cc-Fix-assert-constant-offset-in-ch.patch": {
+      "bytes": 2397,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "a32d3f77984c4a551e3b6ef95559e85057dd3202906651a76ac1077ff13917f8",
+      "sha512": "c3b64b05332bd4dd7fad3fff3cacd4f9de0512943f1548c6f1205fab1a74c83622024f30471805f57d625198cc32f647b32172914528fd5605d0bf61cb0c3ff1",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0001-tree-object-size.cc-Fix-assert-constant-offset-in-ch.patch"
+    },
+    "gcc/alpine/0002-gcc-poison-system-directories.patch": {
+      "bytes": 9509,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "8466aa1b19d862e83c7c95b3b3e577139ad302829f4775fde6869fefd13b48f8",
+      "sha512": "6634004cb9feea9ee0d063d6b6984d7db3b10c692b6139bb99169a4f2d74f0e10b5ca0ab31ce346ffef34b8eb9c3f536aa4d94bce1b27f8e0b8a9fc5cc4b7057",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0002-gcc-poison-system-directories.patch"
+    },
+    "gcc/alpine/0003-specs-turn-on-Wl-z-now-by-default.patch": {
+      "bytes": 1644,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "465bcd43c44591e19ce4b1aa0e5dd432e550f45542d65d0e99bb5ef1ab1ab66a",
+      "sha512": "37e089791dbcbad73af866b662cda611dc0970d93e28251c7a9aa898db3b96446654e8b778d7866eb8550ba7f4a57cf22e8514d562bfed0c66613e65550d9c85",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0003-specs-turn-on-Wl-z-now-by-default.patch"
+    },
+    "gcc/alpine/0004-Turn-on-D_FORTIFY_SOURCE-2-by-default-for-C-C-ObjC-O.patch": {
+      "bytes": 1774,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "2dbb0fe518b6026999992a10781f39cf89ebd277580c1be87df1ed4aebe481bf",
+      "sha512": "d4d5bfeb20a9fac968f37497d86d7eff4a9ac863e015dadbffae24c08236f5efde69b615d95191e2546672ce2d4b30d3627528c64a83fc64b715e8fa6fd4c372",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0004-Turn-on-D_FORTIFY_SOURCE-2-by-default-for-C-C-ObjC-O.patch"
+    },
+    "gcc/alpine/0005-On-linux-targets-pass-as-needed-by-default-to-the-li.patch": {
+      "bytes": 12097,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "460166779c04872acd684a30e90b0603cc22f96a2315d60f6af8e68feae94d3f",
+      "sha512": "4806687c806154dd3d5423ea9ef1203db344dfb8fd21f3eb3543d9f05f4dc01aacc4f012f45db8e890eeddc7b1c75ec06a6b29e29a1ef7b9ec6f853d1854cfd0",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0005-On-linux-targets-pass-as-needed-by-default-to-the-li.patch"
+    },
+    "gcc/alpine/0006-Enable-Wformat-and-Wformat-security-by-default.patch": {
+      "bytes": 1437,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "a1e5c5b23cc7d4eb7c8e159d7186ecaffb7e1338d76cee22baaa31e6532b7758",
+      "sha512": "6b225df0dd76339b06d5efbe07edd6648391a7b9415a219041189c35c084ceffe8fb96b2660d60d62099e7afdfeb8e053622a2b6660d2e8a13adb924f4bc8c8a",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0006-Enable-Wformat-and-Wformat-security-by-default.patch"
+    },
+    "gcc/alpine/0007-Enable-Wtrampolines-by-default.patch": {
+      "bytes": 743,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "db68b9e21f882ad271865ba619299217c5a8d5b5675d7c9666079eeb0e7638e6",
+      "sha512": "e419b7f20a74384bfb1ac792e3625f9bfe69f8031c2c0beb23f4015df9d48a6c6f107d89bea3c20fa56309b022637863c13e90c1565d027eb47c08154389b7a0",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0007-Enable-Wtrampolines-by-default.patch"
+    },
+    "gcc/alpine/0008-gcc-disable-SSP-on-ffreestanding-nostdlib-and-nodefa.patch": {
+      "bytes": 1253,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "5c8b38c74adcf2d87a5ac2eeee195fe60acdcf766aa50481baf5a96805987ae6",
+      "sha512": "e6307eec09196900bcd2c0154a62d6694576b4da48a1cf901750b97b4603cd694c4daee2476c33bce09f10bee92a72749face835eb18fbf2c2a50aa1dd251572",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0008-gcc-disable-SSP-on-ffreestanding-nostdlib-and-nodefa.patch"
+    },
+    "gcc/alpine/0009-gcc-params-set-default-ssp-buffer-size-to-4.patch": {
+      "bytes": 963,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "ef0af1da070b627e6ff3a81f6f1d089645da6c080561a93d7fb47b58e8389eff",
+      "sha512": "969797f99602c119e1632f0c5be02a566be5fb4c7e59affefb5eb6084a06b97120d99d5ee63fef0dab6c0278c7cecf1d8caa53521cc5b6622de2aaa7deabf86e",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0009-gcc-params-set-default-ssp-buffer-size-to-4.patch"
+    },
+    "gcc/alpine/0010-Ensure-that-msgfmt-doesn-t-encounter-problems-during.patch": {
+      "bytes": 1771,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "8a094cbb17e832e7920915540030ac104d928e2ff0cf562883024ad60d42cd68",
+      "sha512": "c15f062790367c9e786a4933deec33931438680176ec752b172c2a0504463a23d588ead4350d32e474603750ceb130ba0ccadfcde601bcf8e2eabca5af8322d0",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0010-Ensure-that-msgfmt-doesn-t-encounter-problems-during.patch"
+    },
+    "gcc/alpine/0011-Don-t-declare-asprintf-if-defined-as-a-macro.patch": {
+      "bytes": 895,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "212eddf17bd479babe233f15c20b6379abad2ab8e4001f34ad81b339633e9d8c",
+      "sha512": "03a1012f1022cd68cf08440428e7d6cbf65ea2184e4a088a55976f34af627d80f42f15f713841ec9cbfc4afa39117d4fc384c3f27a4f9ad0ff3947bd45b71c4a",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0011-Don-t-declare-asprintf-if-defined-as-a-macro.patch"
+    },
+    "gcc/alpine/0012-libiberty-copy-PIC-objects-during-build-process.patch": {
+      "bytes": 716,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "388080f5b65c4799aa475e71d47e301449c09eaff9a75b6cd99f5d8803a9e746",
+      "sha512": "8f098de9fcf4bbece0923dc4a2acfc67cf751c1d5c007535c5d88b8637a4482c1a42d5721a2760127498e327f6983bbc865a592a8e0db9ef7efc0e36b6d4102f",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0012-libiberty-copy-PIC-objects-during-build-process.patch"
+    },
+    "gcc/alpine/0013-libgcc_s.patch": {
+      "bytes": 2143,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "1fb11ba7b4a55517a6f78f44d9de0965d82a6c00c54d61bd27ee8ad5d37977cb",
+      "sha512": "bbe2b561b5288ca724af37353e17b413df8bf247bce724391e75373aee5cdcdb85e6489d51622c11f4041ed8f317278cf687aee14dfc8756398f03f1a796feb9",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0013-libgcc_s.patch"
+    },
+    "gcc/alpine/0014-nopie.patch": {
+      "bytes": 2455,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "de050e328d18f085e50e9b59fecfb18229bbe31bab40335809f20a362e5d51c8",
+      "sha512": "ae34ca2bc5a53ed1c832651e3f6425ca29b5873f1e112b45613277fb9611693be41986d5879593f09149777e3e57d04ba17b142c43eaa990375d31e4e0b4adde",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0014-nopie.patch"
+    },
+    "gcc/alpine/0015-ada-fix-shared-linking.patch": {
+      "bytes": 1614,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "4df63c8c0353e717e9f3b27602760c0ce0d9f3e0472f65dc97d62bdfabfdbd14",
+      "sha512": "2c91a1eadf7236efff42eb53037862a342807596e37c6cc3c270d25c2d89078bf8db68bb2e93e57a8ad39b3af825e33db72e2f48a6311951fff53776933bc48c",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0015-ada-fix-shared-linking.patch"
+    },
+    "gcc/alpine/0016-build-fix-CXXFLAGS_FOR_BUILD-passing.patch": {
+      "bytes": 696,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "9fc2ce9a2df8b498819fd4bc650f89c903801aab49a64f3d7c0c00a8d472495a",
+      "sha512": "1366d696a952ed35e5e56ab5bd1eba67e58a8ce752c0ef7e7fe4ad3eef44f25ce6016342d11add9548f9e719dc9ee0772064dda68784257a1a3234ae5957f3fb",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0016-build-fix-CXXFLAGS_FOR_BUILD-passing.patch"
+    },
+    "gcc/alpine/0017-add-fortify-headers-paths.patch": {
+      "bytes": 821,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "0f378465137aa1c6b2d66a0c89e3a7359ec4125c50e73e0f200cf987b6aaab73",
+      "sha512": "af739373285e89a4ab0000042b537ff7197b0b366019b56991008c43f3d2b76709d472841cda40e9fb61e6f0dacc0fe8c6b888abb31f393ec1a87acc1c0585b3",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0017-add-fortify-headers-paths.patch"
+    },
+    "gcc/alpine/0018-Alpine-musl-package-provides-libssp_nonshared.a.-We-.patch": {
+      "bytes": 1204,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "570197543425bf5e348f23179956a82562c3a701c5e7abc823d68f608d68a078",
+      "sha512": "c18f3eef4d7d6fcbfa64570edb71157a62dad1f3d7276f10fe3424e49caa33f57a0a5952f03189199472802a2dd966e4832789685a94911fe9a86bb1fd6c1d50",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0018-Alpine-musl-package-provides-libssp_nonshared.a.-We-.patch"
+    },
+    "gcc/alpine/0019-DP-Use-push-state-pop-state-for-gold-as-well-when-li.patch": {
+      "bytes": 3024,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "9e4ddf59a0ba5dd39e06b0864c8b7b71604190be6364ddba1743b89d3d4b1084",
+      "sha512": "341d39a40ffd896db152863c717798c6885bdde44c9ac645c5d099c2364cbd8f6f526f97cc98302c420682cb5d6d88bbe28d838c7141456f2ba5581f3edfd64f",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0019-DP-Use-push-state-pop-state-for-gold-as-well-when-li.patch"
+    },
+    "gcc/alpine/0020-aarch64-disable-multilib-support.patch": {
+      "bytes": 1044,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "631a4068987630d1ffc053a0eee8c1bdf7ae4d58d6303a38730e6f6db4766721",
+      "sha512": "e603652f341909820789a2cec173b8e547ee607b040863f1745b998b8a69d51cb412a4ac55d2c9e3c5192cc298f6288f9dd48fa06fe53ba8f6b1cabbe61c997a",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0020-aarch64-disable-multilib-support.patch"
+    },
+    "gcc/alpine/0021-s390x-disable-multilib-support.patch": {
+      "bytes": 885,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "15127f91185858c0ea7994ecd1543037328e4727dcd76f37d1eb3a156dc4a27d",
+      "sha512": "26819f3c3a5844c96cee89fc9766a4f8153e7bb22f6296c6c9fd6a13d45648e3f6c7059397ad7e5be66f55addc21054614b38f480b52a7c9a967cf389735644a",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0021-s390x-disable-multilib-support.patch"
+    },
+    "gcc/alpine/0022-ppc64-le-disable-multilib-support.patch": {
+      "bytes": 3467,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "65eeb0637c8d52b2128e7c05199f2b0752cd503a28d4653ff177dbabe6de12ba",
+      "sha512": "8e6e6ed84c8cb39ecc35ad0986a91168fedbae2426c8ec1c83dec85a293777e0ec29eac13130193b1bdc2d98b6ffa180abf574dad70740d4720b4bfdab992ab8",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0022-ppc64-le-disable-multilib-support.patch"
+    },
+    "gcc/alpine/0023-x86_64-disable-multilib-support.patch": {
+      "bytes": 1066,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "bfcf9bc83f7591e130b404d06ce5cab0903e727968854e9e3f98ff5f7c5b9c90",
+      "sha512": "264eaa54a76ec5a12294d91ad2f995eddac9210a569ba85aef27176cb015354aa427840bb22f1e3ba2f7761f6f85cc98ddb3b00584b295c6a10a9770c59a2607",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0023-x86_64-disable-multilib-support.patch"
+    },
+    "gcc/alpine/0024-riscv-disable-multilib-support.patch": {
+      "bytes": 3506,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "40dff2d834668966111d58e9e817447e07c38e643e0059742bcb2ef6bccef889",
+      "sha512": "47a1a407298b6c259d7faff774f26e4843c9d3764362d74230e7d3f77c46ea8bb51211e09a66bb51c04a9f276ea5b07570fb52312fdb1d354c72a0343bc40c57",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0024-riscv-disable-multilib-support.patch"
+    },
+    "gcc/alpine/0025-always-build-libgcc_eh.a.patch": {
+      "bytes": 1616,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "0105b6896dc54c33c3b296e42b8fd6409a74f7a27ac0d7d3adc0384fe5d8fac9",
+      "sha512": "b86fcf40e75861bdffb00069d3a0c9cec3fe8042d49d6ce2beae48ffeadccc576b8ab36e5a85421db5cffeb080a75f3a66dbcbb825d7f4462d40ec621964efe3",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0025-always-build-libgcc_eh.a.patch"
+    },
+    "gcc/alpine/0026-ada-libgnarl-remove-use-of-glibc-specific-pthread_rw.patch": {
+      "bytes": 2299,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "1b2ad766fdabb2d027ac025923aadd0a3c82c3a6ad33eefd8eff16fd42752b06",
+      "sha512": "1425543ce064bfd8e33d7e6e07f45cc16d94f156adcfe190c842722652d5ea0c9ba60f6a3e1b444bb0e5bc906ec4f9ca54720b306f274b441600b79bff47dc57",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0026-ada-libgnarl-remove-use-of-glibc-specific-pthread_rw.patch"
+    },
+    "gcc/alpine/0027-ada-libgnarl-use-posix_openpt-instead-of-glibc-speci.patch": {
+      "bytes": 1790,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "49aeaa495d1b9c533979b054d89c977cdfb2a4ae99b51572d63ef3902f81b3f7",
+      "sha512": "b8851d0e7fc66201e323007f7c1d702ea8a0d0405aa5945621128ebfb93afd967ec8b3ab6fd4ea779ec10dca2a32e1797f7a2622124ccf8ace2a7596f66ff0bf",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0027-ada-libgnarl-use-posix_openpt-instead-of-glibc-speci.patch"
+    },
+    "gcc/alpine/0028-ada-libgnarl-adaint-fix-sched.h-inclusion-for-musl.patch": {
+      "bytes": 1365,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "2b3e713059e754e008f855985afbc44882bd193a8b43ec53b984d32347c4c732",
+      "sha512": "12b09a171d61406a2bfa10bb25398cee8c92676b12506afe7aace7028e94cbf8d7df25f62ff7af07e8ed471c6edd3ab7811fa51dfaf3a221a6b367858b1f032c",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0028-ada-libgnarl-adaint-fix-sched.h-inclusion-for-musl.patch"
+    },
+    "gcc/alpine/0029-configure-Add-enable-autolink-libatomic-use-in-LINK_.patch": {
+      "bytes": 9253,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "d4a73c034dd8ccfbbef46c3c5a65eda67673499cbe803a7abf459c9d7d83d6db",
+      "sha512": "15bed06ee74a36e9f21f4b29d7bce9c4188769abb6391560e13ea6b165da51f5ae908e141de7510d3d7eec6b998d0fc53de1042fdb7bd056efa703d230a683b4",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0029-configure-Add-enable-autolink-libatomic-use-in-LINK_.patch"
+    },
+    "gcc/alpine/0030-configure-fix-detection-of-atomic-builtins-in-libato.patch": {
+      "bytes": 2150,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "351454d833a3ace7bf46d52529790a8062125d9895aff671665bc0b026528177",
+      "sha512": "4c5501256669fd33527a5394eaa4b84451ee341a943dd24a179b661d3c53ef70e87ed5d5f3e76c6c3f9cb79cb5d120ea40101278a7b9d04a55d9405e4cbf9796",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0030-configure-fix-detection-of-atomic-builtins-in-libato.patch"
+    },
+    "gcc/alpine/0031-libstdc-do-not-throw-exceptions-for-non-C-locales-on.patch": {
+      "bytes": 941,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "e338ea3906c22671cbcce334d26edae80ea5fbce416de13dbd9cbe153152ef8b",
+      "sha512": "eecc77e2a9cf956fd752693ad7f8ff8253a7bb557e00564bb488bbc1deac895e63104cc1182a0bdd700e440763f4a72e29876f560e13e4f5e6de2a1d9438c2f6",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0031-libstdc-do-not-throw-exceptions-for-non-C-locales-on.patch"
+    },
+    "gcc/alpine/0032-gdc-unconditionally-link-libgphobos-against-libucont.patch": {
+      "bytes": 827,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "de4217bc5b6a357e1c539bb31cc63c7525d32aeb32383fe09f695080501566cc",
+      "sha512": "2b09f90d9cb417170060c8ce198bd4aa2e4ef163286c8f24f6e6c5a673ae80f5a883b078b1a5dd5fa71bc1502e08c886687072694da039eb82baa1ea1948ac2c",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0032-gdc-unconditionally-link-libgphobos-against-libucont.patch"
+    },
+    "gcc/alpine/0033-druntime-link-against-libucontext-on-all-platforms.patch": {
+      "bytes": 2056,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "d4ad893f9fbcf1188725b05f0d74cdd048adc5f7593df08381d1347f3d5243b0",
+      "sha512": "99c74242b6d79e6a814f1199b9fb0b56c6a43eb93e5d1a79b674cea750bb025363cdd1505d05cd2195a43c918831fa586c427556ee5bc826aa79cd82e7ee1c24",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0033-druntime-link-against-libucontext-on-all-platforms.patch"
+    },
+    "gcc/alpine/0034-libgnat-time_t-is-always-64-bit-on-musl-libc.patch": {
+      "bytes": 851,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "ac043f2500ad3ec79f11e3efd5f627289d1f64dffb88fbb11ba40d88a73cd807",
+      "sha512": "4f8f7876bf8647cda47cbd2b145ff31efe2a7ac21c012c4134174f93482aad1fbab2592c66aacc3b05fccd1a694ff97511b794139db4aac719e243c114373240",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0034-libgnat-time_t-is-always-64-bit-on-musl-libc.patch"
+    },
+    "gcc/alpine/0035-libphobos-do-not-use-LFS64-symbols.patch": {
+      "bytes": 1081,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "62cb57a3d33912b1fbc1ab80ce57b1625a93fe8cbcb1c814985d11d8c5384106",
+      "sha512": "0069da1d8cb9adb9bab081a34fec680a9ebb1236e606a2497e4565e99bef434518a0f06474a9a1fdfa70811ed3da5d35ca95d267268328f2764bf41c50e924de",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0035-libphobos-do-not-use-LFS64-symbols.patch"
+    },
+    "gcc/alpine/0036-libgo-fix-lfs64-use.patch": {
+      "bytes": 6724,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "b0650eae7315da9afa11c7e2813ec3991ba07d79f30adf1c8a9c3479e5db7488",
+      "sha512": "1cbe85b63ef13bdf2804bfd3173998a6e86752d8ffc09d4cc75a9ba80b98aec5a04efa732bce97a2f50a90c84b92c442ca8f6639841fe7d6618f928ea65916a6",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0036-libgo-fix-lfs64-use.patch"
+    },
+    "gcc/alpine/0037-loongarch-disable-multilib-support.patch": {
+      "bytes": 1227,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "e5c508cfdebfc73c19e21979e604f65010692e69e5f90ba06fdf20e8d688d4ff",
+      "sha512": "98fcd5b893a1646edab961a5d00246151c47b449f8eca99c51f4026ffdb53f60b5b9f6426437c0a6411342da10db8983e20337a29cd46ed22b70e0478573ea30",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0037-loongarch-disable-multilib-support.patch"
+    },
+    "gcc/alpine/0038-static-PIE-ensure-static-reaches-the-linker.patch": {
+      "bytes": 4030,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "07d87bb9aea8eecf86c6ea74f0a7d8a89c17afd12ebfea73c2977cbe84af0124",
+      "sha512": "1ad48e39dab351b7bb3e17d9b4b8b78e7de7c736e212638c9d6874b1dde0360dcfc85586c39f515fbd2a6d9910fedc4f0c6ad7ff652b10a5c288c47173671ec7",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0038-static-PIE-ensure-static-reaches-the-linker.patch"
+    },
+    "gcc/alpine/0039-except-Don-t-use-the-cached-value-of-the-gcc_except_.patch": {
+      "bytes": 2830,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "f271babf2a4413e2eef9f5922cf53db4b93ff0b89a03375da7874e36d323a0fb",
+      "sha512": "9f4c3fa0d17cfcd72626bdbaf51992ff3018f878d673ab19b9056047ee2630b581e5a5a4d4857444f08ba9bcdb0fc94f90dcda6180816e39690d1652843f0d8a",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0039-except-Don-t-use-the-cached-value-of-the-gcc_except_.patch"
+    },
+    "gcc/alpine/0040-ada-libgnat-use-stub-symbolic-module-name-functions.patch": {
+      "bytes": 7320,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "ea960840a7a751e9be4c82c478cf25c1af7ad42b9f80a09a831f038a0dbf6484",
+      "sha512": "d166475e340c91bbb24cf257240aab37129b04f2609e5ce323b530ab83853a4c34c525e0072c15732717f1681db07e6b3b0a4d268720c31f460435ccf4c99b7f",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0040-ada-libgnat-use-stub-symbolic-module-name-functions.patch"
+    },
+    "gcc/alpine/0041-ada-libgnat-recognize-linux-musleabi-and-linux-muslg.patch": {
+      "bytes": 817,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "6e9c993a1ccf88762453b4686c7a01eadfdfb4958e796b8c2049e0f05432205c",
+      "sha512": "c717764ef52c0226a23cbf434654cdefa6cbf38ec625648575d9143c5513b16d8914c25015db743033b8a46ac5b2c33ab75e1b67076128d67bb1319e5a83dd85",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0041-ada-libgnat-recognize-linux-musleabi-and-linux-muslg.patch"
+    },
+    "gcc/alpine/0042-libsanitizer-struct_sock_fprog_sz.patch": {
+      "bytes": 1345,
+      "role": "exact-Alpine-source-package-patch",
+      "sha256": "de29cfa21663011718cebca12b41d0a24759fb18a3176f513928255c9d26ce74",
+      "sha512": "5dd452a80c496a587a8826b04a4917045e4028631606e85cabd8e87e0460642d188a2156c4e0cf37a5d88e66ebd08a08393d48a6065045178c69eaba2edd063e",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/0042-libsanitizer-struct_sock_fprog_sz.patch"
+    },
+    "gcc/alpine/APKBUILD": {
+      "bytes": 31920,
+      "role": "actual-pinned-Alpine-source-package-recipe",
+      "sha256": "71d831dbef88c2b0ff7b36b7422e878a07751419583a44b06cda2e561cdb82d4",
+      "sourceURL": "https://raw.githubusercontent.com/alpinelinux/aports/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc/APKBUILD"
+    },
+    "gcc/alpine/gcc-15.2.0.tar.xz": {
+      "bytes": 101056276,
+      "role": "complete-official-GCC-corresponding-source",
+      "sha256": "438fd996826b0c82485a29da03a72d71d6e3541a83ec702df4271f6fe025d24e",
+      "sha512": "89047a2e07bd9da265b507b516ed3635adb17491c7f4f67cf090f0bd5b3fc7f2ee6e4cc4008beef7ca884b6b71dffe2bb652b21f01a702e17b468cca2d10b2de",
+      "sourceURL": "https://gcc.gnu.org/pub/gcc/releases/gcc-15.2.0/gcc-15.2.0.tar.xz"
+    },
+    "gcc/licenses/COPYING": {
+      "bytes": 18002,
+      "role": "GCC-license-or-runtime-exception",
+      "sha256": "231f7edcc7352d7734a96eef0b8030f77982678c516876fcb81e25b32d68564c",
+      "sourceURL": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING"
+    },
+    "gcc/licenses/COPYING.LIB": {
+      "bytes": 26527,
+      "role": "GCC-license-or-runtime-exception",
+      "sha256": "a9bdde5616ecdd1e980b44f360600ee8783b1f99b8cc83a2beb163a0a390e861",
+      "sourceURL": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING.LIB"
+    },
+    "gcc/licenses/COPYING.RUNTIME": {
+      "bytes": 3324,
+      "role": "GCC-license-or-runtime-exception",
+      "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74",
+      "sourceURL": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING.RUNTIME"
+    },
+    "gcc/licenses/COPYING3": {
+      "bytes": 35147,
+      "role": "GCC-license-or-runtime-exception",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903",
+      "sourceURL": "https://raw.githubusercontent.com/gcc-mirror/gcc/releases/gcc-15.2.0/COPYING3"
+    },
+    "notices/bodies/01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f": {
+      "bytes": 126,
+      "role": "exact-original-notice-body",
+      "sha256": "01c266bced4a434da0051174d6bee16a4c82cf634e2679b6155d40d75012390f"
+    },
+    "notices/bodies/0444c6991eead6822f7b9102e654448d51624431119546492e8b231db42c48bb": {
+      "bytes": 1057,
+      "role": "exact-original-notice-body",
+      "sha256": "0444c6991eead6822f7b9102e654448d51624431119546492e8b231db42c48bb"
+    },
+    "notices/bodies/061dc50af2cd9340703daf61978af3200cf681b12ea67a323c33ba109a23a45e": {
+      "bytes": 1071,
+      "role": "exact-original-notice-body",
+      "sha256": "061dc50af2cd9340703daf61978af3200cf681b12ea67a323c33ba109a23a45e"
+    },
+    "notices/bodies/0b28172679e0009b655da42797c03fd163a3379d5cfa67ba1f1655e974a2a1a9": {
+      "bytes": 1072,
+      "role": "exact-original-notice-body",
+      "sha256": "0b28172679e0009b655da42797c03fd163a3379d5cfa67ba1f1655e974a2a1a9"
+    },
+    "notices/bodies/0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f": {
+      "bytes": 1081,
+      "role": "exact-original-notice-body",
+      "sha256": "0f96a83840e146e43c0ec96a22ec1f392e0680e6c1226e6f3ba87e0740af850f"
+    },
+    "notices/bodies/123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e": {
+      "bytes": 1066,
+      "role": "exact-original-notice-body",
+      "sha256": "123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e"
+    },
+    "notices/bodies/13f4cc9fbc8d4a447b28aa84019c10ad4abf4b5f6919db061bf6690ccc23bc02": {
+      "bytes": 1079,
+      "role": "exact-original-notice-body",
+      "sha256": "13f4cc9fbc8d4a447b28aa84019c10ad4abf4b5f6919db061bf6690ccc23bc02"
+    },
+    "notices/bodies/1a2f5c12ddc934d58956aa5dbdd3255fe55fd957633ab7d0d39e4f0daa73f7df": {
+      "bytes": 1060,
+      "role": "exact-original-notice-body",
+      "sha256": "1a2f5c12ddc934d58956aa5dbdd3255fe55fd957633ab7d0d39e4f0daa73f7df"
+    },
+    "notices/bodies/1e5d3ddaf5cbc111c8517df39e6f252e4c16dbda26b7cc1ad54c9e3efb0586be": {
+      "bytes": 1070,
+      "role": "exact-original-notice-body",
+      "sha256": "1e5d3ddaf5cbc111c8517df39e6f252e4c16dbda26b7cc1ad54c9e3efb0586be"
+    },
+    "notices/bodies/20c7855c364d57ea4c97889a5e8d98470a9952dade37bd9248b9a54431670e5e": {
+      "bytes": 1072,
+      "role": "exact-original-notice-body",
+      "sha256": "20c7855c364d57ea4c97889a5e8d98470a9952dade37bd9248b9a54431670e5e"
+    },
+    "notices/bodies/219920e865eee70b7dcfc948a86b099e7f4fe2de01bcca2ca9a20c0a033f2b59": {
+      "bytes": 1052,
+      "role": "exact-original-notice-body",
+      "sha256": "219920e865eee70b7dcfc948a86b099e7f4fe2de01bcca2ca9a20c0a033f2b59"
+    },
+    "notices/bodies/231f7edcc7352d7734a96eef0b8030f77982678c516876fcb81e25b32d68564c": {
+      "bytes": 18002,
+      "role": "exact-original-notice-body",
+      "sha256": "231f7edcc7352d7734a96eef0b8030f77982678c516876fcb81e25b32d68564c"
+    },
+    "notices/bodies/23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3": {
+      "bytes": 1023,
+      "role": "exact-original-notice-body",
+      "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3"
+    },
+    "notices/bodies/268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5": {
+      "bytes": 12243,
+      "role": "exact-original-notice-body",
+      "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5"
+    },
+    "notices/bodies/27995d58ad5c1145c1a8cd86244ce844886958a35eb2b78c6b772748669999ac": {
+      "bytes": 1054,
+      "role": "exact-original-notice-body",
+      "sha256": "27995d58ad5c1145c1a8cd86244ce844886958a35eb2b78c6b772748669999ac"
+    },
+    "notices/bodies/29e9fe5074bd27e0e5d5d110394fbbcd841baee2651a3c4b4560a632702cede4": {
+      "bytes": 1130,
+      "role": "exact-original-notice-body",
+      "sha256": "29e9fe5074bd27e0e5d5d110394fbbcd841baee2651a3c4b4560a632702cede4"
+    },
+    "notices/bodies/2afdd30d54b4d62b6f488a6bcc1546e84ec5061f13f4209c03d012348783795a": {
+      "bytes": 1080,
+      "role": "exact-original-notice-body",
+      "sha256": "2afdd30d54b4d62b6f488a6bcc1546e84ec5061f13f4209c03d012348783795a"
+    },
+    "notices/bodies/3210be7332b5bdf48eb24a945258b9f38616a2cceb0dfc06e3c3c7e9740475a0": {
+      "bytes": 770,
+      "role": "exact-original-notice-body",
+      "sha256": "3210be7332b5bdf48eb24a945258b9f38616a2cceb0dfc06e3c3c7e9740475a0"
+    },
+    "notices/bodies/32c76dbe0e73d79100d5ece77c158399f2e2541bc5c78548a4ba45c1cb53c5c9": {
+      "bytes": 9807,
+      "role": "exact-original-notice-body",
+      "sha256": "32c76dbe0e73d79100d5ece77c158399f2e2541bc5c78548a4ba45c1cb53c5c9"
+    },
+    "notices/bodies/378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397": {
+      "bytes": 1057,
+      "role": "exact-original-notice-body",
+      "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397"
+    },
+    "notices/bodies/3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c": {
+      "bytes": 1053,
+      "role": "exact-original-notice-body",
+      "sha256": "3fa4ca83dcc9237839b1bdeb2e6d16bdfb5ec0c5ce42b24694d8bbf0dcbef72c"
+    },
+    "notices/bodies/411781fd38700f2357a14126d0ab048164ab881f1dcb335c1bb932e232c9a2f5": {
+      "bytes": 1082,
+      "role": "exact-original-notice-body",
+      "sha256": "411781fd38700f2357a14126d0ab048164ab881f1dcb335c1bb932e232c9a2f5"
+    },
+    "notices/bodies/436bc5a105d8e57dcd8778730f3754f7bf39c14d2f530e4cde4bd2d17a83ec3d": {
+      "bytes": 1157,
+      "role": "exact-original-notice-body",
+      "sha256": "436bc5a105d8e57dcd8778730f3754f7bf39c14d2f530e4cde4bd2d17a83ec3d"
+    },
+    "notices/bodies/4da95ec4ecb65b738d470b7d762894ad9c97da93e6cbfb18b570fc2c96f4b871": {
+      "bytes": 1071,
+      "role": "exact-original-notice-body",
+      "sha256": "4da95ec4ecb65b738d470b7d762894ad9c97da93e6cbfb18b570fc2c96f4b871"
+    },
+    "notices/bodies/5e05b024f653a5ce199e77cbbbd42fb5553562ec714b819421ed0c3e552a75d7": {
+      "bytes": 1056,
+      "role": "exact-original-notice-body",
+      "sha256": "5e05b024f653a5ce199e77cbbbd42fb5553562ec714b819421ed0c3e552a75d7"
+    },
+    "notices/bodies/62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a": {
+      "bytes": 9723,
+      "role": "exact-original-notice-body",
+      "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a"
+    },
+    "notices/bodies/6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb": {
+      "bytes": 1071,
+      "role": "exact-original-notice-body",
+      "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb"
+    },
+    "notices/bodies/68f5b9f5ea36881a0942ba02f558e9e1faf76cc09cb165ad801744c61b738844": {
+      "bytes": 2315,
+      "role": "exact-original-notice-body",
+      "sha256": "68f5b9f5ea36881a0942ba02f558e9e1faf76cc09cb165ad801744c61b738844"
+    },
+    "notices/bodies/7365cc8878a1d7ce155a58c4ca09c3d7a6be413efa5334a80ea842912b669349": {
+      "bytes": 1049,
+      "role": "exact-original-notice-body",
+      "sha256": "7365cc8878a1d7ce155a58c4ca09c3d7a6be413efa5334a80ea842912b669349"
+    },
+    "notices/bodies/74db5baf44a41b1000312c673544b3374e4198af5605c7f9080a402cec42cfa3": {
+      "bytes": 2847,
+      "role": "exact-original-notice-body",
+      "sha256": "74db5baf44a41b1000312c673544b3374e4198af5605c7f9080a402cec42cfa3"
+    },
+    "notices/bodies/7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0": {
+      "bytes": 1071,
+      "role": "exact-original-notice-body",
+      "sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0"
+    },
+    "notices/bodies/7c7134b9f7b978c03fca875517cf398db91f19bbb8109b6685e742aa3f57468e": {
+      "bytes": 1091,
+      "role": "exact-original-notice-body",
+      "sha256": "7c7134b9f7b978c03fca875517cf398db91f19bbb8109b6685e742aa3f57468e"
+    },
+    "notices/bodies/7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c": {
+      "bytes": 1211,
+      "role": "exact-original-notice-body",
+      "sha256": "7e12e5df4bae12cb21581ba157ced20e1986a0508dd10d0e8a4ab9a4cf94e85c"
+    },
+    "notices/bodies/8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90": {
+      "bytes": 10850,
+      "role": "exact-original-notice-body",
+      "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90"
+    },
+    "notices/bodies/83c1763356e822adde0a2cae748d938a73fdc263849ccff6b27776dff213bd32": {
+      "bytes": 1275,
+      "role": "exact-original-notice-body",
+      "sha256": "83c1763356e822adde0a2cae748d938a73fdc263849ccff6b27776dff213bd32"
+    },
+    "notices/bodies/8b43ce8accd61e9d370b5ca9e9c4f953279b5c239926c62315b40e24df51b726": {
+      "bytes": 1062,
+      "role": "exact-original-notice-body",
+      "sha256": "8b43ce8accd61e9d370b5ca9e9c4f953279b5c239926c62315b40e24df51b726"
+    },
+    "notices/bodies/8b4e95f5cf0dc40269c99f7b787203ffe04ded245ca2427422c196efa2b2f42a": {
+      "bytes": 1090,
+      "role": "exact-original-notice-body",
+      "sha256": "8b4e95f5cf0dc40269c99f7b787203ffe04ded245ca2427422c196efa2b2f42a"
+    },
+    "notices/bodies/8bce3b45e49ecd1461f223b46de133d8f62cd39f745cfdaf81bee554b908bd42": {
+      "bytes": 1072,
+      "role": "exact-original-notice-body",
+      "sha256": "8bce3b45e49ecd1461f223b46de133d8f62cd39f745cfdaf81bee554b908bd42"
+    },
+    "notices/bodies/8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903": {
+      "bytes": 35147,
+      "role": "exact-original-notice-body",
+      "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+    },
+    "notices/bodies/99aab70a96f3ecab683d8a319d9070af2213ae4c1601fb053fbe85e1361e32fe": {
+      "bytes": 19251,
+      "role": "exact-original-notice-body",
+      "sha256": "99aab70a96f3ecab683d8a319d9070af2213ae4c1601fb053fbe85e1361e32fe"
+    },
+    "notices/bodies/9d185ac6703c4b0453974c0d85e9eee43e6941009296bb1f5eb0b54e2329e9f3": {
+      "bytes": 11350,
+      "role": "exact-original-notice-body",
+      "sha256": "9d185ac6703c4b0453974c0d85e9eee43e6941009296bb1f5eb0b54e2329e9f3"
+    },
+    "notices/bodies/9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74": {
+      "bytes": 3324,
+      "role": "exact-original-notice-body",
+      "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74"
+    },
+    "notices/bodies/a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2": {
+      "bytes": 10847,
+      "role": "exact-original-notice-body",
+      "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2"
+    },
+    "notices/bodies/a9bdde5616ecdd1e980b44f360600ee8783b1f99b8cc83a2beb163a0a390e861": {
+      "bytes": 26527,
+      "role": "exact-original-notice-body",
+      "sha256": "a9bdde5616ecdd1e980b44f360600ee8783b1f99b8cc83a2beb163a0a390e861"
+    },
+    "notices/bodies/aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf": {
+      "bytes": 10849,
+      "role": "exact-original-notice-body",
+      "sha256": "aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf"
+    },
+    "notices/bodies/ab499c75a0f0da8e0fe83bf9ba3a27e5c39705310f07107c6c66b69958d2401c": {
+      "bytes": 1093,
+      "role": "exact-original-notice-body",
+      "sha256": "ab499c75a0f0da8e0fe83bf9ba3a27e5c39705310f07107c6c66b69958d2401c"
+    },
+    "notices/bodies/afcbe3b2e6b37172b5a9ca869ee4c0b8cdc09316e5d4384864154482c33e5af6": {
+      "bytes": 1107,
+      "role": "exact-original-notice-body",
+      "sha256": "afcbe3b2e6b37172b5a9ca869ee4c0b8cdc09316e5d4384864154482c33e5af6"
+    },
+    "notices/bodies/b1181a40b2a7b25cf66fd01481713bc1005df082c53ef73e851e55071b102744": {
+      "bytes": 856,
+      "role": "exact-original-notice-body",
+      "sha256": "b1181a40b2a7b25cf66fd01481713bc1005df082c53ef73e851e55071b102744"
+    },
+    "notices/bodies/b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5": {
+      "bytes": 1072,
+      "role": "exact-original-notice-body",
+      "sha256": "b38f11f6096706e6de553dabe2a7ed142d59b6fa8c97e290c67496154745cdd5"
+    },
+    "notices/bodies/b7e650f3fce5c53249d1cdc608b54df156a97edd636cf9d23498d0cfe7aec63e": {
+      "bytes": 1085,
+      "role": "exact-original-notice-body",
+      "sha256": "b7e650f3fce5c53249d1cdc608b54df156a97edd636cf9d23498d0cfe7aec63e"
+    },
+    "notices/bodies/b84efe109a420fa3ca98be33f4227327af7ffa426195812c270feb1268bc2426": {
+      "bytes": 1743,
+      "role": "exact-original-notice-body",
+      "sha256": "b84efe109a420fa3ca98be33f4227327af7ffa426195812c270feb1268bc2426"
+    },
+    "notices/bodies/c30152c94a6d75e021adbc52b3a52470366a46edb917e17deae3259251af244c": {
+      "bytes": 1742,
+      "role": "exact-original-notice-body",
+      "sha256": "c30152c94a6d75e021adbc52b3a52470366a46edb917e17deae3259251af244c"
+    },
+    "notices/bodies/c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08": {
+      "bytes": 11358,
+      "role": "exact-original-notice-body",
+      "sha256": "c6596eb7be8581c18be736c846fb9173b69eccf6ef94c5135893ec56bd92ba08"
+    },
+    "notices/bodies/cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30": {
+      "bytes": 11358,
+      "role": "exact-original-notice-body",
+      "sha256": "cfc7749b96f63bd31c3c42b5c471bf756814053e847c10f3eb003417bc523d30"
+    },
+    "notices/bodies/ecc269ef87fd38a1d98e30bfac9ba964a9dbd9315c3770fed98d4d7cb5882055": {
+      "bytes": 1049,
+      "role": "exact-original-notice-body",
+      "sha256": "ecc269ef87fd38a1d98e30bfac9ba964a9dbd9315c3770fed98d4d7cb5882055"
+    },
+    "notices/bodies/f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2": {
+      "bytes": 2195,
+      "role": "exact-original-notice-body",
+      "sha256": "f367c1b8e1aa262435251e442901da4607b4650e0e63a026f5044473ecfb90f2"
+    },
+    "notices/bodies/f790cc576999f5998c766d3d26d7d64dc368e805a98461484f65e8d961ec6d9f": {
+      "bytes": 1082,
+      "role": "exact-original-notice-body",
+      "sha256": "f790cc576999f5998c766d3d26d7d64dc368e805a98461484f65e8d961ec6d9f"
+    },
+    "notices/bodies/f7bdb3426d045cd50efd4953026e3eb5a83d0199f458a075602611b9344da5b9": {
+      "bytes": 1125,
+      "role": "exact-original-notice-body",
+      "sha256": "f7bdb3426d045cd50efd4953026e3eb5a83d0199f458a075602611b9344da5b9"
+    },
+    "notices/bodies/ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2": {
+      "bytes": 1060,
+      "role": "exact-original-notice-body",
+      "sha256": "ff8f68cb076caf8cefe7a6430d4ac086ce6af2ca8ce2c4e5a2004d4552ef52a2"
+    },
+    "pydantic/LICENSE": {
+      "bytes": 1080,
+      "role": "upstream-mit-notice",
+      "sha256": "2afdd30d54b4d62b6f488a6bcc1546e84ec5061f13f4209c03d012348783795a"
+    },
+    "pydantic/crates/ahash/0.8.12.crate": {
+      "bytes": 43413,
+      "crate": "ahash",
+      "registry": "https://crates.io",
+      "registryChecksum": "5a15f179cd60c4584b8a8c596927aadc462e27f2ca70c04e0071964a73ba7a75",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "5a15f179cd60c4584b8a8c596927aadc462e27f2ca70c04e0071964a73ba7a75",
+      "version": "0.8.12"
+    },
+    "pydantic/crates/aho-corasick/1.1.3.crate": {
+      "bytes": 183311,
+      "crate": "aho-corasick",
+      "registry": "https://crates.io",
+      "registryChecksum": "8e60d3430d3a69478ad0993f19238d2df97c507009a52b3c10addcd7f6bcb916",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "8e60d3430d3a69478ad0993f19238d2df97c507009a52b3c10addcd7f6bcb916",
+      "version": "1.1.3"
+    },
+    "pydantic/crates/arrayvec/0.7.8.crate": {
+      "bytes": 33260,
+      "crate": "arrayvec",
+      "registry": "https://crates.io",
+      "registryChecksum": "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "d3fb67a6e08acf24fdeccbac2cb6ac4305825bd1f117462e0e6f2f193345ad56",
+      "version": "0.7.8"
+    },
+    "pydantic/crates/autocfg/1.3.0.crate": {
+      "bytes": 16524,
+      "crate": "autocfg",
+      "registry": "https://crates.io",
+      "registryChecksum": "0c4b4d0bd25bd0b74681c0ad21497610ce1b7c91b1022cd21c80c6fbdd9476b0",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "0c4b4d0bd25bd0b74681c0ad21497610ce1b7c91b1022cd21c80c6fbdd9476b0",
+      "version": "1.3.0"
+    },
+    "pydantic/crates/base64/0.23.1.crate": {
+      "bytes": 93605,
+      "crate": "base64",
+      "registry": "https://crates.io",
+      "registryChecksum": "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "ac07cdecf99051d9a5238b80f35af32cdeba5b336e55d957b318b50137e18da5",
+      "version": "0.23.1"
+    },
+    "pydantic/crates/bitvec/1.0.1.crate": {
+      "bytes": 224375,
+      "crate": "bitvec",
+      "registry": "https://crates.io",
+      "registryChecksum": "1bc2832c24239b0141d5674bb9174f9d68a8b5b3f2753311927c172ca46f7e9c",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "1bc2832c24239b0141d5674bb9174f9d68a8b5b3f2753311927c172ca46f7e9c",
+      "version": "1.0.1"
+    },
+    "pydantic/crates/cfg-if/1.0.0.crate": {
+      "bytes": 7934,
+      "crate": "cfg-if",
+      "registry": "https://crates.io",
+      "registryChecksum": "baf1de4339761588bc0619e3cbc0120ee582ebb74b53b4efbf79117bd2da40fd",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "baf1de4339761588bc0619e3cbc0120ee582ebb74b53b4efbf79117bd2da40fd",
+      "version": "1.0.0"
+    },
+    "pydantic/crates/displaydoc/0.2.5.crate": {
+      "bytes": 24219,
+      "crate": "displaydoc",
+      "registry": "https://crates.io",
+      "registryChecksum": "97369cbbc041bc366949bc74d34658d6cda5621039731c6310521892a3a20ae0",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "97369cbbc041bc366949bc74d34658d6cda5621039731c6310521892a3a20ae0",
+      "version": "0.2.5"
+    },
+    "pydantic/crates/enum_dispatch/0.3.13.crate": {
+      "bytes": 29876,
+      "crate": "enum_dispatch",
+      "registry": "https://crates.io",
+      "registryChecksum": "aa18ce2bc66555b3218614519ac839ddb759a7d6720732f979ef8d13be147ecd",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "aa18ce2bc66555b3218614519ac839ddb759a7d6720732f979ef8d13be147ecd",
+      "version": "0.3.13"
+    },
+    "pydantic/crates/equivalent/1.0.3.crate": {
+      "bytes": 7495,
+      "crate": "equivalent",
+      "registry": "https://crates.io",
+      "registryChecksum": "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "00d174d5400e5e8fd687ad1049e2f578285fa914201b1af7e8b112a4546bd826",
+      "version": "1.0.3"
+    },
+    "pydantic/crates/foldhash/0.2.0.crate": {
+      "bytes": 23329,
+      "crate": "foldhash",
+      "registry": "https://crates.io",
+      "registryChecksum": "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb",
+      "version": "0.2.0"
+    },
+    "pydantic/crates/form_urlencoded/1.2.3.crate": {
+      "bytes": 9323,
+      "crate": "form_urlencoded",
+      "registry": "https://crates.io",
+      "registryChecksum": "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "afa489199eaffb1211795df1c6236ce1ad0d41a6fa45250add73e3b02420f06e",
+      "version": "1.2.3"
+    },
+    "pydantic/crates/funty/2.0.0.crate": {
+      "bytes": 13160,
+      "crate": "funty",
+      "registry": "https://crates.io",
+      "registryChecksum": "e6d5a32815ae3f33302d95fdcb2ce17862f8c65363dcfd29360480ba1001fc9c",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "e6d5a32815ae3f33302d95fdcb2ce17862f8c65363dcfd29360480ba1001fc9c",
+      "version": "2.0.0"
+    },
+    "pydantic/crates/getrandom/0.3.3.crate": {
+      "bytes": 49493,
+      "crate": "getrandom",
+      "registry": "https://crates.io",
+      "registryChecksum": "26145e563e54f2cadc477553f1ec5ee650b00862f0a58bcd12cbdc5f0ea2d2f4",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "26145e563e54f2cadc477553f1ec5ee650b00862f0a58bcd12cbdc5f0ea2d2f4",
+      "version": "0.3.3"
+    },
+    "pydantic/crates/hashbrown/0.17.1.crate": {
+      "bytes": 155512,
+      "crate": "hashbrown",
+      "registry": "https://crates.io",
+      "registryChecksum": "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a",
+      "version": "0.17.1"
+    },
+    "pydantic/crates/heck/0.5.0.crate": {
+      "bytes": 11517,
+      "crate": "heck",
+      "registry": "https://crates.io",
+      "registryChecksum": "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea",
+      "version": "0.5.0"
+    },
+    "pydantic/crates/hex/0.4.3.crate": {
+      "bytes": 13299,
+      "crate": "hex",
+      "registry": "https://crates.io",
+      "registryChecksum": "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "7f24254aa9a54b5c858eaee2f5bccdb46aaf0e486a595ed5fd8f86ba55232a70",
+      "version": "0.4.3"
+    },
+    "pydantic/crates/icu_collections/1.5.0.crate": {
+      "bytes": 82762,
+      "crate": "icu_collections",
+      "registry": "https://crates.io",
+      "registryChecksum": "db2fa452206ebee18c4b5c2274dbf1de17008e874b4dc4f0aea9d01ca79e4526",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "db2fa452206ebee18c4b5c2274dbf1de17008e874b4dc4f0aea9d01ca79e4526",
+      "version": "1.5.0"
+    },
+    "pydantic/crates/icu_locid/1.5.0.crate": {
+      "bytes": 55131,
+      "crate": "icu_locid",
+      "registry": "https://crates.io",
+      "registryChecksum": "13acbb8371917fc971be86fc8057c41a64b521c184808a698c02acc242dbf637",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "13acbb8371917fc971be86fc8057c41a64b521c184808a698c02acc242dbf637",
+      "version": "1.5.0"
+    },
+    "pydantic/crates/icu_locid_transform/1.5.0.crate": {
+      "bytes": 29094,
+      "crate": "icu_locid_transform",
+      "registry": "https://crates.io",
+      "registryChecksum": "01d11ac35de8e40fdeda00d9e1e9d92525f3f9d887cdd7aa81d727596788b54e",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "01d11ac35de8e40fdeda00d9e1e9d92525f3f9d887cdd7aa81d727596788b54e",
+      "version": "1.5.0"
+    },
+    "pydantic/crates/icu_locid_transform_data/1.5.0.crate": {
+      "bytes": 44727,
+      "crate": "icu_locid_transform_data",
+      "registry": "https://crates.io",
+      "registryChecksum": "fdc8ff3388f852bede6b579ad4e978ab004f139284d7b28715f773507b946f6e",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "fdc8ff3388f852bede6b579ad4e978ab004f139284d7b28715f773507b946f6e",
+      "version": "1.5.0"
+    },
+    "pydantic/crates/icu_normalizer/1.5.0.crate": {
+      "bytes": 53113,
+      "crate": "icu_normalizer",
+      "registry": "https://crates.io",
+      "registryChecksum": "19ce3e0da2ec68599d193c93d088142efd7f9c5d6fc9b803774855747dc6a84f",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "19ce3e0da2ec68599d193c93d088142efd7f9c5d6fc9b803774855747dc6a84f",
+      "version": "1.5.0"
+    },
+    "pydantic/crates/icu_normalizer_data/1.5.0.crate": {
+      "bytes": 50561,
+      "crate": "icu_normalizer_data",
+      "registry": "https://crates.io",
+      "registryChecksum": "f8cafbf7aa791e9b22bec55a167906f9e1215fd475cd22adfcf660e03e989516",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "f8cafbf7aa791e9b22bec55a167906f9e1215fd475cd22adfcf660e03e989516",
+      "version": "1.5.0"
+    },
+    "pydantic/crates/icu_properties/1.5.1.crate": {
+      "bytes": 64479,
+      "crate": "icu_properties",
+      "registry": "https://crates.io",
+      "registryChecksum": "93d6020766cfc6302c15dbbc9c8778c37e62c14427cb7f6e601d849e092aeef5",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "93d6020766cfc6302c15dbbc9c8778c37e62c14427cb7f6e601d849e092aeef5",
+      "version": "1.5.1"
+    },
+    "pydantic/crates/icu_properties_data/1.5.0.crate": {
+      "bytes": 227993,
+      "crate": "icu_properties_data",
+      "registry": "https://crates.io",
+      "registryChecksum": "67a8effbc3dd3e4ba1afa8ad918d5684b8868b3b26500753effea8d2eed19569",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "67a8effbc3dd3e4ba1afa8ad918d5684b8868b3b26500753effea8d2eed19569",
+      "version": "1.5.0"
+    },
+    "pydantic/crates/icu_provider/1.5.0.crate": {
+      "bytes": 52722,
+      "crate": "icu_provider",
+      "registry": "https://crates.io",
+      "registryChecksum": "6ed421c8a8ef78d3e2dbc98a973be2f3770cb42b606e3ab18d6237c4dfde68d9",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "6ed421c8a8ef78d3e2dbc98a973be2f3770cb42b606e3ab18d6237c4dfde68d9",
+      "version": "1.5.0"
+    },
+    "pydantic/crates/icu_provider_macros/1.5.0.crate": {
+      "bytes": 6436,
+      "crate": "icu_provider_macros",
+      "registry": "https://crates.io",
+      "registryChecksum": "1ec89e9337638ecdc08744df490b221a7399bf8d164eb52a665454e60e075ad6",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "1ec89e9337638ecdc08744df490b221a7399bf8d164eb52a665454e60e075ad6",
+      "version": "1.5.0"
+    },
+    "pydantic/crates/idna/1.1.0.crate": {
+      "bytes": 148747,
+      "crate": "idna",
+      "registry": "https://crates.io",
+      "registryChecksum": "3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "3b0875f23caa03898994f6ddc501886a45c7d3d62d04d2d90788d47be1b1e4de",
+      "version": "1.1.0"
+    },
+    "pydantic/crates/idna_adapter/1.2.0.crate": {
+      "bytes": 8206,
+      "crate": "idna_adapter",
+      "registry": "https://crates.io",
+      "registryChecksum": "daca1df1c957320b2cf139ac61e7bd64fed304c5040df000a745aa1de3b4ef71",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "daca1df1c957320b2cf139ac61e7bd64fed304c5040df000a745aa1de3b4ef71",
+      "version": "1.2.0"
+    },
+    "pydantic/crates/indexmap/2.14.0.crate": {
+      "bytes": 104085,
+      "crate": "indexmap",
+      "registry": "https://crates.io",
+      "registryChecksum": "d466e9454f08e4a911e14806c24e16fba1b4c121d1ea474396f396069cf949d9",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "d466e9454f08e4a911e14806c24e16fba1b4c121d1ea474396f396069cf949d9",
+      "version": "2.14.0"
+    },
+    "pydantic/crates/itoa/1.0.11.crate": {
+      "bytes": 10563,
+      "crate": "itoa",
+      "registry": "https://crates.io",
+      "registryChecksum": "49f1f14873335454500d59611f1cf4a4b0f786f9ac11f4312a78e4cf2566695b",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "49f1f14873335454500d59611f1cf4a4b0f786f9ac11f4312a78e4cf2566695b",
+      "version": "1.0.11"
+    },
+    "pydantic/crates/jiter/0.19.0.crate": {
+      "bytes": 652477,
+      "crate": "jiter",
+      "registry": "https://crates.io",
+      "registryChecksum": "4027f86130c7a1997f880ed407580e58514b867af49e7ce44370f80fa6ff999f",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "4027f86130c7a1997f880ed407580e58514b867af49e7ce44370f80fa6ff999f",
+      "version": "0.19.0"
+    },
+    "pydantic/crates/lexical-parse-float/1.0.6.crate": {
+      "bytes": 194003,
+      "crate": "lexical-parse-float",
+      "registry": "https://crates.io",
+      "registryChecksum": "52a9f232fbd6f550bc0137dcb5f99ab674071ac2d690ac69704593cb4abbea56",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "52a9f232fbd6f550bc0137dcb5f99ab674071ac2d690ac69704593cb4abbea56",
+      "version": "1.0.6"
+    },
+    "pydantic/crates/lexical-parse-integer/1.0.6.crate": {
+      "bytes": 37501,
+      "crate": "lexical-parse-integer",
+      "registry": "https://crates.io",
+      "registryChecksum": "9a7a039f8fb9c19c996cd7b2fcce303c1b2874fe1aca544edc85c4a5f8489b34",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "9a7a039f8fb9c19c996cd7b2fcce303c1b2874fe1aca544edc85c4a5f8489b34",
+      "version": "1.0.6"
+    },
+    "pydantic/crates/lexical-util/1.0.7.crate": {
+      "bytes": 111747,
+      "crate": "lexical-util",
+      "registry": "https://crates.io",
+      "registryChecksum": "2604dd126bb14f13fb5d1bd6a66155079cb9fa655b37f875b3a742c705dbed17",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "2604dd126bb14f13fb5d1bd6a66155079cb9fa655b37f875b3a742c705dbed17",
+      "version": "1.0.7"
+    },
+    "pydantic/crates/libc/0.2.185.crate": {
+      "bytes": 821775,
+      "crate": "libc",
+      "registry": "https://crates.io",
+      "registryChecksum": "52ff2c0fe9bc6cb6b14a0592c2ff4fa9ceb83eea9db979b0487cd054946a2b8f",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "52ff2c0fe9bc6cb6b14a0592c2ff4fa9ceb83eea9db979b0487cd054946a2b8f",
+      "version": "0.2.185"
+    },
+    "pydantic/crates/litemap/0.7.3.crate": {
+      "bytes": 28728,
+      "crate": "litemap",
+      "registry": "https://crates.io",
+      "registryChecksum": "643cb0b8d4fcc284004d5fd0d67ccf61dfffadb7f75e1e71bc420f4688a3a704",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "643cb0b8d4fcc284004d5fd0d67ccf61dfffadb7f75e1e71bc420f4688a3a704",
+      "version": "0.7.3"
+    },
+    "pydantic/crates/lru/0.18.5.crate": {
+      "bytes": 19761,
+      "crate": "lru",
+      "registry": "https://crates.io",
+      "registryChecksum": "ef9ac18847474e638e3702b76c65d4eb93428471a74778ef0f1be711717f89b5",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "ef9ac18847474e638e3702b76c65d4eb93428471a74778ef0f1be711717f89b5",
+      "version": "0.18.5"
+    },
+    "pydantic/crates/memchr/2.7.4.crate": {
+      "bytes": 96670,
+      "crate": "memchr",
+      "registry": "https://crates.io",
+      "registryChecksum": "78ca9ab1a0babb1e7d5695e3530886289c18cf2f87ec19a575a0abdce112e3a3",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "78ca9ab1a0babb1e7d5695e3530886289c18cf2f87ec19a575a0abdce112e3a3",
+      "version": "2.7.4"
+    },
+    "pydantic/crates/num-bigint/0.4.6.crate": {
+      "bytes": 102801,
+      "crate": "num-bigint",
+      "registry": "https://crates.io",
+      "registryChecksum": "a5e44f723f1133c9deac646763579fdb3ac745e418f2a7af9cd0c431da1f20b9",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "a5e44f723f1133c9deac646763579fdb3ac745e418f2a7af9cd0c431da1f20b9",
+      "version": "0.4.6"
+    },
+    "pydantic/crates/num-integer/0.1.46.crate": {
+      "bytes": 22331,
+      "crate": "num-integer",
+      "registry": "https://crates.io",
+      "registryChecksum": "7969661fd2958a5cb096e56c8e1ad0444ac2bbcd0061bd28660485a44879858f",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "7969661fd2958a5cb096e56c8e1ad0444ac2bbcd0061bd28660485a44879858f",
+      "version": "0.1.46"
+    },
+    "pydantic/crates/num-traits/0.2.19.crate": {
+      "bytes": 51631,
+      "crate": "num-traits",
+      "registry": "https://crates.io",
+      "registryChecksum": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+      "version": "0.2.19"
+    },
+    "pydantic/crates/once_cell/1.21.3.crate": {
+      "bytes": 34534,
+      "crate": "once_cell",
+      "registry": "https://crates.io",
+      "registryChecksum": "42f5e15c9953c5e4ccceeb2e7382a716482c34515315f7b03532b8b4e8393d2d",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "42f5e15c9953c5e4ccceeb2e7382a716482c34515315f7b03532b8b4e8393d2d",
+      "version": "1.21.3"
+    },
+    "pydantic/crates/percent-encoding/2.3.2.crate": {
+      "bytes": 11583,
+      "crate": "percent-encoding",
+      "registry": "https://crates.io",
+      "registryChecksum": "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "9b4f627cb1b25917193a259e49bdad08f671f8d9708acfd5fe0a8c1455d87220",
+      "version": "2.3.2"
+    },
+    "pydantic/crates/proc-macro2/1.0.107.crate": {
+      "bytes": 59588,
+      "crate": "proc-macro2",
+      "registry": "https://crates.io",
+      "registryChecksum": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+      "version": "1.0.107"
+    },
+    "pydantic/crates/pyo3-build-config/0.30.1.crate": {
+      "bytes": 42996,
+      "crate": "pyo3-build-config",
+      "registry": "https://crates.io",
+      "registryChecksum": "70130e2b6dd1ee589a8788026a429561ca5c40fa7a2fa7914c2282eddae24700",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "70130e2b6dd1ee589a8788026a429561ca5c40fa7a2fa7914c2282eddae24700",
+      "version": "0.30.1"
+    },
+    "pydantic/crates/pyo3-ffi/0.30.1.crate": {
+      "bytes": 93717,
+      "crate": "pyo3-ffi",
+      "registry": "https://crates.io",
+      "registryChecksum": "5e7ff73c555c286d212d4ce7e5fbda845a973c4f61bd5f160f5f2c3c2a04d1c4",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "5e7ff73c555c286d212d4ce7e5fbda845a973c4f61bd5f160f5f2c3c2a04d1c4",
+      "version": "0.30.1"
+    },
+    "pydantic/crates/pyo3-macros-backend/0.30.1.crate": {
+      "bytes": 97593,
+      "crate": "pyo3-macros-backend",
+      "registry": "https://crates.io",
+      "registryChecksum": "38b89f066f2ae72a2aef52d1537ca2fcd104440ebfadee06e97aa90738a25b9b",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "38b89f066f2ae72a2aef52d1537ca2fcd104440ebfadee06e97aa90738a25b9b",
+      "version": "0.30.1"
+    },
+    "pydantic/crates/pyo3-macros/0.30.1.crate": {
+      "bytes": 9055,
+      "crate": "pyo3-macros",
+      "registry": "https://crates.io",
+      "registryChecksum": "c46d2e5862c7bb8207e3b639f713dda3c499933444784154c11d013c5a691b60",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "c46d2e5862c7bb8207e3b639f713dda3c499933444784154c11d013c5a691b60",
+      "version": "0.30.1"
+    },
+    "pydantic/crates/pyo3/0.30.1.crate": {
+      "bytes": 1345706,
+      "crate": "pyo3",
+      "registry": "https://crates.io",
+      "registryChecksum": "229ca13b8a15bb0d1487b81ab975bfcd97513416499a8312011b6036e42e0de4",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "229ca13b8a15bb0d1487b81ab975bfcd97513416499a8312011b6036e42e0de4",
+      "version": "0.30.1"
+    },
+    "pydantic/crates/quote/1.0.44.crate": {
+      "bytes": 31629,
+      "crate": "quote",
+      "registry": "https://crates.io",
+      "registryChecksum": "21b2ebcf727b7760c461f091f9f0f539b77b8e87f2fd88131e7f1b433b3cece4",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "21b2ebcf727b7760c461f091f9f0f539b77b8e87f2fd88131e7f1b433b3cece4",
+      "version": "1.0.44"
+    },
+    "pydantic/crates/radium/0.7.0.crate": {
+      "bytes": 10906,
+      "crate": "radium",
+      "registry": "https://crates.io",
+      "registryChecksum": "dc33ff2d4973d518d823d61aa239014831e521c75da58e3df4840d3f47749d09",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "dc33ff2d4973d518d823d61aa239014831e521c75da58e3df4840d3f47749d09",
+      "version": "0.7.0"
+    },
+    "pydantic/crates/regex-automata/0.4.18.crate": {
+      "bytes": 628707,
+      "crate": "regex-automata",
+      "registry": "https://crates.io",
+      "registryChecksum": "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2",
+      "version": "0.4.18"
+    },
+    "pydantic/crates/regex-syntax/0.8.11.crate": {
+      "bytes": 359055,
+      "crate": "regex-syntax",
+      "registry": "https://crates.io",
+      "registryChecksum": "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4",
+      "version": "0.8.11"
+    },
+    "pydantic/crates/regex/1.13.1.crate": {
+      "bytes": 157118,
+      "crate": "regex",
+      "registry": "https://crates.io",
+      "registryChecksum": "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d",
+      "version": "1.13.1"
+    },
+    "pydantic/crates/serde/1.0.230.crate": {
+      "bytes": 83171,
+      "crate": "serde",
+      "registry": "https://crates.io",
+      "registryChecksum": "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9",
+      "version": "1.0.230"
+    },
+    "pydantic/crates/serde_core/1.0.230.crate": {
+      "bytes": 62430,
+      "crate": "serde_core",
+      "registry": "https://crates.io",
+      "registryChecksum": "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28",
+      "version": "1.0.230"
+    },
+    "pydantic/crates/serde_derive/1.0.230.crate": {
+      "bytes": 59724,
+      "crate": "serde_derive",
+      "registry": "https://crates.io",
+      "registryChecksum": "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e",
+      "version": "1.0.230"
+    },
+    "pydantic/crates/serde_json/1.0.157.crate": {
+      "bytes": 160492,
+      "crate": "serde_json",
+      "registry": "https://crates.io",
+      "registryChecksum": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+      "version": "1.0.157"
+    },
+    "pydantic/crates/smallvec/1.16.2.crate": {
+      "bytes": 34874,
+      "crate": "smallvec",
+      "registry": "https://crates.io",
+      "registryChecksum": "f9395f0f0eee849a9b707b2f06bb92a6a422090e2123bb2ef8e87a0e61892a8e",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "f9395f0f0eee849a9b707b2f06bb92a6a422090e2123bb2ef8e87a0e61892a8e",
+      "version": "1.16.2"
+    },
+    "pydantic/crates/speedate/0.18.0.crate": {
+      "bytes": 42012,
+      "crate": "speedate",
+      "registry": "https://crates.io",
+      "registryChecksum": "da8f8c5f7f7ea2811a17f99bca4fec7f9ef0b0734713a5cbfc9baee203eba8eb",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "da8f8c5f7f7ea2811a17f99bca4fec7f9ef0b0734713a5cbfc9baee203eba8eb",
+      "version": "0.18.0"
+    },
+    "pydantic/crates/stable_deref_trait/1.2.0.crate": {
+      "bytes": 8054,
+      "crate": "stable_deref_trait",
+      "registry": "https://crates.io",
+      "registryChecksum": "a8f112729512f8e442d81f95a8a7ddf2b7c6b8a1a6f509a95864142b30cab2d3",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "a8f112729512f8e442d81f95a8a7ddf2b7c6b8a1a6f509a95864142b30cab2d3",
+      "version": "1.2.0"
+    },
+    "pydantic/crates/strum/0.28.0.crate": {
+      "bytes": 8550,
+      "crate": "strum",
+      "registry": "https://crates.io",
+      "registryChecksum": "9628de9b8791db39ceda2b119bbe13134770b56c138ec1d3af810d045c04f9bd",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "9628de9b8791db39ceda2b119bbe13134770b56c138ec1d3af810d045c04f9bd",
+      "version": "0.28.0"
+    },
+    "pydantic/crates/strum_macros/0.28.0.crate": {
+      "bytes": 30964,
+      "crate": "strum_macros",
+      "registry": "https://crates.io",
+      "registryChecksum": "ab85eea0270ee17587ed4156089e10b9e6880ee688791d45a905f5b1ca36f664",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "ab85eea0270ee17587ed4156089e10b9e6880ee688791d45a905f5b1ca36f664",
+      "version": "0.28.0"
+    },
+    "pydantic/crates/syn/2.0.82.crate": {
+      "bytes": 272300,
+      "crate": "syn",
+      "registry": "https://crates.io",
+      "registryChecksum": "83540f837a8afc019423a8edb95b52a8effe46957ee402287f4292fae35be021",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "83540f837a8afc019423a8edb95b52a8effe46957ee402287f4292fae35be021",
+      "version": "2.0.82"
+    },
+    "pydantic/crates/syn/3.0.6.crate": {
+      "bytes": 313821,
+      "crate": "syn",
+      "registry": "https://crates.io",
+      "registryChecksum": "8593e8e72159ed2257d083c7a454a85cbf854f37a0966d8d483aff8c8a3ebcee",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "8593e8e72159ed2257d083c7a454a85cbf854f37a0966d8d483aff8c8a3ebcee",
+      "version": "3.0.6"
+    },
+    "pydantic/crates/synstructure/0.13.1.crate": {
+      "bytes": 18327,
+      "crate": "synstructure",
+      "registry": "https://crates.io",
+      "registryChecksum": "c8af7666ab7b6390ab78131fb5b0fce11d6b7a6951602017c35fa82800708971",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "c8af7666ab7b6390ab78131fb5b0fce11d6b7a6951602017c35fa82800708971",
+      "version": "0.13.1"
+    },
+    "pydantic/crates/tap/1.0.1.crate": {
+      "bytes": 11316,
+      "crate": "tap",
+      "registry": "https://crates.io",
+      "registryChecksum": "55937e1799185b12863d447f42597ed69d9928686b8d88a1df17376a097d8369",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "55937e1799185b12863d447f42597ed69d9928686b8d88a1df17376a097d8369",
+      "version": "1.0.1"
+    },
+    "pydantic/crates/target-lexicon/0.13.4.crate": {
+      "bytes": 26832,
+      "crate": "target-lexicon",
+      "registry": "https://crates.io",
+      "registryChecksum": "b1dd07eb858a2067e2f3c7155d54e929265c264e6f37efe3ee7a8d1b5a1dd0ba",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "b1dd07eb858a2067e2f3c7155d54e929265c264e6f37efe3ee7a8d1b5a1dd0ba",
+      "version": "0.13.4"
+    },
+    "pydantic/crates/tinystr/0.7.6.crate": {
+      "bytes": 16971,
+      "crate": "tinystr",
+      "registry": "https://crates.io",
+      "registryChecksum": "9117f5d4db391c1cf6927e7bea3db74b9a1c1add8f7eda9ffd5364f40f57b82f",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "9117f5d4db391c1cf6927e7bea3db74b9a1c1add8f7eda9ffd5364f40f57b82f",
+      "version": "0.7.6"
+    },
+    "pydantic/crates/unicode-ident/1.0.12.crate": {
+      "bytes": 42168,
+      "crate": "unicode-ident",
+      "registry": "https://crates.io",
+      "registryChecksum": "3354b9ac3fae1ff6755cb6db53683adb661634f67557942dea4facebec0fee4b",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "3354b9ac3fae1ff6755cb6db53683adb661634f67557942dea4facebec0fee4b",
+      "version": "1.0.12"
+    },
+    "pydantic/crates/url/2.5.9.crate": {
+      "bytes": 89968,
+      "crate": "url",
+      "registry": "https://crates.io",
+      "registryChecksum": "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "f00cd2407bb42c0ef17be88d4cf020f5cceffd121665bac9b8b9493a369b3b1a",
+      "version": "2.5.9"
+    },
+    "pydantic/crates/utf16_iter/1.0.5.crate": {
+      "bytes": 9736,
+      "crate": "utf16_iter",
+      "registry": "https://crates.io",
+      "registryChecksum": "c8232dd3cdaed5356e0f716d285e4b40b932ac434100fe9b7e0e8e935b9e6246",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "c8232dd3cdaed5356e0f716d285e4b40b932ac434100fe9b7e0e8e935b9e6246",
+      "version": "1.0.5"
+    },
+    "pydantic/crates/utf8_iter/1.0.4.crate": {
+      "bytes": 10437,
+      "crate": "utf8_iter",
+      "registry": "https://crates.io",
+      "registryChecksum": "b6c140620e7ffbb22c2dee59cafe6084a59b5ffc27a8859a5f0d494b5d52b6be",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "b6c140620e7ffbb22c2dee59cafe6084a59b5ffc27a8859a5f0d494b5d52b6be",
+      "version": "1.0.4"
+    },
+    "pydantic/crates/uuid/1.23.4.crate": {
+      "bytes": 62165,
+      "crate": "uuid",
+      "registry": "https://crates.io",
+      "registryChecksum": "bf80a72845275afea99e7f2b434723d3bc7e38470fcd1c7ed39a599c73319a53",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "bf80a72845275afea99e7f2b434723d3bc7e38470fcd1c7ed39a599c73319a53",
+      "version": "1.23.4"
+    },
+    "pydantic/crates/version_check/0.9.5.crate": {
+      "bytes": 15554,
+      "crate": "version_check",
+      "registry": "https://crates.io",
+      "registryChecksum": "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a",
+      "version": "0.9.5"
+    },
+    "pydantic/crates/write16/1.0.0.crate": {
+      "bytes": 7218,
+      "crate": "write16",
+      "registry": "https://crates.io",
+      "registryChecksum": "d1890f4022759daae28ed4fe62859b1236caebfc61ede2f63ed4e695f3f6d936",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "d1890f4022759daae28ed4fe62859b1236caebfc61ede2f63ed4e695f3f6d936",
+      "version": "1.0.0"
+    },
+    "pydantic/crates/writeable/0.5.5.crate": {
+      "bytes": 22354,
+      "crate": "writeable",
+      "registry": "https://crates.io",
+      "registryChecksum": "1e9df38ee2d2c3c5948ea468a8406ff0db0b29ae1ffde1bcf20ef305bcc95c51",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "1e9df38ee2d2c3c5948ea468a8406ff0db0b29ae1ffde1bcf20ef305bcc95c51",
+      "version": "0.5.5"
+    },
+    "pydantic/crates/wyz/0.5.1.crate": {
+      "bytes": 18790,
+      "crate": "wyz",
+      "registry": "https://crates.io",
+      "registryChecksum": "05f360fc0b24296329c78fda852a1e9ae82de9cf7b27dae4b7f62f118f77b9ed",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "05f360fc0b24296329c78fda852a1e9ae82de9cf7b27dae4b7f62f118f77b9ed",
+      "version": "0.5.1"
+    },
+    "pydantic/crates/yoke-derive/0.7.4.crate": {
+      "bytes": 7470,
+      "crate": "yoke-derive",
+      "registry": "https://crates.io",
+      "registryChecksum": "28cc31741b18cb6f1d5ff12f5b7523e3d6eb0852bbbad19d73905511d9849b95",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "28cc31741b18cb6f1d5ff12f5b7523e3d6eb0852bbbad19d73905511d9849b95",
+      "version": "0.7.4"
+    },
+    "pydantic/crates/yoke/0.7.4.crate": {
+      "bytes": 27781,
+      "crate": "yoke",
+      "registry": "https://crates.io",
+      "registryChecksum": "6c5b1314b079b0930c31e3af543d8ee1757b1951ae1e1565ec704403a7240ca5",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "6c5b1314b079b0930c31e3af543d8ee1757b1951ae1e1565ec704403a7240ca5",
+      "version": "0.7.4"
+    },
+    "pydantic/crates/zerocopy/0.8.25.crate": {
+      "bytes": 252714,
+      "crate": "zerocopy",
+      "registry": "https://crates.io",
+      "registryChecksum": "a1702d9583232ddb9174e01bb7c15a2ab8fb1bc6f227aa1233858c351a3ba0cb",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "a1702d9583232ddb9174e01bb7c15a2ab8fb1bc6f227aa1233858c351a3ba0cb",
+      "version": "0.8.25"
+    },
+    "pydantic/crates/zerofrom-derive/0.1.4.crate": {
+      "bytes": 8232,
+      "crate": "zerofrom-derive",
+      "registry": "https://crates.io",
+      "registryChecksum": "0ea7b4a3637ea8669cedf0f1fd5c286a17f3de97b8dd5a70a6c167a1730e63a5",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "0ea7b4a3637ea8669cedf0f1fd5c286a17f3de97b8dd5a70a6c167a1730e63a5",
+      "version": "0.1.4"
+    },
+    "pydantic/crates/zerofrom/0.1.4.crate": {
+      "bytes": 5044,
+      "crate": "zerofrom",
+      "registry": "https://crates.io",
+      "registryChecksum": "91ec111ce797d0e0784a1116d0ddcdbea84322cd79e5d5ad173daeba4f93ab55",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "91ec111ce797d0e0784a1116d0ddcdbea84322cd79e5d5ad173daeba4f93ab55",
+      "version": "0.1.4"
+    },
+    "pydantic/crates/zerovec-derive/0.10.3.crate": {
+      "bytes": 19438,
+      "crate": "zerovec-derive",
+      "registry": "https://crates.io",
+      "registryChecksum": "6eafa6dfb17584ea3e2bd6e76e0cc15ad7af12b09abdd1ca55961bed9b1063c6",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "6eafa6dfb17584ea3e2bd6e76e0cc15ad7af12b09abdd1ca55961bed9b1063c6",
+      "version": "0.10.3"
+    },
+    "pydantic/crates/zerovec/0.10.4.crate": {
+      "bytes": 126398,
+      "crate": "zerovec",
+      "registry": "https://crates.io",
+      "registryChecksum": "aa2b893d79df23bfb12d5461018d408ea19dfafe76c2c7ef6d4eba614f8ff079",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "aa2b893d79df23bfb12d5461018d408ea19dfafe76c2c7ef6d4eba614f8ff079",
+      "version": "0.10.4"
+    },
+    "pydantic/crates/zmij/1.0.6.crate": {
+      "bytes": 21298,
+      "crate": "zmij",
+      "registry": "https://crates.io",
+      "registryChecksum": "aac060176f7020d62c3bcc1cdbcec619d54f48b07ad1963a3f80ce7a0c17755f",
+      "role": "actual-native-compiler-source-crate",
+      "sha256": "aac060176f7020d62c3bcc1cdbcec619d54f48b07ad1963a3f80ce7a0c17755f",
+      "version": "1.0.6"
+    },
+    "pydantic/maintained/Cargo.lock": {
+      "bytes": 24350,
+      "role": "exact-maintained-lock",
+      "sha256": "4a27b202e330a4952077f534409edec6cd28e91dc9f195de8ee2e80fe30da43e"
+    },
+    "pydantic/maintained/pyproject.toml": {
+      "bytes": 6184,
+      "role": "exact-local-distribution-version",
+      "sha256": "36d5458ead39a08dbdbeff25a0268239122dc98a51b3220eda5ecf69d015dae1"
+    },
+    "pydantic/upstream/pydantic_core-2.50.5.tar.gz": {
+      "bytes": 523285,
+      "role": "official-upstream-source",
+      "sha256": "1e740886083ff95530d694e6a3f09ed914bcf92a496d16acd307c6c3484fc36d"
+    },
+    "sbom/native-graft.cdx.json": {
+      "bytes": 3896,
+      "role": "actual-separate-native-graft-SBOM",
+      "sha256": "0138f36675baf74ccdabb08a7ee633bea30af94f2951f93d8e1bb85f8e34d576"
+    }
+  },
+  "schema": "pydantic-core-maintained-native-companion-source-manifest-v1",
+  "sourcePackageOrigin": {
+    "AlpineSourceCommit": "423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
+    "name": "libgcc",
+    "officialLibrary": {
+      "bytes": 173920,
+      "sha256": "5ea51dd885b6fc691eccc569d0bda739204204f6161e97075b26dc9c050d1ca1"
+    },
+    "officialSignedAPK_SHA256": "393dcd32629f06d7d85409c272d142d0c082772d10b87ef55ee82f47de3be637",
+    "version": "15.2.0-r5",
+    "wheelGraft": {
+      "bytes": 181737,
+      "name": "libgcc_s-5ea51dd8.so.1",
+      "sha256": "e8cafa985a8a31eab3f00569bfe3dbd52b4d02127e4f04792e8f80d6d98117aa"
+    }
+  },
+  "wheel": {
+    "bytes": 2377340,
+    "distributionVersion": "2.50.5+jy10.1",
+    "filename": "pydantic_core-2.50.5+jy10.1-cp313-cp313-musllinux_1_2_x86_64.whl",
+    "sha256": "900b7c6f3b59766fd2c9920c386d26d93eac8c23815515693c52f9007bac7988",
+    "sourceVersion": "2.50.5",
+    "tag": "cp313-cp313-musllinux_1_2_x86_64"
+  }
+}
