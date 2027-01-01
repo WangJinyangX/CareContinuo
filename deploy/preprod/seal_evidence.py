@@ -19,7 +19,7 @@ RAW_LIMIT=512*1024*1024
 TOP={"node-ci-tool.json","node-ci-SHASUMS256.txt","node-ci-core-feed.json","node-ci-release-index.json","targets.json","build-inputs.json","build-metadata.json","api-resolved-inputs.sha256","api-maven-tool.json","maven-ci-tool.json",
      "agent-resolved-inputs.json","postgres-resolved-inputs.json","web-resolved-inputs.json","web-npm-platform.json","web-ci-resolved-inputs.json","web-ci-npm-platform.json","agent-installer-inputs.json","python-ci-installer-inputs.json","python-ci-installer-inventory.json","gosu-build-info.txt"}
 SAFE_STAGE=re.compile(r"stage-reports/(?:scanner\.json|index\.json|base-dispositions\.json|source-(?:summary|vulnerabilities)\.json|"
-                      r"(?:maven-build|maven-ci|maven-launcher|npm-build|npm-ci|npm-lock|python-runtime|python-ci|python-lock|python-toolchain|python-native-wheel|go-build|syft-tool|trivy-tool|node-host-os|node-embedded-npm)-osv\.json|"
+                      r"(?:jiter-maintained-locked-source|maven-build|maven-ci|maven-launcher|npm-build|npm-ci|npm-lock|python-runtime|python-ci|python-lock|python-toolchain|python-native-wheel|go-build|syft-tool|trivy-tool|node-host-os|node-embedded-npm)-osv\.json|"
                       r"maven-ci-artifacts\.sha256|python-ci-installed\.json|(?:npm-build|npm-ci|python-native-wheel)-coverage\.json|resolved-advisories-summary\.json|syft-tool-coverage\.json|trivy-tool-(?:coverage|roles)\.json|"
                       r"image-[0-9]{2}/(?:identity|vulnerabilities|sbom)\.json|"
                       r"registry-(?:idp|trivy|syft)/registry-(?:root|platform)\.json)")

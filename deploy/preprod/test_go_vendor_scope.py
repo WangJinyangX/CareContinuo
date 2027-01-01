@@ -2,6 +2,9 @@
 import copy
 import json
 import unittest
+from pathlib import Path
+from tempfile import TemporaryDirectory
+import seal_evidence as seal
 from unittest.mock import patch
 import go_vendor_scope as g
 import go_norm_alias_scope as norm
@@ -159,7 +162,7 @@ class ExactGoVendorScopeTests(unittest.TestCase):
         empty=project({});self.assertEqual(empty["missingDependencyScopeCount"],len(g.COMMON_SCOPES));self.assertIsNone(empty["dependencyUnresolvedFinalSummary"])
         common={scope:{"findings":0} for scope in g.COMMON_SCOPES}
         actual=project(common);self.assertEqual(actual["missingDependencyScopeCount"],0);self.assertEqual(actual["dependencyUnresolvedFinalSummary"],0)
-        for scope in ("trivy-tool","syft-tool"):
+        for scope in ("trivy-tool","syft-tool","jiter-maintained-locked-source"):
             missing=dict(common);missing.pop(scope);actual=project(missing)
             self.assertEqual(actual["missingDependencyScopeCount"],1);self.assertIsNone(actual["dependencyUnresolvedFinalSummary"])
         hosted=common|{scope:{"findings":0} for scope in g.HOST_SCOPES}
@@ -167,6 +170,39 @@ class ExactGoVendorScopeTests(unittest.TestCase):
         self.assertEqual(project(hosted,True,False)["missingDependencyScopeCount"],1)
         self.assertIsNone(project(hosted,True,False)["dependencyUnresolvedFinalSummary"])
         self.assertEqual(project(hosted|{"python-ci":{"findings":5}},True,False)["dependencyUnresolvedFinalSummary"],5)
+
+
+    def test_maintained_jiter_exact_reporting_scope_and_raw_inventory(self):
+        name="jiter-maintained-locked-source"
+        exact="stage-reports/"+name+"-osv.json"
+        for hosted,preprod in ((False,False),(False,True),(True,False),(True,True)):
+            with self.subTest(hosted=hosted,preprod=preprod):
+                required=g.required_dependency_scopes(hosted,preprod)
+                self.assertIn(name,required)
+                rows={scope:{"findings":0} for scope in required}
+                rows[name]={"findings":2,"unresolvedFindings":1}
+                def project(inputs):
+                    return g.safe_gate_projection(0,1,0,0,0,False,False,{},{},inputs,hosted=hosted,preprod=preprod)
+                actual=project(rows)
+                self.assertEqual(actual["unknownDependencyScopeCount"],0)
+                self.assertEqual(actual["dependencyScopes"][name],{"raw":2,"unresolved":1,"acceptedRisk":0})
+                self.assertEqual(actual["dependencyUnresolvedFinalSummary"],1)
+                missing=dict(rows);missing.pop(name)
+                self.assertEqual(project(missing)["missingDependencyScopeCount"],1)
+                self.assertIsNone(project(missing)["dependencyUnresolvedFinalSummary"])
+                unknown=rows|{name+"-other":{"findings":0}}
+                self.assertEqual(project(unknown)["unknownDependencyScopeCount"],1)
+                self.assertIsNone(project(unknown)["dependencyUnresolvedFinalSummary"])
+        self.assertTrue(seal.allowed(exact))
+        for invalid in (exact+".extra", "other/"+exact, "stage-reports/"+name+"-other-osv.json"):
+            self.assertFalse(seal.allowed(invalid))
+        with TemporaryDirectory() as temp:
+            root=Path(temp);target=root/exact;target.parent.mkdir()
+            target.write_bytes(b'{"synthetic":true}')
+            self.assertEqual(seal.inventory(root),[{"path":exact,"bytes":target.stat().st_size,"sha256":seal.digest(target)}])
+            (target.parent/(name+"-other-osv.json")).write_bytes(b'{}')
+            with self.assertRaisesRegex(ValueError,"Unexpected raw artifact path"):
+                seal.inventory(root)
 
 
 if __name__ == "__main__":unittest.main()

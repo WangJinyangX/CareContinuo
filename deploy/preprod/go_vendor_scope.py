@@ -191,7 +191,7 @@ def apply_scope(tool, disposition, records, actual_rows, replacements, actual_ve
 # The generic aggregate gate is unchanged. Diagnostics are fixed numeric or
 # boolean values only, never names, raw rows, source text, paths or other free
 # values. An unknown shape reports incomplete, not a favorable zero.
-DEPENDENCY_SCOPES = ("go-build", "maven-build", "maven-ci", "maven-launcher", "node-embedded-npm", "node-host-os", "npm-build", "npm-ci", "npm-lock", "python-ci", "python-lock", "python-native-wheel", "python-runtime", "python-toolchain", "syft-tool", "trivy-tool")
+DEPENDENCY_SCOPES = ("go-build", "jiter-maintained-locked-source", "maven-build", "maven-ci", "maven-launcher", "node-embedded-npm", "node-host-os", "npm-build", "npm-ci", "npm-lock", "python-ci", "python-lock", "python-native-wheel", "python-runtime", "python-toolchain", "syft-tool", "trivy-tool")
 
 HOST_SCOPES = frozenset(("maven-ci", "node-embedded-npm", "node-host-os", "npm-ci"))
 VERIFY_ONLY_SCOPES = frozenset(("python-ci",))
