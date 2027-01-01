@@ -107,13 +107,17 @@ def _directory(directory):
     return directory
 
 
-def cargo_coordinates(directory=DIRECTORY):
+def cargo_coordinates(directory=DIRECTORY,*,include_workspace=False):
     raw=_ordinary_read(_directory(directory)/"Cargo.lock",30453,CARGO_LOCK_SHA)
     items=tomllib.loads(raw.decode())["package"]
     rows={(x["name"],x["version"]) for x in items if x.get("source")=="registry+https://github.com/rust-lang/crates.io-index"}
-    if len(items)!=133 or len(rows)!=131 or ("rustix","1.1.6") not in rows or ("rustix","1.1.4") in rows:
+    workspace={(x["name"],x["version"]) for x in items if "source" not in x}
+    if len(items)!=133 or len(rows)!=131 or workspace!={("jiter","0.19.0"),("jiter-python","0.19.0")} or ("rustix","1.1.6") not in rows or ("rustix","1.1.4") in rows:
         raise ValueError("Maintained Jiter exact current Cargo lock differs")
-    return rows
+    # The native document may declare the actual workspace crate. Keep the
+    # crates.io audit scope registry-only; the two local exact roots are not
+    # registry downloads or substitute identities.
+    return rows|workspace if include_workspace else rows
 
 
 def verified_legal_payload(directory=DIRECTORY):

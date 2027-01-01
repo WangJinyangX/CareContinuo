@@ -86,7 +86,7 @@ def cargo_declarations(raw,package,version,maintained=False):
             raise ValueError("Unbound publisher Cargo declaration")
         if (n,v) in result:raise ValueError("Duplicate publisher Cargo coordinate")
         result[n,v]={"name":n,"version":v,"scope":scope,"purl":purl}
-    if maintained and (len(result)!=34 or not set(result)<=jiter.cargo_coordinates()):
+    if maintained and (len(result)!=34 or not set(result)<=jiter.cargo_coordinates(include_workspace=True)):
         raise ValueError("Maintained Jiter SBOM is not bound to the actual Cargo lock")
     return [result[k] for k in sorted(result)]
 

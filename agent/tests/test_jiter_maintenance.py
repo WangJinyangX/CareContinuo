@@ -63,7 +63,7 @@ def test_current_lock_and_native_member_role():
 
 def test_distinct_cargo_root_and_derivative_sbom(monkeypatch):
     # Synthetic SBOM only; a real artifact must match the real fixed SBOM digest.
-    coords=sorted(J.cargo_coordinates())[:34]
+    coords=sorted(J.cargo_coordinates())[:33]+[("jiter","0.19.0")]
     d={"bomFormat":"CycloneDX","specVersion":"1.5","metadata":{"component":{
         "name":"jiter-python","version":"0.19.0","purl":"pkg:cargo/jiter-python@0.19.0"}},
         "components":[{"name":n,"version":v,"scope":"required","purl":f"pkg:cargo/{n}@{v}"} for n,v in coords]}
@@ -75,6 +75,11 @@ def test_distinct_cargo_root_and_derivative_sbom(monkeypatch):
     d["metadata"]["component"]["version"]="0.19.0+jy10.1"
     wrong=json.dumps(d).encode();monkeypatch.setattr(J,"SBOM_SHA",hashlib.sha256(wrong).hexdigest())
     with pytest.raises(ValueError):N.cargo_declarations(wrong,"jiter",J.MAINTAINED_VERSION,True)
+    d["metadata"]["component"]["version"]="0.19.0"
+    d["components"][-1]={"name":"unknown-local-crate","version":"0.19.0","scope":"required","purl":"pkg:cargo/unknown-local-crate@0.19.0"}
+    bad=json.dumps(d).encode();monkeypatch.setattr(J,"SBOM_SHA",hashlib.sha256(bad).hexdigest())
+    with pytest.raises(ValueError,match="actual Cargo lock"):
+        N.cargo_declarations(bad,"jiter",J.MAINTAINED_VERSION,True)
 
 
 def test_formal_runtime_binder_does_not_treat_derivative_as_official(monkeypatch,tmp_path):
@@ -123,3 +128,17 @@ def test_changed_notice_fail_closed(tmp_path):
     target=tmp_path/"source";shutil.copytree(J.DIRECTORY,target)
     (target/"notices/libgcc/COPYING.RUNTIME").write_bytes(b"changed")
     with pytest.raises(ValueError):J.verified_legal_payload(target)
+
+
+def test_actual_maintained_wheel_sbom_registry_and_workspace():
+    import zipfile
+    path=ROOT/"maintenance/jiter"/J.FILENAME
+    with path.open("rb") as f:
+        assert "sha256:"+hashlib.file_digest(f,"sha256").hexdigest()==J.WHEEL_SHA
+        f.seek(0)
+        with zipfile.ZipFile(f) as archive:
+            raw=archive.read("jiter-0.19.0+jy10.1.dist-info/sboms/jiter-python.cyclonedx.json")
+    coords=N.cargo_declarations(raw,"jiter",J.MAINTAINED_VERSION,True)
+    declared={(x["name"],x["version"]) for x in coords}
+    assert len(declared)==34 and declared-J.cargo_coordinates()=={("jiter","0.19.0")}
+    assert J.cargo_coordinates(include_workspace=True)-J.cargo_coordinates()=={("jiter","0.19.0"),("jiter-python","0.19.0")}
