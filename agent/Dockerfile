@@ -6,8 +6,11 @@ WORKDIR /app
 # no compiler/package resolution or old uv executable is part of this build.
 COPY remove-bundled-pip.py /tmp/remove-bundled-pip.py
 RUN python -B /tmp/remove-bundled-pip.py && rm /tmp/remove-bundled-pip.py
-COPY pyproject.toml uv.lock install-locked.py native_wheel_evidence.py ./
-RUN python -B install-locked.py --group runtime --venv /app/.venv \
+COPY pyproject.toml uv.lock install-locked.py native_wheel_evidence.py jiter_maintenance.py ./
+COPY maintenance/jiter/Cargo.lock maintenance/jiter/maintained.pyproject.toml maintenance/jiter/jiter-0.19.0+jy10.1-cp313-cp313-musllinux_1_2_x86_64.whl ./maintenance/jiter/
+COPY maintenance/jiter/SOURCE-INDEX.json maintenance/jiter/NOTICE.txt ./third-party/jiter/
+COPY maintenance/jiter/notices ./third-party/jiter/notices
+RUN python -B install-locked.py --group runtime --require-jiter-maintenance --jiter-legal-path /app/third-party/jiter --venv /app/.venv \
     --work /app/build-tools --inventory /app/python-installed.json
 
 FROM python:3.13.18-alpine3.24@sha256:9ef1a599f863231c3d91e941389bfdc4a2d6070557243d54df1a4e57015b960e
@@ -16,6 +19,7 @@ RUN apk upgrade --no-cache && apk add --no-cache 'libcrypto3>=3.5.9-r2' 'libssl3
 COPY remove-bundled-pip.py /tmp/remove-bundled-pip.py
 RUN python -B /tmp/remove-bundled-pip.py && rm /tmp/remove-bundled-pip.py
 COPY --from=build /app/.venv ./.venv
+COPY --from=build /app/third-party/jiter ./third-party/jiter
 COPY app ./app
 USER 65534:65534
 EXPOSE 8000

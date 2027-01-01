@@ -8,3 +8,14 @@
 !install-locked.py
 !native_wheel_evidence.py
 !remove-bundled-pip.py
+
+!jiter_maintenance.py
+!maintenance/
+!maintenance/jiter/
+!maintenance/jiter/Cargo.lock
+!maintenance/jiter/maintained.pyproject.toml
+!maintenance/jiter/jiter-0.19.0+jy10.1-cp313-cp313-musllinux_1_2_x86_64.whl
+!maintenance/jiter/SOURCE-INDEX.json
+!maintenance/jiter/NOTICE.txt
+!maintenance/jiter/notices/
+!maintenance/jiter/notices/**

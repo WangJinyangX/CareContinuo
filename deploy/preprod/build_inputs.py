@@ -33,6 +33,7 @@ import realm_generation
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'web'))
 from npm_evidence import reconcile as npm_reconcile, graph_plan as npm_graph_plan
 sys.path.insert(0,str(Path(__file__).resolve().parents[2]/'agent'))
+import jiter_maintenance as jiter
 from native_wheel_evidence import (verify_selected as verify_native_selected, verify_archives as verify_native_archives,
                                    verify_host as verify_native_host, unbound_bundled_members)
 from base_resolution import disposition as base_disposition, stable_go_floor, safe_root_component_projection
@@ -867,6 +868,18 @@ def build(directory, compose, project):
             installer=json.loads(extra.read_bytes())
             row["pythonNativePhysical"]=verify_native_archives(installer["nativeWheelEvidence"],
                 installer["actualSelectedWheels"],"musl",before_payload,after_payload)
+            legal_before=export_inventory(stage["ref"],"/app/third-party/jiter",expected_image=stage)
+            legal_after=export_inventory(row["final"]["ref"],"/app/third-party/jiter",expected_image=row["final"])
+            expected_legal=jiter.verified_legal_payload()
+            for actual in (legal_before,legal_after):
+                if any(item[0] not in ("file","directory") for item in actual.values()) or {path:item[2] for path,item in actual.items() if item[0]=="file"}!=expected_legal:
+                    raise ValueError("Actual maintained Jiter source/NOTICE payload differs")
+            if legal_before.keys()!=legal_after.keys():raise ValueError("Final maintained Jiter notice paths differ")
+            row["maintainedJiterLegalPhysical"]={"files":len(expected_legal),
+                "sourceIndexSHA256":jiter.SOURCE_INDEX_SHA,
+                "expectedFileMapSHA256":hashlib.sha256(json.dumps(expected_legal,sort_keys=True,separators=(",",":")).encode()).hexdigest(),
+                "builderConfigDigest":stage["configDigest"],"finalConfigDigest":row["final"]["configDigest"],
+                "copiedPayload":compare_payload(legal_before,legal_after)}
         if service=="postgres":
             extra=directory/"gosu-build-info.txt"
             extract_report(row["stages"][stage_name]["image"]["ref"],"/tmp/gosu-build-info",extra)
@@ -1233,10 +1246,19 @@ def checked_python_installer(file,inventory,group):
         raise ValueError("Actual installed Python coordinates disagree with selected wheels")
     declared=tomllib.loads(lock.read_text(encoding="utf8"))["package"]
     registry={(python_name(row["name"]),row["version"]):row for row in declared if row["source"]=={"registry":"https://pypi.org/simple"}}
+    derivative_count=0
     for row in data["actualSelectedWheels"]:
-        candidates=registry[(python_name(row["name"]),row["version"])]["wheels"]
-        if not any(w["hash"]==row["sha256"] and w["url"]==row["url"] and w["size"]==row["size"] for w in candidates):
-            raise ValueError("Actual wheel identity is not in lock")
+        if jiter.is_selected(row):
+            if group!="runtime":raise ValueError("Unexpected maintained Jiter in CI glibc role")
+            jiter.origin(registry[("jiter",jiter.UPSTREAM_VERSION)])
+            jiter.cargo_coordinates()
+            derivative_count+=1
+        else:
+            candidates=registry[(python_name(row["name"]),row["version"])]["wheels"]
+            if not any(w["hash"]==row["sha256"] and w["url"]==row["url"] and w["size"]==row["size"] for w in candidates):
+                raise ValueError("Actual wheel identity is not in lock")
+    if derivative_count!=int(group=="runtime"):
+        raise ValueError("Formal musl runtime must contain exactly the maintained Jiter derivative")
     tools={(python_name(row["name"]),row["version"]) for row in data["toolchain"]}
     if tools!={("installer","1.1.0"),("packaging","26.3")} or len(data["toolchain"])!=len(tools):
         raise ValueError("Unexpected actual wheel installer tool chain")
@@ -1244,13 +1266,14 @@ def checked_python_installer(file,inventory,group):
     _,native,coords=verify_native_selected(data["nativeWheelEvidence"],data["actualSelectedWheels"],abi)
     coverage={"inputSHA256":digest(file),"abi":abi,"wheels":[
         {"name":x["name"],"version":x["version"],"wheelSha256":x["wheelSha256"],
+         **({"maintenanceDerivation":x["maintenanceDerivation"]} if "maintenanceDerivation" in x else {}),
          "nativeMembers":x["nativeMembers"],"publisherDocuments":[
-          {k:d[k] for k in ("member","bytes","sha256","cargoDeclarations")}
+          {k:d[k] for k in ("member","bytes","sha256","cargoDeclarations","documentRole") if k in d}
           for d in x["publisherDocuments"]]}
          for x in data["nativeWheelEvidence"]["wheels"] if x["nativeMembers"]],
         "nativeELFs":len(native),"publisherCargoCoordinates":coords,
         "unboundBundledNativeMembers":unbound_bundled_members(data["nativeWheelEvidence"]),
-        "role":"Actual installed ELF and publisher-record-bound Cargo declarations; not independent linker proof. Extra bundled ELF origins remain incomplete until independently bound to their actual versions and advisory scope."}
+        "role":"Actual installed ELF and RECORD-bound Cargo declarations (upstream or explicitly maintained derivative); not independent linker proof. Extra bundled ELF origins remain incomplete until independently bound to their actual versions and advisory scope."}
     return sorted(actual),sorted(registry),sorted(tools),coverage
 
 
@@ -1497,9 +1520,19 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
     physical=agent_record["pythonNativePhysical"]
     if physical["matchedNativeELFs"]!=native_runtime["nativeELFs"] or physical["publisherCargoCoordinates"]!=len(native_runtime["publisherCargoCoordinates"]) or physical["matchedNativeEvidenceFiles"]<=physical["matchedNativeELFs"]:
         raise ValueError("Missing actual native final payload binding")
+    legal=agent_record["maintainedJiterLegalPhysical"]
+    expected_legal=jiter.verified_legal_payload()
+    if (legal["files"]!=len(expected_legal) or legal["sourceIndexSHA256"]!=jiter.SOURCE_INDEX_SHA or
+        legal["expectedFileMapSHA256"]!=hashlib.sha256(json.dumps(expected_legal,sort_keys=True,separators=(",",":")).encode()).hexdigest() or
+        legal["builderConfigDigest"]!=agent_record["stages"]["build"]["image"]["configDigest"] or
+        legal["finalConfigDigest"]!=agent_record["final"]["configDigest"] or legal["copiedPayload"]["additionalFinalEntries"]!=0):
+        raise ValueError("Missing actual maintained Jiter final source/NOTICE bytes")
     native_scopes={"runtime":native_runtime}
     queries["python-runtime"]=dependency_queries("PyPI",runtime)
     queries["python-lock"]=dependency_queries("PyPI",python_lock)
+    # Keep local distribution identity and original PyPI lock advisory scope
+    # separate; also audit the exact current Jiter build/test dependency lock.
+    queries["jiter-maintained-locked-source"]=dependency_queries("crates.io",jiter.cargo_coordinates())
     queries["python-toolchain"]=dependency_queries("PyPI",tools)
     queries["go-build"]=dependency_queries("Go",go_packages(
         (directory/"postgres-resolved-inputs.json").read_text(encoding="utf-8")))

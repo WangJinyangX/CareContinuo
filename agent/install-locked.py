@@ -22,6 +22,8 @@ from urllib.parse import urlsplit
 import venv
 import zipfile
 
+import jiter_maintenance as jiter
+
 DOWNLOAD_EVENTS=[]
 REVIEWED_LOCK_SHA256="sha256:151b9bb4d638222c3b7bcab4294893298dd7f740b3603900f5c54b94983d5db6"
 INSTALLER = {
@@ -255,6 +257,8 @@ def main():
     p.add_argument("--work",type=Path,required=True)
     p.add_argument("--inventory",type=Path,required=True)
     p.add_argument("--resume-cache",type=Path,help="Only an existing scoped project-local private wheel cache")
+    p.add_argument("--require-jiter-maintenance",action="store_true",help="Require the exact local maintained CP313 musl Jiter wheel for the formal runtime")
+    p.add_argument("--jiter-legal-path",type=Path,help="Exact public maintained Jiter source and notice directory")
     args=p.parse_args()
     # Every destination is an explicit new directory/file; no global Python,
     # user site-packages, or existing project environment is modified.
@@ -277,13 +281,31 @@ def main():
     from packaging.markers import default_environment
     environment=default_environment()
     names=selected_packages(packages,root,environment,args.group)
+    from packaging.tags import sys_tags
+    maintain=jiter.use_for_tags(args.group,args.require_jiter_maintenance,sys_tags())
+    effective=dict(packages)
+    local_wheel=None
+    if maintain:
+        if "jiter" not in names:raise ValueError("Missing locked Jiter in maintained runtime")
+        jiter.origin(packages["jiter"])
+        local_wheel=jiter.verified_local_wheel(legal_directory=args.jiter_legal_path)
+        effective["jiter"]={**packages["jiter"],"version":jiter.MAINTAINED_VERSION}
+        verify_root(root,project,effective)
     wheels=[];selected=[]
     for n in names:
-        row=packages[n];item=select_wheel(row);wheel=verified_wheel(item,cache)
-        verify_metadata(wheel,row,packages,environment)
+        row=effective[n]
+        if maintain and n=="jiter":
+            wheel=local_wheel
+            entry=jiter.selected_record()
+            if entry["lockedDependencies"]!=sorted(edges(row,environment)):
+                raise ValueError("Maintained Jiter Python dependency edges differ")
+        else:
+            item=select_wheel(row);wheel=verified_wheel(item,cache)
+            entry={"name":n,"version":row["version"],"filename":wheel.name,"url":item["url"],
+                   "sha256":item["hash"],"size":item["size"],"lockedDependencies":sorted(edges(row,environment))}
+        verify_metadata(wheel,row,effective,environment)
         wheels.append(wheel)
-        selected.append({"name":n,"version":row["version"],"filename":wheel.name,"url":item["url"],
-                         "sha256":item["hash"],"size":item["size"],"lockedDependencies":sorted(edges(row,environment))})
+        selected.append(entry)
     venv.EnvBuilder(with_pip=False,clear=False,symlinks=os.name!="nt").create(target)
     py=target/("Scripts/python.exe" if os.name=="nt" else "bin/python")
     env=os.environ.copy();env["PYTHONPATH"]=str(tools);env["PYTHONNOUSERSITE"]="1"
