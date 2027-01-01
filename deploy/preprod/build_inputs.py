@@ -40,6 +40,7 @@ from native_wheel_evidence import (verify_selected as verify_native_selected, ve
 from base_resolution import disposition as base_disposition, stable_go_floor, safe_root_component_projection
 from reviewed_tool_scope import current_tool_disposition, syft_vendor_expected, vendor_manifest_identity, verify_syft_vendor_identity, reviewed_syft_vendor_base, vendor_base_archive_proof, GO_VENDOR_ROOTS
 import urllib.request
+from urllib.parse import urlsplit, unquote, parse_qsl
 from node_tool import prove as prove_host_node, archive_identity as host_node_archive_identity, MANIFEST_SHA as NODE_MANIFEST_SHA, verify_support as verify_node_support
 from maven_tool import (SPEC as MAVEN_SPEC, archive_identity as maven_archive_identity,
                         wrapper_home as maven_wrapper_home, launcher_jars as physical_maven_jars,
@@ -259,13 +260,21 @@ class DigestReader:
     def read(self,size=-1):
         data=self.source.read(size);self.hash.update(data);return data
 
-def verify_saved_layers(path,obj,vendor_base=None):
+def pydantic_graft_expected():
+    return {"app/third-party/pydantic-core/sbom/native-graft.cdx.json":(3896,pydantic_native.NATIVE_GRAFT_SBOM_SHA),
+            "app/.venv/lib/python3.13/site-packages/"+pydantic_native.BUNDLED_LIBGCC:pydantic_native.NATIVE[pydantic_native.BUNDLED_LIBGCC]}
+
+
+def verify_saved_layers(path,obj,vendor_base=None,pydantic_graft_role=None):
     """Bind actual layer bytes and independent package-manager inventories.
 
     Apply OCI whiteouts to previous layers before current-layer additions.
     This only examines selected paths; it never extracts the image filesystem.
     """
-    markers=set();pip_markers=set();packed=[];apk_database=None;fixture_files={};catalog_files={};vendor_files={}
+    markers=set();pip_markers=set();packed=[];apk_database=None;fixture_files={};catalog_files={};vendor_files={};graft_files={}
+    if pydantic_graft_role not in (None,"agent:build","agent:final"):raise ValueError("Unexpected native-graft role")
+    graft_expected=pydantic_graft_expected() if pydantic_graft_role is not None else {}
+    graft_ancestors={"/".join(PurePosixPath(name).parts[:i]) for name in graft_expected for i in range(1,len(PurePosixPath(name).parts))}
     metadata_source_scope=historical_metadata_scope.LayerSourceAbsence.for_image(obj)
     fixture_expected={root+relative:sha for root in SYFT_APK_FIXTURE_ROOTS for relative,sha in SYFT_APK_FIXTURE_FILES.items()}
     catalog_expected=syft_catalog_expected() if syft_build_subject(obj) else {}
@@ -298,7 +307,7 @@ def verify_saved_layers(path,obj,vendor_base=None):
                 raw.seek(0);magic=raw.read(4);raw.seek(0)
                 if magic==b"\x28\xb5\x2f\xfd":raise ValueError("Unsupported zstd layer; exact decoding required")
                 data=gzip.GzipFile(fileobj=raw) if magic.startswith(b"\x1f\x8b") else raw
-                reader=DigestReader(data);deletions=[];added_os=set();added_pip=set();new_db=None;db_added=False;new_fixtures={};new_catalog={};new_vendors={}
+                reader=DigestReader(data);deletions=[];added_os=set();added_pip=set();new_db=None;db_added=False;new_fixtures={};new_catalog={};new_vendors={};new_grafts={}
                 with tarfile.open(fileobj=reader,mode="r|") as layer:
                     for item in layer:
                         parts=PurePosixPath(item.name).parts
@@ -324,6 +333,13 @@ def verify_saved_layers(path,obj,vendor_base=None):
                         if name=="lib/apk/db/installed":
                             if db_added or not item.isfile() or item.size>16*1024*1024:raise ValueError("Invalid or duplicate actual Alpine package database")
                             db_added=True;new_db=layer.extractfile(item).read()
+                        if name in graft_ancestors and not item.isdir():raise ValueError("Non-directory ancestor of actual maintained native graft")
+                        if name in graft_expected:
+                            size,sha=graft_expected[name]
+                            if name in new_grafts or not item.isfile() or item.issparse() or item.linkname or item.size!=size:raise ValueError("Unexpected actual maintained native graft member")
+                            content=layer.extractfile(item).read()
+                            if len(content)!=size or hashlib.sha256(content).hexdigest()!=sha:raise ValueError("Actual maintained native graft member digest differs")
+                            new_grafts[name]={"bytes":size,"sha256":sha,"diffID":expected,"packedLayerDigest":compressed}
                         if name in fixture_expected:
                             if name in new_fixtures or not item.isfile() or item.size>1024*1024:
                                 raise ValueError("Unexpected duplicate/nonregular upstream Syft fixture descriptor")
@@ -362,6 +378,8 @@ def verify_saved_layers(path,obj,vendor_base=None):
                 catalog_files.update(new_catalog)
                 vendor_files={name:proof for name,proof in vendor_files.items() if not any(under(name,d) for d in deletions)}
                 vendor_files.update(new_vendors)
+                graft_files={name:proof for name,proof in graft_files.items() if not any(under(name,d) for d in deletions)}
+                graft_files.update(new_grafts)
                 packed.append(compressed)
     result={"verifiedDiffIDs":obj["layers"],"packedLayerDigests":packed,"osMarkers":sorted(markers),"pipMarkers":sorted(pip_markers)}
     if metadata_source_scope is not None:result["historicalMetadataSourceAbsence"]=metadata_source_scope.receipt(obj,packed)
@@ -373,6 +391,9 @@ def verify_saved_layers(path,obj,vendor_base=None):
             pairs.append([p[0],v[0]])
         if len(pairs)!=len({p[0] for p in pairs}):raise ValueError("Duplicate Alpine installed package identity")
         result["apkDatabase"]={"sha256":hashlib.sha256(apk_database).hexdigest(),"packages":sorted(pairs)}
+    if graft_expected:
+        if graft_files.keys()!=graft_expected.keys():raise ValueError("Missing actual maintained Pydantic native graft or its legal descriptor")
+        result["pydanticNativeGraftPhysical"]={"role":pydantic_graft_role,"files":graft_files}
     if fixture_files:result["syftHistoricalSbomFixtureFiles"]=fixture_files
     if catalog_expected:
         if catalog_files.keys()!=catalog_expected.keys():raise ValueError("Missing actual upstream Syft catalog fixture")
@@ -975,11 +996,59 @@ def syft_catalog_evidence(report,obj):
             "completeAttribution":not (unknown or unattributed)}
 
 
-def verify_image_reports(report,sbom,obj):
+PYDANTIC_GRAFT_PURL="pkg:apk/alpine/libgcc@15.2.0-r5?arch=x86_64"
+PYDANTIC_GRAFT_DISPLAY_NAMES=frozenset(("libgcc",pydantic_native.BUNDLED_LIBGCC,Path(pydantic_native.BUNDLED_LIBGCC).name))
+
+
+def pydantic_graft_purl(value):
+    # Compare package/version/architecture and the exact known Alpine source line, not separator or qualifier order.
+    if not isinstance(value,str):return False
+    try:
+        u=urlsplit(value);q=parse_qsl(u.query,strict_parsing=True,keep_blank_values=True)
+        if u.scheme!="pkg" or u.netloc or u.fragment or unquote(u.path)!="apk/alpine/libgcc@15.2.0-r5" or len(q)!=len(dict(q)):return False
+        p=dict(q)
+        return (set(p)<={"arch","distro","upstream"} and p.get("arch","x86_64")=="x86_64"
+                and ("distro" not in p or re.fullmatch(r"alpine-3\.24(?:\.[0-9]+)?",p["distro"]) is not None)
+                and p.get("upstream","gcc")=="gcc")
+    except (TypeError,ValueError):return False
+
+
+def actual_pydantic_bundled_descriptor(obj,extra,packages,components,installed_version):
+    archive=obj.get("archiveCoverage",{});graft=archive.get("pydanticNativeGraftPhysical")
+    expected=pydantic_graft_expected();pairs=set(zip(archive.get("verifiedDiffIDs",[]),archive.get("packedLayerDigests",[])))
+    if (not isinstance(graft,dict) or graft.get("role") not in ("agent:build","agent:final")
+            or archive.get("verifiedDiffIDs")!=obj["layers"] or len(archive.get("packedLayerDigests",[]))!=len(obj["layers"])
+            or set(graft.get("files",{}))!=set(expected)):return None
+    actual=graft["files"]
+    if any((r.get("bytes"),r.get("sha256"))!=expected[name] or (r.get("diffID"),r.get("packedLayerDigest")) not in pairs for name,r in actual.items()):return None
+    if len(extra)!=1:return None
+    n,v=next(iter(extra))
+    if n not in PYDANTIC_GRAFT_DISPLAY_NAMES or v!="15.2.0-r5":return None
+    rows=[p for p in packages if (p.get("Name"),installed_version(p))==(n,v)]
+    if len(rows)!=1 or not pydantic_graft_purl(rows[0].get("Identifier",{}).get("PURL")):return None
+    reports=[c for c in components if pydantic_graft_purl(c.get("purl"))]
+    if len(reports)!=1 or reports[0].get("name") not in PYDANTIC_GRAFT_DISPLAY_NAMES or reports[0].get("version")!=v:return None
+    physical_pairs={(r["diffID"],r["packedLayerDigest"]) for r in actual.values()}
+    layer=rows[0].get("Layer") or {};rp=(layer.get("DiffID"),layer.get("Digest"))
+    # A scanner may not independently emit a layer for an imported SBOM component.
+    # Exact image identity, complete root DB, unique matching PURL and both actual
+    # physically verified public descriptor/native member bytes still bind this role.
+    if any(rp) and rp not in physical_pairs:return None
+    props=reports[0].get("properties",[])
+    d=[p.get("value") for p in props if p.get("name")=="aquasecurity:trivy:LayerDiffID"]
+    p=[p.get("value") for p in props if p.get("name")=="aquasecurity:trivy:LayerDigest"]
+    if (d or p) and (len(d)!=1 or len(p)!=1 or (d[0],p[0]) not in physical_pairs):return None
+    return {"coordinate":["libgcc","15.2.0-r5"],"purl":PYDANTIC_GRAFT_PURL,"role":"actual wheel-bundled native source-bound library, not root APK installation","nativeMemberSHA256":pydantic_native.NATIVE[pydantic_native.BUNDLED_LIBGCC][1],"supplementalDescriptorSHA256":pydantic_native.NATIVE_GRAFT_SBOM_SHA,"rawLayerReported":bool(any(rp)),"sbomLayerReported":bool(d and p)}
+
+
+def verify_image_reports(report,sbom,obj,*,diagnostic=None):
     """The fields follow Trivy's JSON and CycloneDX report schema."""
+    diagnostic={} if diagnostic is None else diagnostic
+    diagnostic["phase"]="image-identity"
     metadata=report.get("Metadata",{})
     if metadata.get("ImageID")!=obj["configDigest"] or metadata.get("DiffIDs")!=obj["layers"]:
         raise ValueError("Scanner report config/diffIDs differ from verified archive")
+    diagnostic["phase"]="package-inventory"
     rows=package_rows(report)
     packages={cls:[item for row in rows if row.get("Class")==cls for item in row.get("Packages",[])]
               for cls in ("os-pkgs","lang-pkgs")}
@@ -990,6 +1059,7 @@ def verify_image_reports(report,sbom,obj):
           obj.get("archiveCoverage",{}).get("osMarkers")!=[] or
           obj.get("archiveCoverage",{}).get("verifiedDiffIDs")!=obj["layers"]):
         raise ValueError("No OS metadata without actual selected layer evidence of absent OS markers")
+    diagnostic["phase"]="sbom-identity"
     props=sbom.get("metadata",{}).get("component",{}).get("properties",[])
     def values(key):
         return [x.get("value") for x in props if x.get("name")=="aquasecurity:trivy:"+key]
@@ -1005,17 +1075,32 @@ def verify_image_reports(report,sbom,obj):
         if release and not version.endswith("-"+str(release)):version+="-"+str(release)
         if epoch not in (None,0,"0","") and not version.startswith(str(epoch)+":"):version=str(epoch)+":"+version
         return version
-    if any((p.get("Name"),installed_version(p)) not in available for p in packages["os-pkgs"]):
+    graft_descriptor=None;graft_raw_coordinate=None
+    if metadata.get("OS",{}).get("Family")=="alpine":
+        actual={tuple(p) for p in obj.get("archiveCoverage",{}).get("apkDatabase",{}).get("packages",[])}
+        reported={(p["Name"],installed_version(p)) for p in packages["os-pkgs"]}
+        diagnostic.update({"rootCount":len(actual),"reportedCount":len(reported),"extraCount":len(reported-actual),"missingCount":len(actual-reported)})
+        if actual and actual<=reported and reported-actual and obj.get("archiveCoverage",{}).get("pydanticNativeGraftPhysical"):
+            diagnostic["phase"]="bundled-descriptor"
+            graft_descriptor=actual_pydantic_bundled_descriptor(obj,reported-actual,packages["os-pkgs"],components,installed_version)
+            diagnostic["bundledMatched"]=graft_descriptor is not None
+            if graft_descriptor is not None:graft_raw_coordinate=next(iter(reported-actual))
+    diagnostic["phase"]="component-set"
+    if any((p.get("Name"),installed_version(p))!=graft_raw_coordinate and (p.get("Name"),installed_version(p)) not in available for p in packages["os-pkgs"]):
         raise ValueError("Operating-system scan and SBOM component sets disagree")
     coverage={"osPackages":len(packages["os-pkgs"]),"languagePackages":len(packages["lang-pkgs"]),
               "sbomComponents":len(components),"metadataConfigDigest":metadata["ImageID"]}
     if metadata.get("OS",{}).get("Family")=="alpine":
         actual={tuple(p) for p in obj.get("archiveCoverage",{}).get("apkDatabase",{}).get("packages",[])}
         reported={(p["Name"],installed_version(p)) for p in packages["os-pkgs"]}
+        diagnostic["phase"]="root-apk-coverage"
         if not actual or not actual<=reported:
             raise ValueError("Alpine scan omitted actual selected-layer APK database packages")
         extra=reported-actual
-        if extra:
+        if extra and graft_descriptor is not None:
+            coverage.update({"osPackages":len(actual),"reportedOSPackageDescriptors":len(reported),"bundledNativeAPKDescriptors":[graft_descriptor],"findingScope":"All scanner findings retained; actual bundled native component separated from installed root APK roster"})
+        elif extra:
+            diagnostic["phase"]="bundled-descriptor" if obj.get("archiveCoverage",{}).get("pydanticNativeGraftPhysical") else "foreign-descriptors"
             fixture_expected={root+relative:sha for root in SYFT_APK_FIXTURE_ROOTS for relative,sha in SYFT_APK_FIXTURE_FILES.items()}
             fixture_actual=obj.get("archiveCoverage",{}).get("syftHistoricalSbomFixtureFiles",{})
             # Only the exact known upstream Syft build-tag and four historical
@@ -1043,9 +1128,10 @@ def verify_image_reports(report,sbom,obj):
                              "foreignHistoricalSbomDescriptors":foreign,
                              "findingScope":"All original report findings retained; root installed coverage separated only"})
     if syft_build_subject(obj):coverage["historicalCatalogEvidence"]=syft_catalog_evidence(report,obj)
+    diagnostic["phase"]="complete"
     return coverage
 
-def scan_image(folder, obj, scanner, cache, vendor_base=None):
+def scan_image(folder, obj, scanner, cache, vendor_base=None, pydantic_graft_role=None):
     folder.mkdir()
     result={"image":obj,"scanner":scanner,"at":now(),"status":"incomplete"}
     try:
@@ -1054,7 +1140,7 @@ def scan_image(folder, obj, scanner, cache, vendor_base=None):
             save_image(archive,obj["ref"])
             bind_archive(obj,archive_identity(archive),obj["configDigest"],obj["expectedManifestDigest"])
             result["archiveSha256"]=digest(archive)
-            obj["archiveCoverage"]=verify_saved_layers(archive,obj,vendor_base)
+            obj["archiveCoverage"]=verify_saved_layers(archive,obj,vendor_base,pydantic_graft_role)
             cmd=["docker","run","--rm","--network","none","--user","0:0","-e","TRIVY_CACHE_DIR=/root/.cache/trivy","-v",cache+":/root/.cache/trivy",
                  "--mount",f"type=bind,source={Path(temp).resolve()},target=/input,readonly",
                  "--mount",f"type=bind,source={folder.resolve()},target=/reports",scanner["ref"]]
@@ -1066,7 +1152,8 @@ def scan_image(folder, obj, scanner, cache, vendor_base=None):
             sbom=json.loads((folder/"sbom.json").read_bytes())
             result["reportSha256"]=digest(folder/"vulnerabilities.json")
             result["sbomSha256"]=digest(folder/"sbom.json")
-            result["coverage"]=verify_image_reports(report,sbom,obj)
+            result["coverageDiagnostic"]={}
+            result["coverage"]=verify_image_reports(report,sbom,obj,diagnostic=result["coverageDiagnostic"])
             result["status"]="measured"
     except (subprocess.CalledProcessError,OSError,ValueError,KeyError) as error:
         result["errorCategory"]=type(error).__name__
@@ -1800,7 +1887,8 @@ def scan(directory, compose, preprod):
         syft_stage=record["tools"]["syft"]["stages"]["build"]
         syft_vendor_base=reviewed_syft_vendor_base(record["bases"][syft_stage["parent"]],syft_stage["image"])
         for index,item in enumerate(unique.values()):
-            entry=scan_image(reports/f"image-{index+1:02}",item["object"],scanner,cache,syft_vendor_base if "syft:build" in item["consumers"] else None)
+            entry=scan_image(reports/f"image-{index+1:02}",item["object"],scanner,cache,syft_vendor_base if "syft:build" in item["consumers"] else None,
+                item["consumers"][0] if item["consumers"] in (["agent:build"],["agent:final"]) else None)
             entry["consumers"]=item["consumers"]
             if entry["consumers"]==["preprod:idp"] and entry["status"]=="measured":
                 original=reports/f"image-{index+1:02}"/"vulnerabilities.json"
@@ -1876,6 +1964,7 @@ def scan(directory, compose, preprod):
                 projection["mavenDescriptorScopes"] = maven_descriptor_scope.safe_projection(advisory_summary)
                 projection["reviewedBaseRootComponents"] = safe_root_component_projection(base_dispositions)
                 projection["syftMaintenanceCandidate"] = syft_maintenance.safe_projection(advisory_summary)
+                projection["agentCoverageDiagnostics"]={r["consumers"][0]:go_vendor_scope.safe_image_coverage_diagnostic(r) for r in all_results.values() if r.get("consumers") in (["agent:build"],["agent:final"])}
             except (OSError,ValueError,TypeError,KeyError,AttributeError):
                 projection={"projectionUnavailable":True}
             print("Stage scan aggregate blocked: "+json.dumps(projection,sort_keys=True,separators=(",",":")),flush=True)

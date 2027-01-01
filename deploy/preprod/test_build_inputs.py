@@ -474,6 +474,62 @@ class StageEvidenceTests(unittest.TestCase):
         wrong=copy.deepcopy(report);wrong["Metadata"]["ImageID"]="bad"
         with self.assertRaises(ValueError):verify_image_reports(wrong,sbom,obj)
 
+    def test_exact_pydantic_bundled_native_descriptor_joins_root_without_erasing_risk(self):
+        import build_inputs as b
+        layer="sha256:"+"b"*64;packed="sha256:"+"c"*64;config="sha256:"+"a"*64
+        actual=[("libc","1-r0"),("apk-tools","2-r0")]
+        files={name:{"bytes":size,"sha256":sha,"diffID":layer,"packedLayerDigest":packed} for name,(size,sha) in b.pydantic_graft_expected().items()}
+        subject={"configDigest":config,"layers":[layer],"archiveCoverage":{"verifiedDiffIDs":[layer],"packedLayerDigests":[packed],"apkDatabase":{"packages":[list(x) for x in actual]},"pydanticNativeGraftPhysical":{"role":"agent:build","files":files}}}
+        purl="pkg:apk/alpine/libgcc@15.2.0-r5?distro=alpine-3.24.4&arch=x86_64"
+        package={"Name":"libgcc","Version":"15.2.0-r5","Identifier":{"PURL":purl},"Layer":{"DiffID":layer,"Digest":packed}}
+        report={"Metadata":{"ImageID":config,"DiffIDs":[layer],"OS":{"Family":"alpine","Name":"3.24.4"}},"Results":[{"Target":"root and exact wheel component","Class":"os-pkgs","Packages":[{"Name":n,"Version":v} for n,v in actual]+[package],"Vulnerabilities":[{"PkgName":"libgcc","InstalledVersion":"15.2.0-r5","Severity":"HIGH"}]}]}
+        sbom={"metadata":{"component":{"properties":[{"name":"aquasecurity:trivy:ImageID","value":config},{"name":"aquasecurity:trivy:DiffID","value":layer}]}},"components":[{"name":n,"version":v} for n,v in actual]+[{"name":b.pydantic_native.BUNDLED_LIBGCC,"version":"15.2.0-r5","purl":b.PYDANTIC_GRAFT_PURL,"properties":[{"name":"aquasecurity:trivy:LayerDiffID","value":layer},{"name":"aquasecurity:trivy:LayerDigest","value":packed}]}]}
+        diag={};cov=b.verify_image_reports(report,sbom,subject,diagnostic=diag)
+        self.assertEqual((cov["osPackages"],cov["reportedOSPackageDescriptors"],len(cov["bundledNativeAPKDescriptors"])),(2,3,1));self.assertEqual(b.finding_counts(report)["HIGH"],1)
+        self.assertEqual(diag,{"phase":"complete","rootCount":2,"reportedCount":3,"extraCount":1,"missingCount":0,"bundledMatched":True})
+        # Same exact descriptor without optional scanner-layer metadata remains image/physical-bound; do not invent a missing field.
+        r=copy.deepcopy(report);s=copy.deepcopy(sbom);r["Results"][0]["Packages"][-1].pop("Layer");s["components"][-1].pop("properties")
+        self.assertEqual(b.verify_image_reports(r,s,subject)["bundledNativeAPKDescriptors"][0]["rawLayerReported"],False)
+        r=copy.deepcopy(report);r["Results"][0]["Packages"][-1]["Identifier"]["PURL"]=purl.replace("x86_64","aarch64")
+        with self.assertRaises(ValueError):b.verify_image_reports(r,sbom,subject)
+        r=copy.deepcopy(report);r["Results"][0]["Packages"][-1]["Layer"]["DiffID"]="wrong"
+        with self.assertRaises(ValueError):b.verify_image_reports(r,sbom,subject)
+        o=copy.deepcopy(subject);o["archiveCoverage"]["pydanticNativeGraftPhysical"]["files"].pop(next(iter(files)))
+        with self.assertRaises(ValueError):b.verify_image_reports(report,sbom,o)
+        r=copy.deepcopy(report);r["Results"][0]["Packages"].append({"Name":"another","Version":"1-r0"});s=copy.deepcopy(sbom);s["components"].append({"name":"another","version":"1-r0"})
+        with self.assertRaises(ValueError):b.verify_image_reports(r,s,subject)
+        r=copy.deepcopy(report);r["Results"][0]["Packages"].pop(0)
+        with self.assertRaises(ValueError):b.verify_image_reports(r,sbom,subject)
+        r=copy.deepcopy(report);r["Results"][0]["Packages"].append(copy.deepcopy(package))
+        with self.assertRaises(ValueError):b.verify_image_reports(r,sbom,subject)
+
+    def test_exact_agent_graft_layer_role_and_whiteout_are_physical(self):
+        import build_inputs as b
+        descriptor="app/third-party/pydantic-core/sbom/native-graft.cdx.json";library="app/.venv/lib/python3.13/site-packages/pydantic_core.libs/libgcc_s-5ea51dd8.so.1"
+        tiny={descriptor:b"exact public descriptor",library:b"exact native member"}
+        expected={name:(len(data),hashlib.sha256(data).hexdigest()) for name,data in tiny.items()}
+        def make(entries):
+            raw=[]
+            for items in entries:
+                buf=io.BytesIO()
+                with tarfile.open(fileobj=buf,mode="w:") as tar:
+                    for n,data in items:
+                        item=tarfile.TarInfo(n);item.size=len(data);tar.addfile(item,io.BytesIO(data))
+                raw.append(buf.getvalue())
+            layers=["sha256:"+hashlib.sha256(x).hexdigest() for x in raw];cfg=json.dumps({"rootfs":{"diff_ids":layers}}).encode()
+            packed=[gzip.compress(x,mtime=0) for x in raw];names=["blobs/sha256/"+hashlib.sha256(x).hexdigest() for x in packed]
+            return cfg,layers,{"manifest.json":json.dumps([{"Config":"config.json","Layers":names}]).encode(),"config.json":cfg,**dict(zip(names,packed))}
+        with TemporaryDirectory() as tmp,patch("build_inputs.pydantic_graft_expected",return_value=expected):
+            def verify(entries):
+                cfg,layers,files=make(entries);path=Path(tmp)/"exact.tar"
+                with tarfile.open(path,"w:") as tar:
+                    for n,data in files.items():
+                        item=tarfile.TarInfo(n);item.size=len(data);tar.addfile(item,io.BytesIO(data))
+                return b.verify_saved_layers(path,{"configDigest":"sha256:"+hashlib.sha256(cfg).hexdigest(),"layers":layers},pydantic_graft_role="agent:final")
+            actual=verify([list(tiny.items())]);self.assertEqual(set(actual["pydanticNativeGraftPhysical"]["files"]),set(tiny));self.assertEqual(actual["pydanticNativeGraftPhysical"]["role"],"agent:final")
+            with self.assertRaises(ValueError):verify([list(tiny.items()),[(descriptor.rsplit("/",1)[0]+"/.wh.native-graft.cdx.json",b"")]])
+            with self.assertRaises(ValueError):verify([[(descriptor,b"x"*len(tiny[descriptor])),(library,tiny[library])]])
+
     def test_verified_syft_foreign_sbom_descriptors_do_not_become_root_packages_or_erase_findings(self):
         from build_inputs import SYFT_APK_FIXTURE_FILES, SYFT_APK_FIXTURE_ROOTS, SYFT_APK_FIXTURE_PURLS, finding_counts, syft_catalog_expected
         config="sha256:"+"a"*64;layer="sha256:"+"b"*64;packed="sha256:"+"c"*64

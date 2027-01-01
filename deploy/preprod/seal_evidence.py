@@ -37,7 +37,7 @@ def run(*args):
     subprocess.run(list(args),check=True)
 
 from trivy_tool import PROVENANCE as TRIVY_RAW_FILES
-from go_vendor_scope import public_remaining_tool_rows, public_unbound_native_rows
+from go_vendor_scope import public_remaining_tool_rows, public_unbound_native_rows, safe_image_coverage_diagnostic
 
 def allowed(name):
     return (name in TOP or name in {"legacy-api/api.cdx.json","legacy-api/api-libraries.json","legacy-api/api-library-proof.json"}
@@ -114,6 +114,8 @@ def projection(source):
                  "configDigest":safe(img.get("configDigest")),"status":safe(item.get("status")),
                  "coverage":{name:item.get("coverage",{}).get(name) for name in ("osPackages","languagePackages","sbomComponents")},
                  "counts":item.get("findings")}
+            if item.get("consumers") in (["agent:build"],["agent:final"]):
+                row["coverageDiagnostic"]=safe_image_coverage_diagnostic(item)
             if "acceptedRiskDisposition" in item:
                 row["acceptedRiskCounts"]=accepted_risk_counts(item["acceptedRiskDisposition"],sum(item["findings"].values()))
             file=reports/f"image-{int(k):02}"/"vulnerabilities.json"

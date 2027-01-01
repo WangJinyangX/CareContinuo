@@ -11,7 +11,7 @@ import syft_maintenance
 import go_norm_alias_scope as norm
 import go_vendor_scope as vendor_scope
 
-POLICY_SHA = "df5201330bd8c6bb2b7cc8282b08183d9d29667afe8cb4d836e1d163d2d6d936"
+POLICY_SHA = "b21e0ed6449fced7cb1c7675a6e3d63a90a3b6a7750f1c3cc9fe1a73c72a41f2"
 POLICY = Path(__file__).with_name("accepted_risk_policy.json")
 LEGACY_DOCKER_SCOPE = Path(__file__).with_name("trivy-legacy-docker-audit-risk-v1.json")
 LEGACY_DOCKER_SCOPE_SHA = "60befd0e1904eae1ff09c203ebed06b90a155e4f8eb777b3b06a33e45ab9ed02"

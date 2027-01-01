@@ -664,3 +664,15 @@ def public_unbound_native_rows(scopes):
                     or count(r.get("bytes")) is None or not isinstance(r.get("member"),str)):unknown+=1;continue
             out.append({"scope":scope,"package":r["package"],"wheelSHA256":r["wheelSha256"],"nativeMemberSHA256":r["sha256"],"bytes":r["bytes"],"memberIdentitySHA256":hashlib.sha256(r["member"].encode()).hexdigest(),"role":"bundled-native-source-unbound"})
     return {"rows":out,"unknownRows":unknown}
+
+
+# Small diagnostic only. No exception message, path, PURL or arbitrary string is exposed.
+IMAGE_COVERAGE_PHASES=frozenset(("image-identity","package-inventory","sbom-identity","component-set","root-apk-coverage","bundled-descriptor","foreign-descriptors","complete"))
+def safe_image_coverage_diagnostic(row):
+    d=row.get("coverageDiagnostic",{});d=d if isinstance(d,dict) else {}
+    phase=d.get("phase");category=row.get("errorCategory")
+    out={"phase":phase if isinstance(phase,str) and phase in IMAGE_COVERAGE_PHASES else None,"errorCategory":category if isinstance(category,str) and category in ("CalledProcessError","OSError","ValueError","KeyError") else None}
+    for key in ("rootCount","reportedCount","extraCount","missingCount"):
+        if key in d:out[key]=count(d[key])
+    if "bundledMatched" in d:out["bundledMatched"]=d["bundledMatched"] if type(d["bundledMatched"]) is bool else None
+    return out
