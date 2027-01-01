@@ -10,7 +10,7 @@ from reviewed_tool_scope import original_records, trivy_rows, role_kind, selecte
 import syft_maintenance
 import go_norm_alias_scope as norm
 
-POLICY_SHA = "c53d448b4a6cce23d2702a634b886d01073866441cdfa9dcc696dde82d24d8ba"
+POLICY_SHA = "77cfb032c3dfdde8f3b11ebd95f4fdf0e0df311cde6754417277eef024002050"
 POLICY = Path(__file__).with_name("accepted_risk_policy.json")
 LEGACY_DOCKER_SCOPE = Path(__file__).with_name("trivy-legacy-docker-audit-risk-v1.json")
 LEGACY_DOCKER_SCOPE_SHA = "60befd0e1904eae1ff09c203ebed06b90a155e4f8eb777b3b06a33e45ab9ed02"
@@ -89,6 +89,12 @@ def expire(disposition):
             "reason":"snapshot expired before completion; all unremediated candidate rows unresolved"}
 
 
+def valid_public_timestamp(value):
+    if not isinstance(value,str) or not re.fullmatch(r"[0-9]{4}-[0-9]{2}-[0-9]{2}T[0-9]{2}:[0-9]{2}:[0-9]{2}(?:\.[0-9]{1,9})?Z",value):return False
+    try:datetime.fromisoformat(value.replace("Z","+00:00"));return True
+    except ValueError:return False
+
+
 def mapped_roles(actual, source, version):
     found=[]
     for row in actual["dynamicLibraries"]:
@@ -104,12 +110,12 @@ def host_risks(policy, context, actual, original, original_sha, findings):
         wanted=policy["host"]["jobs"][context["job"]]
         actual_records=original_records(original,ecosystem="Ubuntu:26.04:LTS")
         expected={(v["source"],v["sourceVersion"],v["id"]):v["providerModified"] for v in wanted["rows"]}
-        if (actual_records==expected and findings==len(expected)==7 and actual["distribution"]==wanted["actualDistribution"]
+        if (set(actual_records)==set(expected) and all(valid_public_timestamp(v) for v in actual_records.values()) and findings==len(expected)==7 and actual["distribution"]==wanted["actualDistribution"]
                 and actual["runtime"]["glibc"]==wanted["actualGlibc"] and actual["files"]["bin/node"]==wanted["actualNodeFileSHA256"]
                 and all(v["fixedVersions"]==[] and v["officialSupportedNoNewPublishedSource"] is True and
                         mapped_roles(actual,v["source"],v["sourceVersion"])==Counter(tuple(sorted(x.items())) for x in v["actualMappedBinaryRoles"])
                         for v in wanted["rows"])):
-            rows=wanted["rows"]
+            rows=[{**v,"actualCurrentProviderModified":actual_records[(v["source"],v["sourceVersion"],v["id"])]} for v in wanted["rows"]]
     return result(findings,rows,context,reason="actual hosted runner no compatible source patch; disposable CI Node tool only" if rows else "host current role, raw IDs, window, or physical source differs",original_sha=original_sha)
 
 
@@ -131,7 +137,7 @@ def legacy_docker_candidates(policy, context, tool, record, directory, original,
     # coordinate may inherit the old approval. Other coordinates stay untouched.
     actual={k:v for k,v in original.items() if k[:2]==target}
     remaining=[row for row in disposition["unresolvedOriginalRows"] if tuple(row["coordinate"])==target]
-    if (actual!=wanted or len(remaining)!=12 or {(*target,x["id"]):x["modified"] for x in remaining}!=wanted):
+    if (set(actual)!=set(wanted) or any(not valid_public_timestamp(v) for v in actual.values()) or len(remaining)!=12 or {(*target,x["id"]):x["modified"] for x in remaining}!=actual):
         return []
     if (record.get("binarySha256")!=scope["actualTrivyBinarySHA256"] or record.get("recipeSha256")!=scope["actualTrivyRecipeSHA256"]
             or record.get("toolSourceProof",{}).get("binarySHA256")!=record.get("binarySha256")
@@ -149,7 +155,7 @@ def legacy_docker_candidates(policy, context, tool, record, directory, original,
     # check distinguishes post-build source audit from actual linked code.
     deps=[line.split() for line in linked.decode("utf8").splitlines() if line.strip().startswith(("dep\t","=>\t"))]
     if not deps or any(len(x)<3 or intersects(x[1]) for x in deps):return []
-    return [{"coordinate":list(target),"id":x["id"],"modified":x["modified"],
+    return [{"coordinate":list(target),"id":x["id"],"modified":actual[(*target,x["id"])],"previousProviderModified":x["modified"],
              "officialDetailSHA256":x["officialRawSHA256"],"officialSamePathLatestSHA256":scope["officialLatest"]["sha256"],
              "officialCurrentOSVResponseSHA256":scope["currentOfficialOSV"]["responseSHA256"],
              "independentlyReviewedPublicScopeSHA256":scope["priorIndependentPublicScopeSHA256"],
@@ -254,17 +260,18 @@ def image_risks(policy,context,entry,report,report_sha,source_hashes,live,findin
             and entry["findings"]==k["originalSeverityCounts"] and findings==63):
         # All original occurrences must match, even if a scanner later reports
         # a duplicate, a new coordinate, or a changed provider revision.
-        expected={tuple(v[n] for n in TRIVY_TUPLE):v for v in k["rpmRaw62"]}
+        semantic_fields=tuple(n for n in TRIVY_TUPLE if n!="LastModifiedDate")
+        expected={tuple(v[n] for n in semantic_fields):v for v in k["rpmRaw62"]}
         java=k["javaRaw1"]
-        expected[tuple(java[n] for n in TRIVY_TUPLE)]=java
-        matched=[]
+        expected[tuple(java[n] for n in semantic_fields)]=java
+        matched={}
         for report_result in report.get("Results",[]):
             for finding in report_result.get("Vulnerabilities") or []:
-                key=tuple(finding.get(n) for n in TRIVY_TUPLE)
+                key=tuple(finding.get(n) for n in semantic_fields)
                 want=expected.get(key)
                 ident=finding.get("PkgIdentifier",{})
                 package=[p for p in report_result.get("Packages",[]) if ident.get("UID") and p.get("Identifier")==ident]
-                if want is None or key in matched or len(package)!=1:
+                if want is None or key in matched or len(package)!=1 or not (valid_public_timestamp(finding.get("LastModifiedDate")) or (finding.get("LastModifiedDate") is None and want.get("LastModifiedDate") is None)):
                     return result(findings,[],context,reason="unexpected/duplicate or unbound actual identity-provider advisory",original_sha=report_sha)
                 pkg=package[0]
                 if pkg.get("Name")!=want["PkgName"]:
@@ -280,7 +287,40 @@ def image_risks(policy,context,entry,report,report_sha,source_hashes,live,findin
                       any(pkg.get(n)!=want[v] for n,v in (("Version","actualBinaryVersion"),("Release","actualBinaryRelease"),
                       ("Arch","actualPackageArch"),("SrcName","actualSourceName"),("SrcVersion","actualSourceVersion"),("SrcRelease","actualSourceRelease")))):
                     return result(findings,[],context,reason="actual RPM release/source/architecture differs",original_sha=report_sha)
-                matched.append(key)
+                matched[key]=finding.get("LastModifiedDate")
         if len(expected)==len(matched)==63 and set(expected)==set(matched):
-            rows=list(expected.values())
+            rows=[{**v,"actualCurrentLastModifiedDate":matched[key]} for key,v in expected.items()]
     return result(findings,rows,context,reason="actual preproduction synthetic identity service; vendor no compatible fix (Java upstream library fix exists); runtime risk retained" if rows else "actual identity service raw/physical/current-scope evidence differs",original_sha=report_sha)
+
+
+def publisher_source_risks(policy,context,scope,native_scopes,original,original_sha,findings):
+    """Preserve exact unsupported published-wheel and lock-source rows; not a link, source or native bundle approval."""
+    records=original_records(original,ecosystem="crates.io")
+    rows=[]
+    if context and scope=="jiter-maintained-locked-source":
+        wanted=policy["jiterCurrentLockedSourceScope"]
+        key=(*wanted["coordinate"],wanted["id"])
+        runtime=native_scopes.get("runtime",{}).get("wheels",[])
+        mw=[w for w in runtime if (w.get("name"),w.get("version"),w.get("wheelSha256"))==("jiter",wanted["maintainedVersion"],wanted["maintainedWheelSHA256"])]
+        if len(mw)==1 and set(records)=={key} and findings==1 and valid_public_timestamp(records[key]):
+            declarations=[(r["name"],r["version"]) for doc in mw[0]["publisherDocuments"] for r in doc["cargoDeclarations"]]
+            if declarations and tuple(wanted["coordinate"]) not in declarations:
+                rows=[{**wanted,"modified":records[key],"role":"exact maintained source lock only; informational unmaintained, no patched version; not declared by actual wheel SBOM"}]
+    elif context and scope=="python-native-wheel":
+        p=policy["pythonCurrentPublisherScope"]
+        wanted={(*v["coordinate"],v["id"]):v for v in p["rows"]}
+        if set(records)==set(wanted) and len(wanted)==findings==4 and all(valid_public_timestamp(v) for v in records.values()):
+            declaring={k[:2]:[] for k in wanted}
+            for env,native in native_scopes.items():
+                abi=native.get("abi")
+                for w in native.get("wheels",[]):
+                    for doc in w.get("publisherDocuments",[]):
+                        for row in doc.get("cargoDeclarations",[]):
+                            coord=(row.get("name"),row.get("version"))
+                            if coord in declaring:
+                                valid=(row.get("scope")=="required" and (w.get("name"),w.get("version"))==(p["name"],p["version"])
+                                    and w.get("wheelSha256")==p["approvedWheelSHA256ByABI"].get(abi) and (abi!="musl" or doc.get("sha256")==p["actualMuslPublisherSBOMSHA256"]))
+                                declaring[coord].append({"scope":env,"abi":abi,"wheelSHA256":w.get("wheelSha256"),"valid":valid})
+            if all(values and all(v["valid"] for v in values) and any(v["scope"]=="runtime" for v in values) for values in declaring.values()):
+                rows=[{**wanted[k],"modified":records[k],"actualDeclaredWheelRoles":declaring[k[:2]],"role":"underlying crate has a fix; current exact official publisher has no compatible published fixed wheel; full original finding retained"} for k in sorted(wanted)]
+    return result(findings,rows,context,reason="exact current published-wheel or lock-source role with no compatible official published replacement; original raw retained" if rows else "current publisher, source, coordinate or role remains unresolved",original_sha=original_sha)

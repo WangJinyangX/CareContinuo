@@ -76,6 +76,41 @@ class AcceptedRiskTests(unittest.TestCase):
         self.assertEqual(eval(r=rows+[("glibc","new","NEW","changed")])["unresolvedFindings"],8)
         self.assertEqual(eval(context=None)["unresolvedFindings"],7)
 
+    def test_current_semantic_host_refresh_preserves_original_and_rejects_wrong_coordinate(self):
+        actual,rows=self.host_fixture(); current=[(*r[:3],"2027-01-01T01:02:03.456789Z") for r in rows]
+        decision=ar.host_risks(self.policy,self.context,actual,report("Ubuntu:26.04:LTS",current),"a"*64,7)
+        self.assertEqual(decision["acceptedRiskFindings"],7)
+        self.assertEqual({r["actualCurrentProviderModified"] for r in decision["acceptedUnremediatedRiskRows"]},{current[0][-1]})
+        self.assertNotEqual(decision["acceptedUnremediatedRiskRows"][0]["providerModified"],current[0][-1])
+
+    def test_exact_current_publisher_risks_not_native_origin_or_other_wheel_waiver(self):
+        p=self.policy; s=p["pythonCurrentPublisherScope"]; j=p["jiterCurrentLockedSourceScope"]; t="2027-01-01T01:00:00Z"
+        rows=[(*r["coordinate"],r["id"],t) for r in s["rows"]]
+        runtime={"abi":"musl","wheels":[{"name":"pydantic-core","version":"2.50.5","wheelSha256":s["approvedWheelSHA256ByABI"]["musl"],"publisherDocuments":[{"sha256":s["actualMuslPublisherSBOMSHA256"],"cargoDeclarations":[{"name":n,"version":v,"scope":"required"} for n,v in sorted({tuple(r["coordinate"]) for r in s["rows"]})]}]}, {"name":"jiter","version":j["maintainedVersion"],"wheelSha256":j["maintainedWheelSHA256"],"publisherDocuments":[{"cargoDeclarations":[{"name":"jiter","version":"0.19.0","scope":"required"}]}]}]}
+        def evaluate(scopes={"runtime":runtime},rr=rows,ctx=self.context,kind="python-native-wheel"):
+            return ar.publisher_source_risks(p,ctx,kind,scopes,report("crates.io",rr),"a"*64,len(rr))
+        good=evaluate();self.assertEqual((good["rawOriginalFindings"],good["acceptedRiskFindings"],good["unresolvedFindings"]),(4,4,0));self.assertFalse(good["promotionAllowed"])
+        wrong=copy.deepcopy(runtime);wrong["wheels"][0]["version"]="different"
+        self.assertEqual(evaluate({"runtime":wrong})["unresolvedFindings"],4)
+        wrong=copy.deepcopy(runtime);wrong["wheels"][0]["publisherDocuments"][0]["cargoDeclarations"][0]["scope"]="optional"
+        self.assertEqual(evaluate({"runtime":wrong})["unresolvedFindings"],4)
+        self.assertEqual(evaluate(rr=rows+[("another","1.0","NEW",t)])["unresolvedFindings"],5)
+        self.assertEqual(evaluate(ctx=None)["unresolvedFindings"],4)
+        paste=[(*j["coordinate"],j["id"],t)]
+        self.assertEqual(evaluate(rr=paste,kind="jiter-maintained-locked-source")["acceptedRiskFindings"],1)
+        wrong=copy.deepcopy(runtime);wrong["wheels"][1]["publisherDocuments"][0]["cargoDeclarations"].append({"name":"paste","version":"1.0.15"})
+        self.assertEqual(evaluate({"runtime":wrong},rr=paste,kind="jiter-maintained-locked-source")["unresolvedFindings"],1)
+
+    def test_public_remaining_rows_and_native_identity_are_bounded_diagnostics(self):
+        import go_vendor_scope as g
+        good={"coordinate":["github.com/org/mod","1.2.3"],"id":"GO-2026-1234","reason":"no exact reviewed scope"}; other={**good,"id":"GHSA-abcd-efgh-ijkl","reason":"private /path never emitted"}
+        row={"unresolvedFindings":3,"reviewedScopeDisposition":{"unresolvedOriginalRows":[good,other,{"coordinate":["C:\\secret","0"],"id":"GO-2026-1234"},{"coordinate":["private.example/not-public","1.2.3"],"id":"GO-2026-1234"}]},"acceptedRiskDisposition":{"acceptedUnremediatedRiskRows":[good]}}
+        with patch.object(g,"PUBLIC_TOOL_COORDINATES",{"syft-tool":frozenset({("github.com/org/mod","1.2.3")}),"trivy-tool":frozenset()}):
+            out=g.public_remaining_tool_rows({"syft-tool":row})["syft-tool"]
+        self.assertEqual(out["unknownRows"],2);self.assertEqual(out["rows"],[{"package":"github.com/org/mod","version":"1.2.3","id":"GHSA-abcd-efgh-ijkl","reason":"other-or-unknown"}]);self.assertNotIn("private",json.dumps(out))
+        native={"package":"pydantic-core","role":"bundled-native-source-unbound","wheelSha256":"sha256:"+"a"*64,"sha256":"b"*64,"bytes":100,"member":"sensitive/name.so"}
+        out=g.public_unbound_native_rows({"runtime":{"unboundBundledNativeMembers":[native]}});self.assertEqual(out["unknownRows"],0);self.assertEqual(out["rows"][0]["nativeMemberSHA256"],"b"*64);self.assertNotIn("sensitive",json.dumps(out))
+
     def test_host_duplicate_wire_rejected(self):
         actual,rows=self.host_fixture()
         d=report("Ubuntu:26.04:LTS",rows)

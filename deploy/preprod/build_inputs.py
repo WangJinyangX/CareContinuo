@@ -1684,6 +1684,11 @@ def resolved_dependencies(directory, reports, preprod, actual_syft_vendor_coordi
                 (reports/"trivy-tool-roles.json").read_bytes() if scope=="trivy-tool" else None)
             result[scope]["acceptedRiskDisposition"]=accepted
             result[scope]["unresolvedFindings"]=accepted["unresolvedFindings"]
+        if scope in ("jiter-maintained-locked-source","python-native-wheel"):
+            raw=reports/(scope+"-osv.json")
+            accepted=accepted_risk.publisher_source_risks(risk_policy,risk_context,scope,native_scopes,json.loads(raw.read_bytes()),digest(raw),findings)
+            result[scope]["acceptedRiskDisposition"]=accepted
+            result[scope]["unresolvedFindings"]=accepted["unresolvedFindings"]
         if scope=="node-host-os":
             accepted=accepted_risk.host_risks(risk_policy,risk_context,host,
                 json.loads((reports/(scope+"-osv.json")).read_bytes()),digest(reports/(scope+"-osv.json")),findings)

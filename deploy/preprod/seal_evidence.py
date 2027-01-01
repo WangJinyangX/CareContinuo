@@ -37,6 +37,7 @@ def run(*args):
     subprocess.run(list(args),check=True)
 
 from trivy_tool import PROVENANCE as TRIVY_RAW_FILES
+from go_vendor_scope import public_remaining_tool_rows, public_unbound_native_rows
 
 def allowed(name):
     return (name in TOP or name in {"legacy-api/api.cdx.json","legacy-api/api-libraries.json","legacy-api/api-library-proof.json"}
@@ -135,6 +136,7 @@ def projection(source):
         if "acceptedRiskDisposition" in scope_summary:
             result["resolvedDependencyReports"][-1]["acceptedRiskCounts"]=accepted_risk_counts(
                 scope_summary["acceptedRiskDisposition"],sum(len(r.get("vulns",[])) for r in doc["responses"]))
+    result["remainingToolRows"]=public_remaining_tool_rows(dependency_summary)
     native_file=reports/"python-native-wheel-coverage.json"
     if native_file.exists():
         native=json.loads(native_file.read_bytes())
@@ -147,6 +149,7 @@ def projection(source):
         result["nativeWheelEvidence"]={"publisherCargoCoordinates":len(coords),
              "incompleteBundledNativeMembers":unbound,
              "actualELFsByScope":{name:scope["nativeELFs"] for name,scope in scopes.items()}}
+        result["nativeUnboundIdentityProjection"]=public_unbound_native_rows(scopes)
     base_file=reports/"base-dispositions.json"
     if base_file.exists():
         base=json.loads(base_file.read_bytes())

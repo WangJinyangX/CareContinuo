@@ -1,8 +1,140 @@
 {
   "baseSHA": "9a74b94c2b3d8070b9afb37dbbd7ad7eb4246642",
-  "candidateParentSHA": "06d9abe52b7798836666c322c0e93fea1f75cf1c",
-  "currentOfficialMaintenancePreverificationReceiptSHA256": "862a15a1e51516f5fd4ad1f5f405788ceb17dd560f73afed6d56be9bb1a8c37a",
-  "expiresAt": "2026-12-30T22:00:22Z",
+  "candidateParentSHA": "e0f75c08005bf5e7e67715d1e0c4eed8f102445b",
+  "currentMaintenanceObservation": {
+    "actualPriorRun": 53080563772,
+    "actualSourceHead": "e0f75c08005bf5e7e67715d1e0c4eed8f102445b",
+    "actualVendoredNormExternalFixed": "0.39.0",
+    "currentOfficialHTTPMetadataReceiptSHA256": "731650225b8e3b6ba165bfcd5a2d389687143086063a2e104b74f623cf0bb92f",
+    "currentPublicProjectionReceiptSHA256": "ab2fda307ab2fd7ad790df38f0d75e1589ce4a7c7f49af26d32d4bdd70e621b8",
+    "host": [
+      {
+        "coordinate": "gcc-16",
+        "currentOfficial26_04Status": "Vulnerable",
+        "id": "UBUNTU-CVE-2026-114690",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-114690",
+        "version": "16-20260322-1ubuntu1.1"
+      },
+      {
+        "coordinate": "gcc-16",
+        "currentOfficial26_04Status": "Vulnerable",
+        "id": "UBUNTU-CVE-2026-114691",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-114691",
+        "version": "16-20260322-1ubuntu1.1"
+      },
+      {
+        "coordinate": "gcc-16",
+        "currentOfficial26_04Status": "Vulnerable",
+        "id": "UBUNTU-CVE-2026-115455",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-115455",
+        "version": "16-20260322-1ubuntu1.1"
+      },
+      {
+        "coordinate": "gcc-16",
+        "currentOfficial26_04Status": "Vulnerable",
+        "id": "UBUNTU-CVE-2026-115456",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-115456",
+        "version": "16-20260322-1ubuntu1.1"
+      },
+      {
+        "coordinate": "gcc-16",
+        "currentOfficial26_04Status": "Vulnerable",
+        "id": "UBUNTU-CVE-2026-125709",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-125709",
+        "version": "16-20260322-1ubuntu1.1"
+      },
+      {
+        "coordinate": "glibc",
+        "currentOfficial26_04Status": "Vulnerable, fix deferred",
+        "id": "UBUNTU-CVE-2026-121757",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-121757",
+        "version": "2.43-2ubuntu2.9"
+      },
+      {
+        "coordinate": "glibc",
+        "currentOfficial26_04Status": "Vulnerable, fix deferred",
+        "id": "UBUNTU-CVE-2026-145112",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-145112",
+        "version": "2.43-2ubuntu2.9"
+      }
+    ],
+    "keycloakCurrentOfficialImagePublicFiveFieldIntersection": 63,
+    "keycloakOfficialLatest": "26.8.4",
+    "keycloakOfficialLatestURL": "https://www.keycloak.org/downloads",
+    "legacyDockerOfficialLatest": {
+      "bytes": 204,
+      "endpoint": "https://proxy.golang.org/github.com/docker/docker/@latest",
+      "httpStatus": 200,
+      "sha256": "2b6e631e69df7fb00d2f72e4784953926dd639fdde516db1ab0750deb065f81e",
+      "time": "2025-11-05T14:19:32Z",
+      "version": "v28.5.2+incompatible"
+    },
+    "noGenericWaiver": true,
+    "noSourceOrPromotionApprovalClaim": true,
+    "observedAtUTC": "2027-01-01T03:50:51Z",
+    "officialGoRelease": "1.27.5",
+    "officialGoReleaseURL": "https://go.dev/doc/devel/release",
+    "officialMuslWheelStaticReceiptSHA256": "1ed09dfadbb95229733dad20d67e9d7d3681cccc0679b302644fc2b6d7576b2b",
+    "paste": {
+      "actualNotDeclaredInMaintainedWheelSBOM": true,
+      "coordinate": [
+        "paste",
+        "1.0.15"
+      ],
+      "id": "RUSTSEC-2024-0436",
+      "officialURL": "https://rustsec.org/advisories/RUSTSEC-2024-0436.html",
+      "status": "unmaintained informational; no patched versions"
+    },
+    "priorKeycloakOfficialVendorReceiptSHA256": "940b7c509dd383dd10dcd3680183cc2868ce2d008b0849ccd1eb1802c775908f",
+    "priorReviewedExactHostAndToolEvidenceRetained": true,
+    "publisherCorePage": "https://pypi.org/project/pydantic_core/",
+    "publisherLatestPydantic": "2.14.4",
+    "publisherLatestPydanticCore": "2.50.5",
+    "publisherPydanticPage": "https://pypi.org/project/pydantic/",
+    "pythonNative": [
+      {
+        "coordinate": [
+          "serde_json",
+          "1.0.151"
+        ],
+        "id": "RUSTSEC-2026-0649",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0649.html",
+        "underlyingFixedVersion": "1.0.157"
+      },
+      {
+        "coordinate": [
+          "serde_json",
+          "1.0.151"
+        ],
+        "id": "RUSTSEC-2026-0650",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0650.html",
+        "underlyingFixedVersion": "1.0.157"
+      },
+      {
+        "coordinate": [
+          "serde_json",
+          "1.0.151"
+        ],
+        "id": "RUSTSEC-2026-0659",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0659.html",
+        "underlyingFixedVersion": "1.0.156"
+      },
+      {
+        "coordinate": [
+          "url",
+          "2.5.8"
+        ],
+        "id": "RUSTSEC-2026-0592",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0592.html",
+        "underlyingFixedVersion": "2.5.9"
+      }
+    ],
+    "schema": "care-pr35-current-official-maintenance-reverification-20270101",
+    "syftRemainingUnconfirmed": true,
+    "unboundPydanticGccLibraryStillIncomplete": true
+  },
+  "currentOfficialMaintenancePreverificationReceiptSHA256": "6923f86c4d85f8460916ff428a36dd274439d53e0b722f1adfb8a7250d9d562a",
+  "expiresAt": "2027-01-02T03:50:51Z",
   "go5970": {
     "jobs": {
       "preproduction": {
@@ -479,6 +611,18 @@
       ]
     },
     "riskRole": "Actual disposable hosted Ubuntu26.04 CI Node dynamic library source packages, not a shipped application container. All seven current raw records retained and actual affected function reachability not inferred. Existing isolated hosted runner/official targeted update; supported alternative current Ubuntu24.04 also nonzero in prior official proof, no lower verified risk."
+  },
+  "jiterCurrentLockedSourceScope": {
+    "actualNotDeclaredInMaintainedWheelSBOM": true,
+    "coordinate": [
+      "paste",
+      "1.0.15"
+    ],
+    "id": "RUSTSEC-2024-0436",
+    "maintainedVersion": "0.19.0+jy10.1",
+    "maintainedWheelSHA256": "sha256:b81f49203b39abedff72a53af4f7aac04d8d617bad7f97622cb48e8f932f9040",
+    "officialURL": "https://rustsec.org/advisories/RUSTSEC-2024-0436.html",
+    "status": "unmaintained informational; no patched versions"
   },
   "keycloak": {
     "actualOfficialImage": {
@@ -2144,6 +2288,55 @@
   },
   "pullRequest": 35,
   "purpose": "exact repository PR 35 preverification only; post-run independent review and current official maintenance-line check required; not a promotion authorization",
+  "pythonCurrentPublisherScope": {
+    "actualMuslPublisherSBOMSHA256": "d9a27d21f7d3d229eaa008eacdd50e7cc2c53e6f0dde931657de33e7f0d96f1b",
+    "approvedWheelSHA256ByABI": {
+      "glibc": "sha256:cbfde3ad127786f1dea1a6cd89a5eb824a16203f24743ad2b4e07506f43bc844",
+      "musl": "sha256:b9348cfd798b8199d34da5258becf2fc8f5e4e7a3b51da30c34b81b996a07b34"
+    },
+    "name": "pydantic-core",
+    "publisherCurrentPydantic": "2.14.4",
+    "rows": [
+      {
+        "coordinate": [
+          "serde_json",
+          "1.0.151"
+        ],
+        "id": "RUSTSEC-2026-0649",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0649.html",
+        "underlyingFixedVersion": "1.0.157"
+      },
+      {
+        "coordinate": [
+          "serde_json",
+          "1.0.151"
+        ],
+        "id": "RUSTSEC-2026-0650",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0650.html",
+        "underlyingFixedVersion": "1.0.157"
+      },
+      {
+        "coordinate": [
+          "serde_json",
+          "1.0.151"
+        ],
+        "id": "RUSTSEC-2026-0659",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0659.html",
+        "underlyingFixedVersion": "1.0.156"
+      },
+      {
+        "coordinate": [
+          "url",
+          "2.5.8"
+        ],
+        "id": "RUSTSEC-2026-0592",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0592.html",
+        "underlyingFixedVersion": "2.5.9"
+      }
+    ],
+    "underlyingCrateFixExistsButNoPublishedCompatiblePublisherWheel": true,
+    "version": "2.50.5"
+  },
   "repository": "WangJinyangX/CareContinuo",
   "requiredExternalReview": "Before dispatch and after this exact run/attempt, independent current official-maintenance-line review; stop if unavailable, newer compatible fix, or scope changes. No automatic formal release.",
   "reviewedPriorRun": 52673432346,
@@ -2153,5 +2346,5 @@
   "syftMaintenanceMaterialInventoryScopeSHA256": "8299c70faaae558d732a65ed2fb96b00ca25913f8d6567013b1be23d8f4b8607",
   "trivyLegacyDockerAuditRiskScopeSHA256": "60befd0e1904eae1ff09c203ebed06b90a155e4f8eb777b3b06a33e45ab9ed02",
   "userAuthorization": "2026-12-30T04:36:37Z; only independent actual no-compatible-supported-fix risks accepted; unknown, changed, and fixable findings excluded",
-  "validFrom": "2026-12-30T04:36:37Z"
+  "validFrom": "2027-01-01T03:50:51Z"
 }
