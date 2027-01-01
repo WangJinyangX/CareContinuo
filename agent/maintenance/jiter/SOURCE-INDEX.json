@@ -1,0 +1,920 @@
+{
+  "actualSourceOnlyNoFormalReleaseOrG07Claim": true,
+  "bundledLibgcc": {
+    "actualExecutableSectionsIdentical": true,
+    "apkOrigin": "gcc",
+    "apkRecipePath": "main/gcc",
+    "apkSourceCommit": "423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
+    "architecture": "x86_64",
+    "completeCorrespondingAlpineSource": {
+      "bytes": 759963691,
+      "name": "container-sources-v0.4.0.tar.gz",
+      "officialRecipeFileCount": 45,
+      "sameRecipeDirectory": "gcc-423a8ad043d07f2c7546c8ec3e2b0384cda360ae",
+      "sha256": "8743c8423cd3e16ccde4310cc7e3fd8f971f43bfd1a3021f1cbe7fe2b1764c0f",
+      "upstreamBytes": 101056276,
+      "upstreamGCCArchive": "gcc-15.2.0.tar.xz",
+      "upstreamSHA256": "438fd996826b0c82485a29da03a72d71d6e3541a83ec702df4271f6fe025d24e",
+      "upstreamSHA512": "89047a2e07bd9da265b507b516ed3635adb17491c7f4f67cf090f0bd5b3fc7f2ee6e4cc4008beef7ca884b6b71dffe2bb652b21f01a702e17b468cca2d10b2de",
+      "url": "https://github.com/WangJinyangX/ShopMate-AI/releases/download/v0.4.0/container-sources-v0.4.0.tar.gz"
+    },
+    "distribution": "Alpine v3.24",
+    "exactGCCReleaseLicenseFiles": [
+      {
+        "archiveMember": "notices/libgcc/COPYING",
+        "bytes": 18002,
+        "gitBlobSHA1": "623b6258a134210f0b0ada106fdaab7f0370d9c5",
+        "sha256": "231f7edcc7352d7734a96eef0b8030f77982678c516876fcb81e25b32d68564c"
+      },
+      {
+        "archiveMember": "notices/libgcc/COPYING.LIB",
+        "bytes": 26527,
+        "gitBlobSHA1": "2d2d780e6014b850ca3b8437452e24eba5f96508",
+        "sha256": "a9bdde5616ecdd1e980b44f360600ee8783b1f99b8cc83a2beb163a0a390e861"
+      },
+      {
+        "archiveMember": "notices/libgcc/COPYING3",
+        "bytes": 35147,
+        "gitBlobSHA1": "94a9ed024d3859793618152ea559a168bbcbb5e2",
+        "sha256": "8ceb4b9ee5adedde47b31e975c1d90c73ad27b6b165a1dcd80c7c545eb65b903"
+      },
+      {
+        "archiveMember": "notices/libgcc/COPYING3.LIB",
+        "bytes": 7639,
+        "gitBlobSHA1": "fc8a5de7edf437cdc98a216370faf7c757279bcb",
+        "sha256": "a853c2ffec17057872340eee242ae4d96cbf2b520ae27d903e1b2fef1a5f9d1c"
+      },
+      {
+        "archiveMember": "notices/libgcc/COPYING.RUNTIME",
+        "bytes": 3324,
+        "gitBlobSHA1": "e1b3c69c179dfaff5744ea4bf853e6b0d90c9ef9",
+        "sha256": "9d6b43ce4d8de0c878bf16b54d8e7a10d9bd42b75178153e3af6a815bdc90f74"
+      }
+    ],
+    "licenseReleaseCommit": "5115c7e447fc07457443df874bf57840e8316d5f",
+    "name": "libgcc",
+    "officialGCCReleaseSource": "https://sourceware.org/pub/gcc/releases/gcc-15.2.0/",
+    "officialRecipeURL": "https://gitlab.alpinelinux.org/alpine/aports/-/tree/423a8ad043d07f2c7546c8ec3e2b0384cda360ae/main/gcc",
+    "originalAPKSHA256": "393dcd32629f06d7d85409c272d142d0c082772d10b87ef55ee82f47de3be637",
+    "originalELF": {
+      "bytes": 173920,
+      "dynamicStringRoles": [
+        [
+          1,
+          "libc.musl-x86_64.so.1"
+        ],
+        [
+          14,
+          "libgcc_s.so.1"
+        ]
+      ],
+      "member": "usr/lib/libgcc_s.so.1",
+      "sha256": "5ea51dd885b6fc691eccc569d0bda739204204f6161e97075b26dc9c050d1ca1"
+    },
+    "packageDeclaredLicense": "GPL-2.0-or-later AND LGPL-2.1-or-later",
+    "recipeSHA256": "71d831dbef88c2b0ff7b36b7422e878a07751419583a44b06cda2e561cdb82d4",
+    "repairDescription": "Bundled library renamed by Maturin repair. SONAME changed; dynamic, dynstr, and dynsym sections differ. The original and repaired files have different complete digests. All executable sections matched; normalized dynamic symbol names, info, other, values and sizes matched. No claim of identical whole ELF or independent linker map.",
+    "repairedELF": {
+      "bytes": 181737,
+      "dynamicStringRoles": [
+        [
+          1,
+          "libc.musl-x86_64.so.1"
+        ],
+        [
+          14,
+          "libgcc_s-5ea51dd8.so.1"
+        ]
+      ],
+      "member": "jiter.libs/libgcc_s-5ea51dd8.so.1",
+      "sha256": "e8cafa985a8a31eab3f00569bfe3dbd52b4d02127e4f04792e8f80d6d98117aa"
+    },
+    "version": "15.2.0-r5"
+  },
+  "declaredCargoComponents": [
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "jiter",
+      "declaredLicense": "MIT",
+      "notices": [
+        {
+          "archiveMember": "notices/jiter-0.19.0/LICENSE",
+          "bytes": 1091,
+          "sha256": "7c7134b9f7b978c03fca875517cf398db91f19bbb8109b6685e742aa3f57468e",
+          "sourceMember": "jiter-0.19.0/LICENSE"
+        }
+      ],
+      "sourceArchive": "sources/jiter-0.19.0.tar.gz",
+      "sourceBytes": 665248,
+      "sourceSHA256": "ba3064f8be276d7cfb83c2fb85c858be533da2c2f80f9b048c3781b45a57a195",
+      "sourceURL": "https://files.pythonhosted.org/packages/67/de/8dfd06a2153d8ab6a83a8ca8f8ae3ff860ce2fe324ee6a5d05294b621c2a/jiter-0.19.0.tar.gz",
+      "version": "0.19.0"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "ahash",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/ahash-0.8.12/LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sourceMember": "ahash-0.8.12/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/ahash-0.8.12/LICENSE-MIT",
+          "bytes": 1057,
+          "sha256": "0444c6991eead6822f7b9102e654448d51624431119546492e8b231db42c48bb",
+          "sourceMember": "ahash-0.8.12/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/ahash-0.8.12.crate",
+      "sourceBytes": 43413,
+      "sourceSHA256": "5a15f179cd60c4584b8a8c596927aadc462e27f2ca70c04e0071964a73ba7a75",
+      "sourceURL": "https://static.crates.io/crates/ahash/ahash-0.8.12.crate",
+      "version": "0.8.12"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "excluded",
+      "component": "autocfg",
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "notices": [
+        {
+          "archiveMember": "notices/autocfg-1.5.1/LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sourceMember": "autocfg-1.5.1/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/autocfg-1.5.1/LICENSE-MIT",
+          "bytes": 1054,
+          "sha256": "27995d58ad5c1145c1a8cd86244ce844886958a35eb2b78c6b772748669999ac",
+          "sourceMember": "autocfg-1.5.1/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/autocfg-1.5.1.crate",
+      "sourceBytes": 18911,
+      "sourceSHA256": "f2032f911046de80f0a198e0901378627c33f59ea0ac00e363d481118bd70a53",
+      "sourceURL": "https://static.crates.io/crates/autocfg/autocfg-1.5.1.crate",
+      "version": "1.5.1"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "bitvec",
+      "declaredLicense": "MIT",
+      "notices": [
+        {
+          "archiveMember": "notices/bitvec-1.1.1/LICENSE.txt",
+          "bytes": 1082,
+          "sha256": "411781fd38700f2357a14126d0ab048164ab881f1dcb335c1bb932e232c9a2f5",
+          "sourceMember": "bitvec-1.1.1/LICENSE.txt"
+        }
+      ],
+      "sourceArchive": "sources/crates/bitvec-1.1.1.crate",
+      "sourceBytes": 225850,
+      "sourceSHA256": "ddcec3d12c579d40898fe0a9a358a803c23e9c52ca3c425707f81c9436211837",
+      "sourceURL": "https://static.crates.io/crates/bitvec/bitvec-1.1.1.crate",
+      "version": "1.1.1"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "cfg-if",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/cfg-if-1.0.4/LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sourceMember": "cfg-if-1.0.4/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/cfg-if-1.0.4/LICENSE-MIT",
+          "bytes": 1057,
+          "sha256": "378f5840b258e2779c39418f3f2d7b2ba96f1c7917dd6be0713f88305dbda397",
+          "sourceMember": "cfg-if-1.0.4/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/cfg-if-1.0.4.crate",
+      "sourceBytes": 9360,
+      "sourceSHA256": "9330f8b2ff13f34540b44e946ef35111825727b38d33286ef986142615121801",
+      "sourceURL": "https://static.crates.io/crates/cfg-if/cfg-if-1.0.4.crate",
+      "version": "1.0.4"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "funty",
+      "declaredLicense": "MIT",
+      "notices": [
+        {
+          "archiveMember": "notices/funty-2.0.0/LICENSE.txt",
+          "bytes": 1082,
+          "sha256": "f790cc576999f5998c766d3d26d7d64dc368e805a98461484f65e8d961ec6d9f",
+          "sourceMember": "funty-2.0.0/LICENSE.txt"
+        }
+      ],
+      "sourceArchive": "sources/crates/funty-2.0.0.crate",
+      "sourceBytes": 13160,
+      "sourceSHA256": "e6d5a32815ae3f33302d95fdcb2ce17862f8c65363dcfd29360480ba1001fc9c",
+      "sourceURL": "https://static.crates.io/crates/funty/funty-2.0.0.crate",
+      "version": "2.0.0"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "getrandom",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/getrandom-0.3.4/LICENSE-APACHE",
+          "bytes": 10849,
+          "sha256": "aaff376532ea30a0cd5330b9502ad4a4c8bf769c539c87ffe78819d188a18ebf",
+          "sourceMember": "getrandom-0.3.4/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/getrandom-0.3.4/LICENSE-MIT",
+          "bytes": 1130,
+          "sha256": "29e9fe5074bd27e0e5d5d110394fbbcd841baee2651a3c4b4560a632702cede4",
+          "sourceMember": "getrandom-0.3.4/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/getrandom-0.3.4.crate",
+      "sourceBytes": 50932,
+      "sourceSHA256": "899def5c37c4fd7b2664648c28120ecec138e4d395b459e5ca34f9cce2dd77fd",
+      "sourceURL": "https://static.crates.io/crates/getrandom/getrandom-0.3.4.crate",
+      "version": "0.3.4"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "heck",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/heck-0.5.0/LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sourceMember": "heck-0.5.0/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/heck-0.5.0/LICENSE-MIT",
+          "bytes": 1071,
+          "sha256": "7b63ecd5f1902af1b63729947373683c32745c16a10e8e6292e2e2dcd7e90ae0",
+          "sourceMember": "heck-0.5.0/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/heck-0.5.0.crate",
+      "sourceBytes": 11517,
+      "sourceSHA256": "2304e00983f87ffb38b55b444b5e3b60a884b5d30c0fca7d82fe33449bbe55ea",
+      "sourceURL": "https://static.crates.io/crates/heck/heck-0.5.0.crate",
+      "version": "0.5.0"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "lexical-parse-float",
+      "declaredLicense": "MIT/Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/lexical-parse-float-1.0.6/LICENSE-APACHE",
+          "bytes": 10850,
+          "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
+          "sourceMember": "lexical-parse-float-1.0.6/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/lexical-parse-float-1.0.6/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sourceMember": "lexical-parse-float-1.0.6/LICENSE-MIT"
+        },
+        {
+          "archiveMember": "notices/lexical-parse-float-1.0.6/LICENSE.md",
+          "bytes": 19251,
+          "sha256": "99aab70a96f3ecab683d8a319d9070af2213ae4c1601fb053fbe85e1361e32fe",
+          "sourceMember": "lexical-parse-float-1.0.6/LICENSE.md"
+        }
+      ],
+      "sourceArchive": "sources/crates/lexical-parse-float-1.0.6.crate",
+      "sourceBytes": 194003,
+      "sourceSHA256": "52a9f232fbd6f550bc0137dcb5f99ab674071ac2d690ac69704593cb4abbea56",
+      "sourceURL": "https://static.crates.io/crates/lexical-parse-float/lexical-parse-float-1.0.6.crate",
+      "version": "1.0.6"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "lexical-parse-integer",
+      "declaredLicense": "MIT/Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/lexical-parse-integer-1.0.6/LICENSE-APACHE",
+          "bytes": 10850,
+          "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
+          "sourceMember": "lexical-parse-integer-1.0.6/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/lexical-parse-integer-1.0.6/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sourceMember": "lexical-parse-integer-1.0.6/LICENSE-MIT"
+        },
+        {
+          "archiveMember": "notices/lexical-parse-integer-1.0.6/LICENSE.md",
+          "bytes": 19251,
+          "sha256": "99aab70a96f3ecab683d8a319d9070af2213ae4c1601fb053fbe85e1361e32fe",
+          "sourceMember": "lexical-parse-integer-1.0.6/LICENSE.md"
+        }
+      ],
+      "sourceArchive": "sources/crates/lexical-parse-integer-1.0.6.crate",
+      "sourceBytes": 37501,
+      "sourceSHA256": "9a7a039f8fb9c19c996cd7b2fcce303c1b2874fe1aca544edc85c4a5f8489b34",
+      "sourceURL": "https://static.crates.io/crates/lexical-parse-integer/lexical-parse-integer-1.0.6.crate",
+      "version": "1.0.6"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "lexical-util",
+      "declaredLicense": "MIT/Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/lexical-util-1.0.7/LICENSE-APACHE",
+          "bytes": 10850,
+          "sha256": "8173d5c29b4f956d532781d2b86e4e30f83e6b7878dce18c919451d6ba707c90",
+          "sourceMember": "lexical-util-1.0.7/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/lexical-util-1.0.7/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sourceMember": "lexical-util-1.0.7/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/lexical-util-1.0.7.crate",
+      "sourceBytes": 111747,
+      "sourceSHA256": "2604dd126bb14f13fb5d1bd6a66155079cb9fa655b37f875b3a742c705dbed17",
+      "sourceURL": "https://static.crates.io/crates/lexical-util/lexical-util-1.0.7.crate",
+      "version": "1.0.7"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "libc",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/libc-0.2.189/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "sourceMember": "libc-0.2.189/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/libc-0.2.189/LICENSE-MIT",
+          "bytes": 1066,
+          "sha256": "123a331b5dbf04c30097fa43b8f858bc85df671fe776de498d01f3d6b7c1f69e",
+          "sourceMember": "libc-0.2.189/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/libc-0.2.189.crate",
+      "sourceBytes": 851502,
+      "sourceSHA256": "3eaf3ede3fee6db1a4c2ee091bf8a8b4dccdc6d17f656fb07896ee72867612f2",
+      "sourceURL": "https://static.crates.io/crates/libc/libc-0.2.189.crate",
+      "version": "0.2.189"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "num-bigint",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/num-bigint-0.4.8/LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sourceMember": "num-bigint-0.4.8/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/num-bigint-0.4.8/LICENSE-MIT",
+          "bytes": 1071,
+          "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+          "sourceMember": "num-bigint-0.4.8/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/num-bigint-0.4.8.crate",
+      "sourceBytes": 109961,
+      "sourceSHA256": "c89e69e7e0f03bea5ef08013795c25018e101932225a656383bd384495ecc367",
+      "sourceURL": "https://static.crates.io/crates/num-bigint/num-bigint-0.4.8.crate",
+      "version": "0.4.8"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "num-integer",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/num-integer-0.1.47/LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sourceMember": "num-integer-0.1.47/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/num-integer-0.1.47/LICENSE-MIT",
+          "bytes": 1071,
+          "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+          "sourceMember": "num-integer-0.1.47/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/num-integer-0.1.47.crate",
+      "sourceBytes": 23502,
+      "sourceSHA256": "7ce2d95d4b3734dc35aa2f45e1aa22cd416814592a4f9d9205e11affd5b8e10b",
+      "sourceURL": "https://static.crates.io/crates/num-integer/num-integer-0.1.47.crate",
+      "version": "0.1.47"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "num-traits",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/num-traits-0.2.19/LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sourceMember": "num-traits-0.2.19/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/num-traits-0.2.19/LICENSE-MIT",
+          "bytes": 1071,
+          "sha256": "6485b8ed310d3f0340bf1ad1f47645069ce4069dcc6bb46c7d5c6faf41de1fdb",
+          "sourceMember": "num-traits-0.2.19/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/num-traits-0.2.19.crate",
+      "sourceBytes": 51631,
+      "sourceSHA256": "071dfc062690e90b734c0b2273ce72ad0ffa95f0c74596bc250dcfd960262841",
+      "sourceURL": "https://static.crates.io/crates/num-traits/num-traits-0.2.19.crate",
+      "version": "0.2.19"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "once_cell",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/once_cell-1.21.4/LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sourceMember": "once_cell-1.21.4/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/once_cell-1.21.4/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sourceMember": "once_cell-1.21.4/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/once_cell-1.21.4.crate",
+      "sourceBytes": 35010,
+      "sourceSHA256": "9f7c3e4beb33f85d45ae3e3a1792185706c8e16d043238c593331cc7cd313b50",
+      "sourceURL": "https://static.crates.io/crates/once_cell/once_cell-1.21.4.crate",
+      "version": "1.21.4"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "proc-macro2",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/proc-macro2-1.0.107/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "sourceMember": "proc-macro2-1.0.107/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/proc-macro2-1.0.107/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sourceMember": "proc-macro2-1.0.107/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/proc-macro2-1.0.107.crate",
+      "sourceBytes": 59588,
+      "sourceSHA256": "985e7ec9bb745e6ce6535b544d84d6cd6f7ad8bd711c398938ae983b91a766d9",
+      "sourceURL": "https://static.crates.io/crates/proc-macro2/proc-macro2-1.0.107.crate",
+      "version": "1.0.107"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "excluded",
+      "component": "pyo3-build-config",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/pyo3-build-config-0.30.1/LICENSE-APACHE",
+          "bytes": 9807,
+          "sha256": "32c76dbe0e73d79100d5ece77c158399f2e2541bc5c78548a4ba45c1cb53c5c9",
+          "sourceMember": "pyo3-build-config-0.30.1/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/pyo3-build-config-0.30.1/LICENSE-MIT",
+          "bytes": 1107,
+          "sha256": "afcbe3b2e6b37172b5a9ca869ee4c0b8cdc09316e5d4384864154482c33e5af6",
+          "sourceMember": "pyo3-build-config-0.30.1/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/pyo3-build-config-0.30.1.crate",
+      "sourceBytes": 42996,
+      "sourceSHA256": "70130e2b6dd1ee589a8788026a429561ca5c40fa7a2fa7914c2282eddae24700",
+      "sourceURL": "https://static.crates.io/crates/pyo3-build-config/pyo3-build-config-0.30.1.crate",
+      "version": "0.30.1"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "pyo3-ffi",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/pyo3-ffi-0.30.1/LICENSE-APACHE",
+          "bytes": 9807,
+          "sha256": "32c76dbe0e73d79100d5ece77c158399f2e2541bc5c78548a4ba45c1cb53c5c9",
+          "sourceMember": "pyo3-ffi-0.30.1/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/pyo3-ffi-0.30.1/LICENSE-MIT",
+          "bytes": 1107,
+          "sha256": "afcbe3b2e6b37172b5a9ca869ee4c0b8cdc09316e5d4384864154482c33e5af6",
+          "sourceMember": "pyo3-ffi-0.30.1/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/pyo3-ffi-0.30.1.crate",
+      "sourceBytes": 93717,
+      "sourceSHA256": "5e7ff73c555c286d212d4ce7e5fbda845a973c4f61bd5f160f5f2c3c2a04d1c4",
+      "sourceURL": "https://static.crates.io/crates/pyo3-ffi/pyo3-ffi-0.30.1.crate",
+      "version": "0.30.1"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "pyo3-macros-backend",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/pyo3-macros-backend-0.30.1/LICENSE-APACHE",
+          "bytes": 9807,
+          "sha256": "32c76dbe0e73d79100d5ece77c158399f2e2541bc5c78548a4ba45c1cb53c5c9",
+          "sourceMember": "pyo3-macros-backend-0.30.1/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/pyo3-macros-backend-0.30.1/LICENSE-MIT",
+          "bytes": 1107,
+          "sha256": "afcbe3b2e6b37172b5a9ca869ee4c0b8cdc09316e5d4384864154482c33e5af6",
+          "sourceMember": "pyo3-macros-backend-0.30.1/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/pyo3-macros-backend-0.30.1.crate",
+      "sourceBytes": 97593,
+      "sourceSHA256": "38b89f066f2ae72a2aef52d1537ca2fcd104440ebfadee06e97aa90738a25b9b",
+      "sourceURL": "https://static.crates.io/crates/pyo3-macros-backend/pyo3-macros-backend-0.30.1.crate",
+      "version": "0.30.1"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "pyo3-macros",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/pyo3-macros-0.30.1/LICENSE-APACHE",
+          "bytes": 9807,
+          "sha256": "32c76dbe0e73d79100d5ece77c158399f2e2541bc5c78548a4ba45c1cb53c5c9",
+          "sourceMember": "pyo3-macros-0.30.1/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/pyo3-macros-0.30.1/LICENSE-MIT",
+          "bytes": 1107,
+          "sha256": "afcbe3b2e6b37172b5a9ca869ee4c0b8cdc09316e5d4384864154482c33e5af6",
+          "sourceMember": "pyo3-macros-0.30.1/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/pyo3-macros-0.30.1.crate",
+      "sourceBytes": 9055,
+      "sourceSHA256": "c46d2e5862c7bb8207e3b639f713dda3c499933444784154c11d013c5a691b60",
+      "sourceURL": "https://static.crates.io/crates/pyo3-macros/pyo3-macros-0.30.1.crate",
+      "version": "0.30.1"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "pyo3",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/pyo3-0.30.1/LICENSE-APACHE",
+          "bytes": 9807,
+          "sha256": "32c76dbe0e73d79100d5ece77c158399f2e2541bc5c78548a4ba45c1cb53c5c9",
+          "sourceMember": "pyo3-0.30.1/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/pyo3-0.30.1/LICENSE-MIT",
+          "bytes": 1107,
+          "sha256": "afcbe3b2e6b37172b5a9ca869ee4c0b8cdc09316e5d4384864154482c33e5af6",
+          "sourceMember": "pyo3-0.30.1/LICENSE-MIT"
+        },
+        {
+          "archiveMember": "notices/pyo3-0.30.1/pyo3-runtime/LICENSE-APACHE",
+          "bytes": 9807,
+          "sha256": "32c76dbe0e73d79100d5ece77c158399f2e2541bc5c78548a4ba45c1cb53c5c9",
+          "sourceMember": "pyo3-0.30.1/pyo3-runtime/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/pyo3-0.30.1/pyo3-runtime/LICENSE-MIT",
+          "bytes": 1107,
+          "sha256": "afcbe3b2e6b37172b5a9ca869ee4c0b8cdc09316e5d4384864154482c33e5af6",
+          "sourceMember": "pyo3-0.30.1/pyo3-runtime/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/pyo3-0.30.1.crate",
+      "sourceBytes": 1345706,
+      "sourceSHA256": "229ca13b8a15bb0d1487b81ab975bfcd97513416499a8312011b6036e42e0de4",
+      "sourceURL": "https://static.crates.io/crates/pyo3/pyo3-0.30.1.crate",
+      "version": "0.30.1"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "quote",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/quote-1.0.47/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "sourceMember": "quote-1.0.47/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/quote-1.0.47/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sourceMember": "quote-1.0.47/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/quote-1.0.47.crate",
+      "sourceBytes": 31622,
+      "sourceSHA256": "1fbf4db142a473a8d80c26bbf18454ed458bf8d26c8219c331daecfdbd079001",
+      "sourceURL": "https://static.crates.io/crates/quote/quote-1.0.47.crate",
+      "version": "1.0.47"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "radium",
+      "declaredLicense": "MIT",
+      "notices": [
+        {
+          "archiveMember": "notices/radium-0.7.0/LICENSE.txt",
+          "bytes": 1079,
+          "sha256": "13f4cc9fbc8d4a447b28aa84019c10ad4abf4b5f6919db061bf6690ccc23bc02",
+          "sourceMember": "radium-0.7.0/LICENSE.txt"
+        }
+      ],
+      "sourceArchive": "sources/crates/radium-0.7.0.crate",
+      "sourceBytes": 10906,
+      "sourceSHA256": "dc33ff2d4973d518d823d61aa239014831e521c75da58e3df4840d3f47749d09",
+      "sourceURL": "https://static.crates.io/crates/radium/radium-0.7.0.crate",
+      "version": "0.7.0"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "smallvec",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/smallvec-1.15.2/LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sourceMember": "smallvec-1.15.2/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/smallvec-1.15.2/LICENSE-MIT",
+          "bytes": 1072,
+          "sha256": "0b28172679e0009b655da42797c03fd163a3379d5cfa67ba1f1655e974a2a1a9",
+          "sourceMember": "smallvec-1.15.2/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/smallvec-1.15.2.crate",
+      "sourceBytes": 34899,
+      "sourceSHA256": "8ed6a63f02c8539c91a8685a86f4099661ba3da017932f6ebbea6de3f0fa7c90",
+      "sourceURL": "https://static.crates.io/crates/smallvec/smallvec-1.15.2.crate",
+      "version": "1.15.2"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "syn",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/syn-2.0.119/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "sourceMember": "syn-2.0.119/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/syn-2.0.119/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sourceMember": "syn-2.0.119/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/syn-2.0.119.crate",
+      "sourceBytes": 307407,
+      "sourceSHA256": "872831b642d1a07999a962a351ed35b955ea2cfc8f3862091e2a240a84f17297",
+      "sourceURL": "https://static.crates.io/crates/syn/syn-2.0.119.crate",
+      "version": "2.0.119"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "syn",
+      "declaredLicense": "MIT OR Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/syn-3.0.3/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "sourceMember": "syn-3.0.3/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/syn-3.0.3/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sourceMember": "syn-3.0.3/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/syn-3.0.3.crate",
+      "sourceBytes": 312999,
+      "sourceSHA256": "53e9bae58849f64dfa4f5d5ae372c8341f7305f82a3868709269343628b659a3",
+      "sourceURL": "https://static.crates.io/crates/syn/syn-3.0.3.crate",
+      "version": "3.0.3"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "tap",
+      "declaredLicense": "MIT",
+      "notices": [
+        {
+          "archiveMember": "notices/tap-1.0.1/LICENSE.txt",
+          "bytes": 1090,
+          "sha256": "8b4e95f5cf0dc40269c99f7b787203ffe04ded245ca2427422c196efa2b2f42a",
+          "sourceMember": "tap-1.0.1/LICENSE.txt"
+        }
+      ],
+      "sourceArchive": "sources/crates/tap-1.0.1.crate",
+      "sourceBytes": 11316,
+      "sourceSHA256": "55937e1799185b12863d447f42597ed69d9928686b8d88a1df17376a097d8369",
+      "sourceURL": "https://static.crates.io/crates/tap/tap-1.0.1.crate",
+      "version": "1.0.1"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "excluded",
+      "component": "target-lexicon",
+      "declaredLicense": "Apache-2.0 WITH LLVM-exception",
+      "notices": [
+        {
+          "archiveMember": "notices/target-lexicon-0.13.5/LICENSE",
+          "bytes": 12243,
+          "sha256": "268872b9816f90fd8e85db5a28d33f8150ebb8dd016653fb39ef1f94f2686bc5",
+          "sourceMember": "target-lexicon-0.13.5/LICENSE"
+        }
+      ],
+      "sourceArchive": "sources/crates/target-lexicon-0.13.5.crate",
+      "sourceBytes": 26928,
+      "sourceSHA256": "adb6935a6f5c20170eeceb1a3835a49e12e19d792f6dd344ccc76a985ca5a6ca",
+      "sourceURL": "https://static.crates.io/crates/target-lexicon/target-lexicon-0.13.5.crate",
+      "version": "0.13.5"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "unicode-ident",
+      "declaredLicense": "(MIT OR Apache-2.0) AND Unicode-3.0",
+      "notices": [
+        {
+          "archiveMember": "notices/unicode-ident-1.0.24/LICENSE-APACHE",
+          "bytes": 9723,
+          "sha256": "62c7a1e35f56406896d7aa7ca52d0cc0d272ac022b5d2796e7d6905db8a3636a",
+          "sourceMember": "unicode-ident-1.0.24/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/unicode-ident-1.0.24/LICENSE-MIT",
+          "bytes": 1023,
+          "sha256": "23f18e03dc49df91622fe2a76176497404e46ced8a715d9d2b67a7446571cca3",
+          "sourceMember": "unicode-ident-1.0.24/LICENSE-MIT"
+        },
+        {
+          "archiveMember": "notices/unicode-ident-1.0.24/LICENSE-UNICODE",
+          "bytes": 1995,
+          "sha256": "f7db81051789b729fea528a63ec4c938fdcb93d9d61d97dc8cc2e9df6d47f2a1",
+          "sourceMember": "unicode-ident-1.0.24/LICENSE-UNICODE"
+        }
+      ],
+      "sourceArchive": "sources/crates/unicode-ident-1.0.24.crate",
+      "sourceBytes": 49298,
+      "sourceSHA256": "e6e4313cd5fcd3dad5cafa179702e2b244f760991f45397d14d4ebf38247da75",
+      "sourceURL": "https://static.crates.io/crates/unicode-ident/unicode-ident-1.0.24.crate",
+      "version": "1.0.24"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "excluded",
+      "component": "version_check",
+      "declaredLicense": "MIT/Apache-2.0",
+      "notices": [
+        {
+          "archiveMember": "notices/version_check-0.9.5/LICENSE-APACHE",
+          "bytes": 10847,
+          "sha256": "a60eea817514531668d7e00765731449fe14d059d3249e0bc93b36de45f759f2",
+          "sourceMember": "version_check-0.9.5/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/version_check-0.9.5/LICENSE-MIT",
+          "bytes": 1085,
+          "sha256": "b7e650f3fce5c53249d1cdc608b54df156a97edd636cf9d23498d0cfe7aec63e",
+          "sourceMember": "version_check-0.9.5/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/version_check-0.9.5.crate",
+      "sourceBytes": 15554,
+      "sourceSHA256": "0b928f33d975fc6ad9f86c8f283853ad26bdd5b10b7f1542aa2fa15e2289105a",
+      "sourceURL": "https://static.crates.io/crates/version_check/version_check-0.9.5.crate",
+      "version": "0.9.5"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "wyz",
+      "declaredLicense": "MIT",
+      "notices": [
+        {
+          "archiveMember": "notices/wyz-0.5.1/LICENSE.txt",
+          "bytes": 1082,
+          "sha256": "411781fd38700f2357a14126d0ab048164ab881f1dcb335c1bb932e232c9a2f5",
+          "sourceMember": "wyz-0.5.1/LICENSE.txt"
+        }
+      ],
+      "sourceArchive": "sources/crates/wyz-0.5.1.crate",
+      "sourceBytes": 18790,
+      "sourceSHA256": "05f360fc0b24296329c78fda852a1e9ae82de9cf7b27dae4b7f62f118f77b9ed",
+      "sourceURL": "https://static.crates.io/crates/wyz/wyz-0.5.1.crate",
+      "version": "0.5.1"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "zerocopy-derive",
+      "declaredLicense": "BSD-2-Clause OR Apache-2.0 OR MIT",
+      "notices": [
+        {
+          "archiveMember": "notices/zerocopy-derive-0.8.56/LICENSE-APACHE",
+          "bytes": 11350,
+          "sha256": "9d185ac6703c4b0453974c0d85e9eee43e6941009296bb1f5eb0b54e2329e9f3",
+          "sourceMember": "zerocopy-derive-0.8.56/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/zerocopy-derive-0.8.56/LICENSE-BSD",
+          "bytes": 1275,
+          "sha256": "83c1763356e822adde0a2cae748d938a73fdc263849ccff6b27776dff213bd32",
+          "sourceMember": "zerocopy-derive-0.8.56/LICENSE-BSD"
+        },
+        {
+          "archiveMember": "notices/zerocopy-derive-0.8.56/LICENSE-MIT",
+          "bytes": 1060,
+          "sha256": "1a2f5c12ddc934d58956aa5dbdd3255fe55fd957633ab7d0d39e4f0daa73f7df",
+          "sourceMember": "zerocopy-derive-0.8.56/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/zerocopy-derive-0.8.56.crate",
+      "sourceBytes": 105007,
+      "sourceSHA256": "f2ab42fc20575779bd240faa45f94a74256f755c0fa9e89f0ede20d91d0cdfc1",
+      "sourceURL": "https://static.crates.io/crates/zerocopy-derive/zerocopy-derive-0.8.56.crate",
+      "version": "0.8.56"
+    },
+    {
+      "actualCargoSBOMDeclaredScope": "required",
+      "component": "zerocopy",
+      "declaredLicense": "BSD-2-Clause OR Apache-2.0 OR MIT",
+      "notices": [
+        {
+          "archiveMember": "notices/zerocopy-0.8.56/LICENSE-APACHE",
+          "bytes": 11350,
+          "sha256": "9d185ac6703c4b0453974c0d85e9eee43e6941009296bb1f5eb0b54e2329e9f3",
+          "sourceMember": "zerocopy-0.8.56/LICENSE-APACHE"
+        },
+        {
+          "archiveMember": "notices/zerocopy-0.8.56/LICENSE-BSD",
+          "bytes": 1275,
+          "sha256": "83c1763356e822adde0a2cae748d938a73fdc263849ccff6b27776dff213bd32",
+          "sourceMember": "zerocopy-0.8.56/LICENSE-BSD"
+        },
+        {
+          "archiveMember": "notices/zerocopy-0.8.56/LICENSE-MIT",
+          "bytes": 1060,
+          "sha256": "1a2f5c12ddc934d58956aa5dbdd3255fe55fd957633ab7d0d39e4f0daa73f7df",
+          "sourceMember": "zerocopy-0.8.56/LICENSE-MIT"
+        }
+      ],
+      "sourceArchive": "sources/crates/zerocopy-0.8.56.crate",
+      "sourceBytes": 284907,
+      "sourceSHA256": "556764e583adb45a9f8d413c2a147fa7e8d821e48e12b14fd560b607998b75eb",
+      "sourceURL": "https://static.crates.io/crates/zerocopy/zerocopy-0.8.56.crate",
+      "version": "0.8.56"
+    }
+  ],
+  "nativeCargoSBOMSHA256": "ea43c79ef8d3c4af98810be5e4ecf5e709b74b3c0424e720eb51954b22120325",
+  "schema": "carecontinuo-jiter-corresponding-source-and-notices-r1",
+  "wheel": {
+    "binaryIncluded": false,
+    "bytes": 386361,
+    "name": "jiter-0.19.0+jy10.1-cp313-cp313-musllinux_1_2_x86_64.whl",
+    "sha256": "b81f49203b39abedff72a53af4f7aac04d8d617bad7f97622cb48e8f932f9040"
+  }
+}
