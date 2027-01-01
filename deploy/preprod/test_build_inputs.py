@@ -857,10 +857,46 @@ Architectures: amd64 i386
         selected, west_proof = prepare_sources(original, west)
         self.assertEqual(east, selected)
         self.assertEqual(proof, west_proof)
-        for host in ("us-west-1.ec2.archive.ubuntu.com", "us-west-2.ec2.archive.ubuntu.com.example.invalid",
+        for host in ("us-nonregion-1.ec2.archive.ubuntu.com", "us-west-2.ec2.archive.ubuntu.com.example.invalid",
                      "us-west-2.ec2.archive.ubuntu.com@else.invalid"):
             with self.subTest(host=host), self.assertRaises(ValueError):
                 prepare_sources(original, west.replace("us-west-2.ec2.archive.ubuntu.com", host))
+
+    def test_canonical_cloud_init_documented_regions_are_same_signed_https_selection(self):
+        from host_apt_sources import AWS_REGIONS, prepare_sources, uri_role
+        self.assertEqual(len(AWS_REGIONS), 34)
+        original = self.original()
+        expected, _ = prepare_sources(original, self.mirrors())
+        old = "us-east-2.ec2.archive.ubuntu.com"
+        for host, role in (("us-west-1.ec2.archive.ubuntu.com", "canonicalEc2Region"),
+                           ("eu-west-1.ec2.archive.ubuntu.com", "canonicalEc2Region"),
+                           ("us-east-2.clouds.archive.ubuntu.com", "canonicalCloudRegion"),
+                           ("us-east-2a.clouds.archive.ubuntu.com", "canonicalCloudZone")):
+            with self.subTest(role=role):
+                selected, proof = prepare_sources(original, self.mirrors().replace(old, host))
+                self.assertEqual(selected, expected)
+                self.assertEqual(proof["validatedMirrorRoleCounts"], {"fixedOfficialHost": 2, role: 1})
+                self.assertEqual(uri_role("https://" + host + "/ubuntu/"), role)
+
+    def test_rejected_mirror_categories_never_output_or_allow_untrusted_fields(self):
+        from host_apt_sources import prepare_sources
+        old = self.original()
+        for uri, category in (
+            ("https://untrusted.example.invalid/ubuntu/", "unknownHost"),
+            ("http://us-nonregion-1.ec2.archive.ubuntu.com/ubuntu/", "unknownHost"),
+            ("http://us-east-2aa.clouds.archive.ubuntu.com/ubuntu/", "unknownHost"),
+            ("http://us-east-2.ec2.archive.ubuntu.com.example.invalid/ubuntu/", "unknownHost"),
+            ("http://untrusted-value@us-west-1.ec2.archive.ubuntu.com/ubuntu/", "noncanonicalUri"),
+            ("http://us-west-1.ec2.archive.ubuntu.com:8080/ubuntu/", "noncanonicalUri"),
+            ("https://us-west-1.ec2.archive.ubuntu.com/ubuntu/?private-value=1", "noncanonicalUri"),
+            ("https://us-west-1.ec2.archive.ubuntu.com/ubuntu/#private-value", "noncanonicalUri"),
+            ("https://us-west-1.ec2.archive.ubuntu.com/untrusted-path", "noncanonicalUri"),
+            ("http://[untrusted-value/ubuntu/", "malformedUri"),
+        ):
+            with self.subTest(category=category), self.assertRaises(ValueError) as info:
+                prepare_sources(old, self.mirrors() + uri + "\n")
+            self.assertEqual(str(info.exception), "nonofficial Ubuntu source URI (mirror categories " + json.dumps({category: 1},sort_keys=True) + ")")
+            self.assertNotIn(uri, str(info.exception))
 
     def test_complete_actual_policy_resolves_exact_same_two_candidates(self):
         from host_apt_sources import policy_candidate

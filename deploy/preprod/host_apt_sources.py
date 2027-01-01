@@ -15,6 +15,24 @@ HOSTS = {"archive.ubuntu.com", "security.ubuntu.com", "azure.archive.ubuntu.com"
 # The new exact west-2 name was observed in the actual authenticated hosted
 # runner mirror file. This is not a wildcard: only the existing canonical
 # signed HTTPS archive/security endpoints are selected for maintenance.
+# Canonical cloud-init's official Ubuntu mirror templates use ec2_region,
+# availability_zone and region under these two Ubuntu-owned DNS suffixes.
+# Restrict that published shape to AWS's documented commercial region codes
+# (no wildcard region/suffix, GovCloud/China, or arbitrary cloud provider).
+# These original runner entries are never used as our APT destinations:
+# prepare_sources still selects only the fixed signed direct HTTPS archives.
+# https://github.com/canonical/cloud-init/blob/main/config/cloud.cfg.tmpl
+# https://docs.aws.amazon.com/global-infrastructure/latest/regions/aws-regions.html
+# https://docs.aws.amazon.com/AWSEC2/latest/UserGuide/using-regions-availability-zones.html
+AWS_REGIONS = frozenset("""
+    us-east-1 us-east-2 us-west-1 us-west-2 af-south-1 ap-east-1
+    ap-south-2 ap-southeast-3 ap-southeast-5 ap-southeast-4 ap-south-1
+    ap-southeast-6 ap-northeast-3 ap-northeast-2 ap-southeast-1 ap-southeast-2
+    ap-east-2 ap-southeast-7 ap-northeast-1 ca-central-1 ca-west-1 eu-central-1
+    eu-west-1 eu-west-2 eu-south-1 eu-west-3 eu-south-2 eu-north-1 eu-central-2
+    il-central-1 mx-central-1 me-south-1 me-central-1 sa-east-1
+""".split())
+MIRROR_ROLE_NAMES = frozenset({"fixedOfficialHost", "canonicalEc2Region", "canonicalCloudRegion", "canonicalCloudZone"})
 SUITES = {"resolute", "resolute-updates", "resolute-backports", "resolute-security"}
 COMPONENTS = {"main", "universe", "restricted", "multiverse"}
 FIELDS = {"Types", "URIs", "Suites", "Components", "Signed-By", "Architectures", "Enabled"}
@@ -24,24 +42,52 @@ EVIDENCE_FILES = ("ubuntu.sources", "apt-mirrors.txt", "selected.sources",
                   "install.log", "after.tsv")
 
 
+def uri_role(value):
+    # Return only a fixed role/category; neither URI nor a parsed field can
+    # appear in diagnostic output. Never resolve or contact this hostname.
+    try:
+        p = urlsplit(value)
+        if (p.scheme not in {"http", "https"}
+                or p.username is not None or p.password is not None or p.port is not None
+                or p.query or p.fragment or p.path not in {"/ubuntu", "/ubuntu/"}
+                or not p.hostname or p.netloc.lower() != p.hostname
+                or "?" in value or "#" in value):
+            return "noncanonicalUri"
+    except (ValueError, TypeError):
+        return "malformedUri"
+    if p.hostname in HOSTS:
+        return "fixedOfficialHost"
+    label, _, suffix = p.hostname.partition(".")
+    if suffix == "ec2.archive.ubuntu.com" and label in AWS_REGIONS:
+        return "canonicalEc2Region"
+    if suffix == "clouds.archive.ubuntu.com":
+        if label in AWS_REGIONS:
+            return "canonicalCloudRegion"
+        if label[:-1] in AWS_REGIONS and re.fullmatch(r"[a-z]", label[-1:]):
+            return "canonicalCloudZone"
+    return "unknownHost"
+
+
 def validate_uri(value):
-    p = urlsplit(value)
-    if (p.scheme not in {"http", "https"} or p.hostname not in HOSTS
-            or p.username is not None or p.password is not None or p.port is not None
-            or p.query or p.fragment or p.path not in {"/ubuntu", "/ubuntu/"}):
-        raise ValueError("nonofficial Ubuntu source URI")
+    role = uri_role(value)
+    if role not in MIRROR_ROLE_NAMES:
+        raise ValueError("nonofficial Ubuntu source URI (" + role + ")")
 
 
 def mirror_list(text):
-    result = []
+    result, rejected = [], {}
     for line in text.splitlines():
         parts = line.split()
         if not parts or parts[0].startswith("#"):
             continue
         if len(parts) not in (1, 2) or (len(parts) == 2 and not re.fullmatch(r"priority:[1-9][0-9]*", parts[1])):
             raise ValueError("invalid official runner mirror-list entry")
-        validate_uri(parts[0])
+        role = uri_role(parts[0])
+        if role not in MIRROR_ROLE_NAMES:
+            rejected[role] = rejected.get(role, 0) + 1
         result.append(parts[0])
+    if rejected:
+        raise ValueError("nonofficial Ubuntu source URI (mirror categories " + json.dumps(rejected, sort_keys=True) + ")")
     if not result or len(result) != len(set(result)):
         raise ValueError("invalid empty or duplicate runner mirror list")
     return result
@@ -108,8 +154,10 @@ def prepare_sources(text, mirrors=None):
             output.append("\n".join(f"{k}: {v}" for k, v in fields.items()))
     if not {"resolute", "resolute-updates", "resolute-security"} <= observed:
         raise ValueError("official base, updates, and security suites required")
+    mirror_roles = [uri_role(uri) for uri in mirror_uris]
     return "\n\n".join(output)+"\n", {"mirrorIndirection": needs_mirrors,
-            "validatedMirrorCount": len(mirror_uris), "suites": sorted(observed)}
+            "validatedMirrorCount": len(mirror_uris), "suites": sorted(observed),
+            "validatedMirrorRoleCounts": {name: mirror_roles.count(name) for name in sorted(set(mirror_roles))}}
 
 
 def policy_candidate(text):
@@ -177,6 +225,7 @@ def main():
                  selectedSourceSHA256=sha(target), archiveKeyringSHA256=k)
     with (out/"source-provenance.json").open("x", encoding="utf8") as f:
         json.dump(proof, f, indent=2)
+    print("Official Ubuntu mirror validation categories: " + json.dumps(proof["validatedMirrorRoleCounts"], sort_keys=True))
 
 
 if __name__ == "__main__":
