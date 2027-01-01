@@ -1,0 +1,11 @@
+{
+  "actualArchiveEntries": 114,
+  "actualArchiveReopenedAndVerified": true,
+  "binaryWheelIncludedInSourceArchive": false,
+  "bytes": 5544780,
+  "finalReleaseNotClaimed": true,
+  "schema": "carecontinuo-jiter-source-supplement-identity-r1",
+  "sha256": "c6fd13c5a632ff263992bc7f295d5243835b952416b8583c017a645c8e300d69",
+  "sourceAndNoticesArchive": "jiter-maintained-corresponding-source-and-notices-r1.zip",
+  "sourceAvailability": "Original upstream archive URLs and hashes are in SOURCE-INDEX.json; build/test-only exact current source URLs in BUILD-TEST-LOCK-SOURCE-INDEX.json. Original code is available from these official upstream URLs; this repository publishes the maintenance source files and exact license notices. The separately assembled corresponding source supplement is an input to the normal final source package, not a claimed published release asset."
+}

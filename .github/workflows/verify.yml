@@ -25,8 +25,8 @@ jobs:
   verify:
     outputs:
       version: ${{ steps.package.outputs.version }}
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
     env:
       COMPOSE_PROJECT_NAME: carecontinuo-ci
       CARE_WEB_PORT: '18081'
@@ -35,24 +35,38 @@ jobs:
       COMPOSE_FILE: compose.yaml:deploy/compose/verify.yaml
     steps:
       - uses: actions/checkout@v5
+        with:
+          fetch-depth: 2 # PR merge and its exact source-head commit for bounded preverification scope
+      - name: Apply the available official mapped host glibc maintenance update
+        run: bash deploy/preprod/host-apt-repair.sh
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
         with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - uses: astral-sh/setup-uv@68559e99cc807c1eb7e9238fd43a15bba460eec2 # v10.3.3
-        with:
-          version: '0.10.4'
-      - run: ./mvnw -B verify
-      - run: uv run --locked python -m pytest
+          python-version: '3.13'
+      - name: Provision the same official Node runtime without installing bundled npm
+        run: python3 -B deploy/preprod/node_tool.py "$RUNNER_TEMP/care-node-tool"
+      - name: Verify Java with the exact official dual-verified Maven wrapper
+        run: |
+          python3 -B deploy/preprod/maven_tool.py --work "$RUNNER_TEMP/care-maven-tool" --mode verify
+          echo "MAVEN_USER_HOME=$RUNNER_TEMP/care-maven-tool/wrapper-home" >> "$GITHUB_ENV"
+          echo "CARE_MAVEN_REPOSITORY=$RUNNER_TEMP/care-maven-tool/repository" >> "$GITHUB_ENV"
+      - name: Install the exact locked Python test environment and verify
+        run: |
+          python -B install-locked.py --group dev --venv .venv \
+            --work "$RUNNER_TEMP/care-agent-wheel-tools" --inventory "$RUNNER_TEMP/care-agent-installed.json"
+          .venv/bin/python -B -m pytest
         working-directory: agent
-      - run: npm ci --no-audit --no-fund && npm run check && npm run build
+      - name: Materialize the exact Linux web lock and verify existing tasks
         working-directory: web
+        run: |
+          node npm-evidence.mjs > "$RUNNER_TEMP/care-web-npm-platform.json"
+          python3 -B install-npm-locked.py --project . --platform "$RUNNER_TEMP/care-web-npm-platform.json" \
+            --work "$RUNNER_TEMP/care-web-npm-inputs" --inventory "$RUNNER_TEMP/care-web-npm-actual.json"
+          node run-locked-task.mjs check
+          node run-locked-task.mjs build
       - name: Bind candidate images to the tested source
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: |
@@ -62,7 +76,12 @@ jobs:
               "$service" "$GITHUB_SHA" "$GITHUB_SERVER_URL/$GITHUB_REPOSITORY"
           done >> "$RUNNER_TEMP/release-labels.yaml"
           echo "COMPOSE_FILE=$COMPOSE_FILE:$RUNNER_TEMP/release-labels.yaml" >> "$GITHUB_ENV"
-      - run: docker compose up --build --wait --wait-timeout 120
+      - name: Validate stage evidence helpers
+        run: python3 -B -m unittest discover -s deploy/preprod -p 'test_*.py'
+      - name: Build and bind the complete stage graph
+        run: python3 deploy/preprod/build_inputs.py build "$RUNNER_TEMP/care-stage-verify" --project "$COMPOSE_PROJECT_NAME"
+      - run: docker compose up --no-build --pull never --wait --wait-timeout 120
+        id: start_stack
       - name: Check the packaged API and its migrations
         run: |
           docker compose cp api:/app/carecontinuo.jar "$RUNNER_TEMP/carecontinuo.jar"
@@ -88,15 +107,18 @@ jobs:
               print('version=v' + version, file=output)
           PY
         id: package
-      - run: npm run test:e2e
+      - run: node run-locked-task.mjs test:e2e
         working-directory: web
+      - name: Scan the exact running images and their recorded build inputs
+        if: always() && steps.start_stack.outcome == 'success'
+        run: python3 deploy/preprod/build_inputs.py scan "$RUNNER_TEMP/care-stage-verify" --project "$COMPOSE_PROJECT_NAME"
       - name: Save the images that passed the browser suite
         if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
         run: |
           for service in api agent web postgres; do
             docker tag "$COMPOSE_PROJECT_NAME-$service" "carecontinuo-preprod-$service:local"
           done
-          python3 deploy/preprod/scan.py "$RUNNER_TEMP/candidates" --stage-release
+          python3 deploy/preprod/scan.py "$RUNNER_TEMP/candidates" --stage-release --syft-image "$COMPOSE_PROJECT_NAME-syft:local" --stage-evidence "$RUNNER_TEMP/care-stage-verify"
           jq -se 'all(.[]; all(.Results[]?; ((.Vulnerabilities // []) | length) == 0 and ((.Secrets // []) | length) == 0))' \
             "$RUNNER_TEMP"/candidates/{repository,api-platform,api-libraries,web,agent,postgres}.json
       - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
@@ -110,14 +132,24 @@ jobs:
             ${{ runner.temp }}/candidates/postgres.tar
           retention-days: 1
           compression-level: 0
+      - name: Seal exact build evidence before artifact upload
+        if: always()
+        run: python3 deploy/preprod/seal_evidence.py seal "$RUNNER_TEMP/care-stage-verify" "$RUNNER_TEMP/care-stage-verify-sealed" --certificate deploy/preprod/evidence-recipient-v0.3.0-r2.pem --api-reports "$RUNNER_TEMP/candidates" --host-apt-reports "$RUNNER_TEMP/care-host-apt-repair" --maven-ci-report "$RUNNER_TEMP/care-maven-tool/maven-tool.json"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: verify-stage-input-evidence
+          path: ${{ runner.temp }}/care-stage-verify-sealed
+          if-no-files-found: error
+          retention-days: 7
       - if: failure()
         run: docker compose logs --no-color
       - if: always()
         run: docker compose down --volumes
 
   preproduction:
-    runs-on: ubuntu-latest
-    timeout-minutes: 25
+    runs-on: ubuntu-26.04
+    timeout-minutes: 90
     env:
       CARE_PREPROD_ORIGIN: https://127.0.0.1:18443
       CARE_PREPROD_FIXTURES: ../.local/preprod-ci
@@ -126,28 +158,41 @@ jobs:
       CARE_TEST_PYTHON: python3
     steps:
       - uses: actions/checkout@v5
-      - uses: actions/setup-node@48b55a011bda9f5d6aeb4c2d9c7362e8dae4041e # v6.4.0
         with:
-          node-version: '24'
-          cache: npm
-          cache-dependency-path: web/package-lock.json
-      - run: npm ci
+          fetch-depth: 2 # PR merge and its exact source-head commit for bounded preverification scope
+      - name: Apply the available official mapped host glibc maintenance update
+        run: bash deploy/preprod/host-apt-repair.sh
+      - uses: actions/setup-python@6d4fd22b20465ccc0f7354476588e8df7c9ca0e0 # v7.1.0
+        with:
+          python-version: '3.13'
+      - name: Provision the same official Node runtime without installing bundled npm
+        run: python3 -B deploy/preprod/node_tool.py "$RUNNER_TEMP/care-node-tool"
+      - name: Materialize preproduction browser dependencies from exact lock
         working-directory: web
+        run: |
+          node npm-evidence.mjs > "$RUNNER_TEMP/care-web-npm-platform.json"
+          python3 -B install-npm-locked.py --project . --platform "$RUNNER_TEMP/care-web-npm-platform.json" \
+            --work "$RUNNER_TEMP/care-web-npm-inputs" --inventory "$RUNNER_TEMP/care-web-npm-actual.json"
       - uses: actions/setup-java@v5
         with:
           distribution: temurin
           java-version: '21'
-          cache: maven
-      - run: ./mvnw -B dependency:resolve
+      - name: Resolve Java dependencies with the same exact Maven wrapper
+        run: |
+          python3 -B deploy/preprod/maven_tool.py --work "$RUNNER_TEMP/care-maven-tool" --mode resolve
+          echo "MAVEN_USER_HOME=$RUNNER_TEMP/care-maven-tool/wrapper-home" >> "$GITHUB_ENV"
+          echo "CARE_MAVEN_REPOSITORY=$RUNNER_TEMP/care-maven-tool/repository" >> "$GITHUB_ENV"
       - run: python3 deploy/preprod/prepare.py .local/preprod-ci
-      - run: docker compose --project-directory . -f deploy/compose/preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" build
+      - name: Build and bind the preproduction stage graph
+        run: python3 deploy/preprod/build_inputs.py build "$RUNNER_TEMP/care-stage-preproduction" --project "$CARE_PREPROD_PROJECT" --preprod --env-file .local/preprod-ci/compose.env
       - run: docker compose --project-directory . -f deploy/compose/preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" up --no-build --wait --wait-timeout 180
+        id: start_stack
       - run: |
           curl --fail --silent --show-error --retry 15 --retry-all-errors --retry-delay 2 \
             --cacert .local/preprod-ci/tls_cert.pem -o /dev/null \
             "$CARE_PREPROD_ORIGIN/id/realms/care/.well-known/openid-configuration"
           python3 deploy/preprod/control.py --env-file .local/preprod-ci/compose.env --project "$CARE_PREPROD_PROJECT" seed --patients 25
-      - run: npx playwright test -c playwright.preprod.config.ts
+      - run: node run-locked-task.mjs test:e2e -c playwright.preprod.config.ts
         working-directory: web
       - name: Exercise the pressure fixture on the migrated schema
         run: |
@@ -187,7 +232,20 @@ jobs:
                 ($backup[0].counts | {patients, appointments, followups, versions, old_schema})'
           docker compose --project-directory . -f deploy/compose/preprod.yaml --env-file .local/preprod-ci/compose.env -p "$CARE_PREPROD_PROJECT" exec -T postgres \
             psql -XAt -U postgres -d care_preprod -c "SELECT count(*) FROM pg_database WHERE datname ~ '^care_(restore|upgrade)_'" | grep -x 0
-      - run: python3 deploy/preprod/scan.py .local/preprod-ci/security --env-file .local/preprod-ci/compose.env --project "$CARE_PREPROD_PROJECT"
+      - run: python3 deploy/preprod/scan.py .local/preprod-ci/security --env-file .local/preprod-ci/compose.env --project "$CARE_PREPROD_PROJECT" --stage-evidence "$RUNNER_TEMP/care-stage-preproduction"
+      - name: Scan actual preproduction build stages and identity provider
+        if: always() && steps.start_stack.outcome == 'success'
+        run: python3 deploy/preprod/build_inputs.py scan "$RUNNER_TEMP/care-stage-preproduction" --project "$CARE_PREPROD_PROJECT" --preprod --env-file .local/preprod-ci/compose.env
+      - name: Seal actual preproduction evidence before artifact upload
+        if: always()
+        run: python3 deploy/preprod/seal_evidence.py seal "$RUNNER_TEMP/care-stage-preproduction" "$RUNNER_TEMP/care-stage-preproduction-sealed" --certificate deploy/preprod/evidence-recipient-v0.3.0-r2.pem --api-reports .local/preprod-ci/security --host-apt-reports "$RUNNER_TEMP/care-host-apt-repair" --maven-ci-report "$RUNNER_TEMP/care-maven-tool/maven-tool.json"
+      - uses: actions/upload-artifact@b7c566a772e6b6bfb58ed0dc250532a479d7789f # v6.0.0
+        if: always()
+        with:
+          name: preproduction-stage-input-evidence
+          path: ${{ runner.temp }}/care-stage-preproduction-sealed
+          if-no-files-found: error
+          retention-days: 7
       - if: always()
         run: |
           if test -f .local/preprod-ci/compose.env; then
@@ -197,7 +255,7 @@ jobs:
   stage-release:
     needs: [verify, preproduction]
     if: github.event_name == 'workflow_dispatch' && github.ref == 'refs/heads/main'
-    runs-on: ubuntu-latest
+    runs-on: ubuntu-26.04
     permissions:
       contents: write
     env:

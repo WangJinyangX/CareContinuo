@@ -1,0 +1,3848 @@
+{
+  "baseSHA": "9a74b94c2b3d8070b9afb37dbbd7ad7eb4246642",
+  "candidateParentSHA": "048120ed1772c5e2b3b3e5511060e7b82990fe42",
+  "formalReleaseScope": {
+    "version": "v0.3.0",
+    "reviewedPreverificationHead": "048120ed1772c5e2b3b3e5511060e7b82990fe42",
+    "reviewedPreverificationRunID": "53096642251",
+    "independentFormalReviewReceiptSHA256": "180e17696dbd7b97785ae31522d8d7f7ed832c5ec65eb63cc587257c1226ed42",
+    "pomSHA256": "3087d5e1a42063fa1da4d1b5b4983fc4b9df2263f69b24265c47cb74bd0ecd00"
+  },
+  "currentMaintenanceObservation": {
+    "actualPriorRun": 53080563772,
+    "actualSourceHead": "e0f75c08005bf5e7e67715d1e0c4eed8f102445b",
+    "actualVendoredNormExternalFixed": "0.39.0",
+    "currentOfficialHTTPMetadataReceiptSHA256": "731650225b8e3b6ba165bfcd5a2d389687143086063a2e104b74f623cf0bb92f",
+    "currentPublicProjectionReceiptSHA256": "ab2fda307ab2fd7ad790df38f0d75e1589ce4a7c7f49af26d32d4bdd70e621b8",
+    "host": [
+      {
+        "coordinate": "gcc-16",
+        "currentOfficial26_04Status": "Vulnerable",
+        "id": "UBUNTU-CVE-2026-114690",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-114690",
+        "version": "16-20260322-1ubuntu1.1"
+      },
+      {
+        "coordinate": "gcc-16",
+        "currentOfficial26_04Status": "Vulnerable",
+        "id": "UBUNTU-CVE-2026-114691",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-114691",
+        "version": "16-20260322-1ubuntu1.1"
+      },
+      {
+        "coordinate": "gcc-16",
+        "currentOfficial26_04Status": "Vulnerable",
+        "id": "UBUNTU-CVE-2026-115455",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-115455",
+        "version": "16-20260322-1ubuntu1.1"
+      },
+      {
+        "coordinate": "gcc-16",
+        "currentOfficial26_04Status": "Vulnerable",
+        "id": "UBUNTU-CVE-2026-115456",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-115456",
+        "version": "16-20260322-1ubuntu1.1"
+      },
+      {
+        "coordinate": "gcc-16",
+        "currentOfficial26_04Status": "Vulnerable",
+        "id": "UBUNTU-CVE-2026-125709",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-125709",
+        "version": "16-20260322-1ubuntu1.1"
+      },
+      {
+        "coordinate": "glibc",
+        "currentOfficial26_04Status": "Vulnerable, fix deferred",
+        "id": "UBUNTU-CVE-2026-121757",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-121757",
+        "version": "2.43-2ubuntu2.9"
+      },
+      {
+        "coordinate": "glibc",
+        "currentOfficial26_04Status": "Vulnerable, fix deferred",
+        "id": "UBUNTU-CVE-2026-145112",
+        "officialURL": "https://ubuntu.com/security/CVE-2026-145112",
+        "version": "2.43-2ubuntu2.9"
+      }
+    ],
+    "keycloakCurrentOfficialImagePublicFiveFieldIntersection": 63,
+    "keycloakOfficialLatest": "26.8.4",
+    "keycloakOfficialLatestURL": "https://www.keycloak.org/downloads",
+    "legacyDockerOfficialLatest": {
+      "bytes": 204,
+      "endpoint": "https://proxy.golang.org/github.com/docker/docker/@latest",
+      "httpStatus": 200,
+      "sha256": "2b6e631e69df7fb00d2f72e4784953926dd639fdde516db1ab0750deb065f81e",
+      "time": "2025-11-05T14:19:32Z",
+      "version": "v28.5.2+incompatible"
+    },
+    "noGenericWaiver": true,
+    "noSourceOrPromotionApprovalClaim": true,
+    "observedAtUTC": "2027-01-01T03:50:51Z",
+    "officialGoRelease": "1.27.5",
+    "officialGoReleaseURL": "https://go.dev/doc/devel/release",
+    "officialMuslWheelStaticReceiptSHA256": "1ed09dfadbb95229733dad20d67e9d7d3681cccc0679b302644fc2b6d7576b2b",
+    "paste": {
+      "actualNotDeclaredInMaintainedWheelSBOM": true,
+      "coordinate": [
+        "paste",
+        "1.0.15"
+      ],
+      "id": "RUSTSEC-2024-0436",
+      "officialURL": "https://rustsec.org/advisories/RUSTSEC-2024-0436.html",
+      "status": "unmaintained informational; no patched versions"
+    },
+    "priorKeycloakOfficialVendorReceiptSHA256": "940b7c509dd383dd10dcd3680183cc2868ce2d008b0849ccd1eb1802c775908f",
+    "priorReviewedExactHostAndToolEvidenceRetained": true,
+    "publisherCorePage": "https://pypi.org/project/pydantic_core/",
+    "publisherLatestPydantic": "2.14.4",
+    "publisherLatestPydanticCore": "2.50.5",
+    "publisherPydanticPage": "https://pypi.org/project/pydantic/",
+    "pythonNative": [
+      {
+        "coordinate": [
+          "serde_json",
+          "1.0.151"
+        ],
+        "id": "RUSTSEC-2026-0649",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0649.html",
+        "underlyingFixedVersion": "1.0.157"
+      },
+      {
+        "coordinate": [
+          "serde_json",
+          "1.0.151"
+        ],
+        "id": "RUSTSEC-2026-0650",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0650.html",
+        "underlyingFixedVersion": "1.0.157"
+      },
+      {
+        "coordinate": [
+          "serde_json",
+          "1.0.151"
+        ],
+        "id": "RUSTSEC-2026-0659",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0659.html",
+        "underlyingFixedVersion": "1.0.156"
+      },
+      {
+        "coordinate": [
+          "url",
+          "2.5.8"
+        ],
+        "id": "RUSTSEC-2026-0592",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0592.html",
+        "underlyingFixedVersion": "2.5.9"
+      }
+    ],
+    "schema": "care-pr35-current-official-maintenance-reverification-20270101",
+    "syftRemainingUnconfirmed": true,
+    "unboundPydanticGccLibraryStillIncomplete": true
+  },
+  "currentOfficialMaintenancePreverificationReceiptSHA256": "90cd6cca34e272a6aa71f7b8741a7fe8b7e8be1a16161c64c3052ee519b3d9bd",
+  "currentSyftAuxiliaryObservation": {
+    "actualBinarySHA256": "63a6c6a7bf1a5f0061d2ada4aea3ee460ced962ab64fb7e8fc9ac0534c7a6c1f",
+    "actualMaintenanceProfile": "1.58.0-carecontinuo.2",
+    "actualPreviousOfficialPolicyWindowAndEvidenceRetained": "6923f86c4d85f8460916ff428a36dd274439d53e0b722f1adfb8a7250d9d562a",
+    "actualPublicProjectionReceiptSHA256": "c58d6c3254422701e5a17370eb788d0cae5d1e0158b4aeea16381e829c5e64a4",
+    "actualRecipeSHA256": "13b6170b9cfb766b0f1408e624f58ecfcc558581c7ba6b5b370aa09b8b97b1f1",
+    "actualRun": 53085018363,
+    "currentOfficialRelease": {
+      "actualDerivedUpstreamVersion": "v1.58.0",
+      "actualProjectMaintenanceProfile": "1.58.0-carecontinuo.2",
+      "bytes": 190,
+      "endpoint": "https://proxy.golang.org/github.com/anchore/syft/@latest",
+      "httpStatus": 200,
+      "latest": "v1.58.0",
+      "noCompatibleNewOfficialWholeReleasePublished": true,
+      "observedUTC": "2027-01-01T04:21:56.382865+00:00",
+      "published": "2026-12-16T19:13:29Z",
+      "schema": "care-current-syft-official-same-tool-release-v1",
+      "sha256": "2c85ee4294120d2457244f4ae66d6964c6632898ab74a0555870f09a0c713204",
+      "underlyingModuleRiskNotClaimedFixed": true
+    },
+    "currentOfficialReleaseReceiptSHA256": "8aba7c6bed8cd6576d2c4656bce1895b5e00dd7e4a89c31c1354c9f529b8be99",
+    "entireRawRetained": true,
+    "exactPublicRemaining10": [
+      {
+        "id": "GHSA-685w-q87j-wqw3",
+        "package": "github.com/docker/distribution",
+        "reason": "actual-role-difference",
+        "version": "2.8.3+incompatible"
+      },
+      {
+        "id": "GO-2026-6778",
+        "package": "github.com/docker/distribution",
+        "reason": "actual-role-difference",
+        "version": "2.8.3+incompatible"
+      },
+      {
+        "id": "GO-2026-6940",
+        "package": "github.com/gobwas/ws",
+        "reason": "actual-role-difference",
+        "version": "1.2.1"
+      },
+      {
+        "id": "GO-2026-7150",
+        "package": "github.com/gobwas/ws",
+        "reason": "actual-role-difference",
+        "version": "1.2.1"
+      },
+      {
+        "id": "GHSA-6gx8-r37x-4vw8",
+        "package": "github.com/grpc-ecosystem/grpc-gateway",
+        "reason": "no-reviewed-scope",
+        "version": "1.16.0"
+      },
+      {
+        "id": "GO-2026-7077",
+        "package": "github.com/pkg/sftp",
+        "reason": "actual-role-difference",
+        "version": "1.10.1"
+      },
+      {
+        "id": "GO-2026-5320",
+        "package": "github.com/yuin/goldmark",
+        "reason": "actual-role-difference",
+        "version": "1.4.13"
+      },
+      {
+        "id": "GO-2026-6107",
+        "package": "go.etcd.io/etcd/client/pkg/v3",
+        "reason": "actual-role-difference",
+        "version": "3.5.1"
+      },
+      {
+        "id": "GHSA-fjhj-hvgg-j937",
+        "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+        "reason": "no-reviewed-scope",
+        "version": "1.48.0"
+      },
+      {
+        "id": "GO-2026-5781",
+        "package": "rsc.io/pdf",
+        "reason": "audit-source-only",
+        "version": "0.1.1"
+      }
+    ],
+    "nativeSourceGapNotWaived": true,
+    "noPromotionApproval": true,
+    "observedBuildConfigDigest": "sha256:5d278ba980c2992f9282e76054707693261814edc1018d4408f4665ce2e5f331",
+    "observedBuildCoverage": {
+      "languagePackages": 1393,
+      "osPackages": 18,
+      "sbomComponents": 1465
+    },
+    "observedBuildRawCounts": {
+      "CRITICAL": 14,
+      "HIGH": 104,
+      "LOW": 18,
+      "MEDIUM": 91,
+      "UNKNOWN": 0
+    },
+    "observedFinalConfigDigest": "sha256:c6ceaccbfcb4eb162c9b9d077ccad8d3662f8be2e4a825a5b5051b5714198b0f",
+    "observedFinalCoverage": {
+      "languagePackages": 298,
+      "osPackages": 17,
+      "sbomComponents": 317
+    },
+    "observedFinalRawCounts": {
+      "CRITICAL": 0,
+      "HIGH": 0,
+      "LOW": 0,
+      "MEDIUM": 0,
+      "UNKNOWN": 0
+    },
+    "schema": "care-actual-syft-separate-build-and-auxiliary-public-current-scope-r1",
+    "sourceHead": "ff46a3127bbf92abe609cb4a00b0bdaf7f3cba55"
+  },
+  "expiresAt": "2027-01-02T03:50:51Z",
+  "go5970": {
+    "jobs": {
+      "preproduction": {
+        "syft": {
+          "actualCompilationExactVendorPackagePresent": true,
+          "actualCompilationGraphSHA256": "479db25f01cfd86771cd7e17f86e7bf7184811dcb5f49345a6bd870de23b8c15",
+          "actualTestExactVendorPackagePresent": true,
+          "actualTestGraphSHA256": "406282a4384de7bf9c15fea32a5dbd9af35e733123ba6ffb22fb410a4d313fe2",
+          "currentVendorRecord": [
+            "golang.org/x/text",
+            "0.37.0",
+            "2026-12-19T13:12:48.073289Z"
+          ],
+          "otherSameIDHistoricalRowsRetained": 15,
+          "scannerBinarySHA256": "d8b4b5fa34a53f0510739876a2abe278be46af7ea4a9e0a34eb39d1332fdc627"
+        },
+        "trivy": {
+          "actualCompilationExactVendorPackagePresent": true,
+          "actualCompilationGraphSHA256": "ea2f509a466d6703757cc002778407b41ec8ef33d0ed1b28afafdacb8610319d",
+          "actualTestExactVendorPackagePresent": true,
+          "actualTestGraphSHA256": "bff7ce5390324b9f2cb7fe57cc41cde28e649a94f17593f53169de406ebc8187",
+          "currentVendorRecord": [
+            "golang.org/x/text",
+            "0.37.0",
+            "2026-12-19T13:12:48.073289Z"
+          ],
+          "otherSameIDHistoricalRowsRetained": 5,
+          "scannerBinarySHA256": "46af8d7b0ecfcd274103e29e90a935e862bf9707159f8faee8219e4763021e52"
+        }
+      },
+      "verify": {
+        "syft": {
+          "actualCompilationExactVendorPackagePresent": true,
+          "actualCompilationGraphSHA256": "479db25f01cfd86771cd7e17f86e7bf7184811dcb5f49345a6bd870de23b8c15",
+          "actualTestExactVendorPackagePresent": true,
+          "actualTestGraphSHA256": "406282a4384de7bf9c15fea32a5dbd9af35e733123ba6ffb22fb410a4d313fe2",
+          "currentVendorRecord": [
+            "golang.org/x/text",
+            "0.37.0",
+            "2026-12-19T13:12:48.073289Z"
+          ],
+          "otherSameIDHistoricalRowsRetained": 15,
+          "scannerBinarySHA256": "d8b4b5fa34a53f0510739876a2abe278be46af7ea4a9e0a34eb39d1332fdc627"
+        },
+        "trivy": {
+          "actualCompilationExactVendorPackagePresent": true,
+          "actualCompilationGraphSHA256": "ea2f509a466d6703757cc002778407b41ec8ef33d0ed1b28afafdacb8610319d",
+          "actualTestExactVendorPackagePresent": true,
+          "actualTestGraphSHA256": "bff7ce5390324b9f2cb7fe57cc41cde28e649a94f17593f53169de406ebc8187",
+          "currentVendorRecord": [
+            "golang.org/x/text",
+            "0.37.0",
+            "2026-12-19T13:12:48.073289Z"
+          ],
+          "otherSameIDHistoricalRowsRetained": 5,
+          "scannerBinarySHA256": "46af8d7b0ecfcd274103e29e90a935e862bf9707159f8faee8219e4763021e52"
+        }
+      }
+    },
+    "officialDetailSHA256": "95752dc5099d331ff845b70318e9de7f3397641ef89ec1e7aa17a7a15e35d7a7",
+    "officialID": "GO-2026-5970",
+    "officialPackage": "golang.org/x/text",
+    "officialVendorVersion": "0.37.0",
+    "priorOfficialSupportedLineBlockerSHA256": "2c617a2a04c76e64af6cc1857c22ee5ac6831ea74a9a9fa15444d58b30bd634e",
+    "providerModified": "2026-12-19T13:12:48.073289Z",
+    "vendorTreeKnownCompilers": "Go1.27.5 official currently supported tar, same pinned vendor 0.37; no official supported1.27.5 or1.26.12 norm backport, prior exact public official lineage review retained. Known actual tool source roles; not claiming affected function or symbol reached in scanner binary."
+  },
+  "goNormTwoOfficialRecordScopeSHA256": "3e1b1d474b4bf2b67e40eed127ad7fec8d3f9ffa13105778b90edbdddf957a53",
+  "host": {
+    "jobs": {
+      "preproduction": {
+        "actualDistribution": {
+          "id": "ubuntu",
+          "version": "26.04"
+        },
+        "actualGlibc": "2.43",
+        "actualNodeFileSHA256": {
+          "bytes": 126954960,
+          "sha256": "33a44002e9325102d5c6b62ded489d780fa5de598991538bc3c83187718ce48f"
+        },
+        "rows": [
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libstdc++6:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "9826542a63cefe21e708c0aaad18735c933607bcb34658ac00bfffe95ff4a53d"
+              },
+              {
+                "binary": "libgcc-s1:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "7ed34545a1bca7aea0b4f2cb1de252f38ad5f2eccf376e87fd286449f5e3d56d"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-114690",
+            "officialModified": "2026-12-17T15:17:02.060237205Z",
+            "officialRawSHA256": "e35722873dd9f981d0a82df98a613047987c357710489f455bfc9472cc040a2a",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-17T15:17:02.060237Z",
+            "source": "gcc-16",
+            "sourceVersion": "16-20260322-1ubuntu1.1"
+          },
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libstdc++6:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "9826542a63cefe21e708c0aaad18735c933607bcb34658ac00bfffe95ff4a53d"
+              },
+              {
+                "binary": "libgcc-s1:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "7ed34545a1bca7aea0b4f2cb1de252f38ad5f2eccf376e87fd286449f5e3d56d"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-114691",
+            "officialModified": "2026-12-17T15:16:43.252309351Z",
+            "officialRawSHA256": "013925bba6babf0099a47e7cef86ba2e39bc1181ab4dd94461ab462b3533ca0f",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-17T15:16:43.252309Z",
+            "source": "gcc-16",
+            "sourceVersion": "16-20260322-1ubuntu1.1"
+          },
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libstdc++6:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "9826542a63cefe21e708c0aaad18735c933607bcb34658ac00bfffe95ff4a53d"
+              },
+              {
+                "binary": "libgcc-s1:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "7ed34545a1bca7aea0b4f2cb1de252f38ad5f2eccf376e87fd286449f5e3d56d"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-115455",
+            "officialModified": "2026-12-17T15:16:51.954932003Z",
+            "officialRawSHA256": "3b57b0b177fc161933d37ce0278666bda96641fc8ebe749b524b263084e483d6",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-17T15:16:51.954932Z",
+            "source": "gcc-16",
+            "sourceVersion": "16-20260322-1ubuntu1.1"
+          },
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libstdc++6:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "9826542a63cefe21e708c0aaad18735c933607bcb34658ac00bfffe95ff4a53d"
+              },
+              {
+                "binary": "libgcc-s1:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "7ed34545a1bca7aea0b4f2cb1de252f38ad5f2eccf376e87fd286449f5e3d56d"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-115456",
+            "officialModified": "2026-12-17T15:16:51.955912686Z",
+            "officialRawSHA256": "35e7d3eff2aa99746e722249607c0eae1418638575bd0e2e4fe2da442478df68",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-17T15:16:51.955912Z",
+            "source": "gcc-16",
+            "sourceVersion": "16-20260322-1ubuntu1.1"
+          },
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libstdc++6:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "9826542a63cefe21e708c0aaad18735c933607bcb34658ac00bfffe95ff4a53d"
+              },
+              {
+                "binary": "libgcc-s1:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "7ed34545a1bca7aea0b4f2cb1de252f38ad5f2eccf376e87fd286449f5e3d56d"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-125709",
+            "officialModified": "2026-12-17T15:15:58.652279618Z",
+            "officialRawSHA256": "42f6685c5fdf1331ed46bc618c268c99f3686a18d0e9a91e00a5afdac1860648",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-17T15:15:58.652279Z",
+            "source": "gcc-16",
+            "sourceVersion": "16-20260322-1ubuntu1.1"
+          },
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "b37443f600e4ff83cf5a5ad7fe200b969fc3bda200a61c52ba81d5ea301037b9"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "ca64350281f171e402c3347e37ef0a7ee50d5dff058314d46766d4f78ac6370f"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "87b45739eed65a16fe28448aad9f82d74e24f14e9a08bb6433c16dce06186ff6"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "1904f55c5af624e88a9c6076fec98c4a572dab9aeba0cb77ebe57bdb4e404823"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "10d52e19d063efc1186f044b4b37a40b8831cd00b72b4bec24e0c78d156ee668"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-121757",
+            "officialModified": "2026-12-24T08:49:09.107785449Z",
+            "officialRawSHA256": "64f350d3e4b1b273b42f853200bcbe4e9ea02c3cb081689fcc061adf4617bfdf",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-24T08:49:09.107785Z",
+            "source": "glibc",
+            "sourceVersion": "2.43-2ubuntu2.9"
+          },
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "b37443f600e4ff83cf5a5ad7fe200b969fc3bda200a61c52ba81d5ea301037b9"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "ca64350281f171e402c3347e37ef0a7ee50d5dff058314d46766d4f78ac6370f"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "87b45739eed65a16fe28448aad9f82d74e24f14e9a08bb6433c16dce06186ff6"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "1904f55c5af624e88a9c6076fec98c4a572dab9aeba0cb77ebe57bdb4e404823"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "10d52e19d063efc1186f044b4b37a40b8831cd00b72b4bec24e0c78d156ee668"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-145112",
+            "officialModified": "2026-12-24T08:49:49.016815450Z",
+            "officialRawSHA256": "454ed0f69549ff159c90fe4ccc25c67699c7501c99a258dbdb99ea07457b9424",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-24T08:49:49.016815Z",
+            "source": "glibc",
+            "sourceVersion": "2.43-2ubuntu2.9"
+          }
+        ]
+      },
+      "verify": {
+        "actualDistribution": {
+          "id": "ubuntu",
+          "version": "26.04"
+        },
+        "actualGlibc": "2.43",
+        "actualNodeFileSHA256": {
+          "bytes": 126954960,
+          "sha256": "33a44002e9325102d5c6b62ded489d780fa5de598991538bc3c83187718ce48f"
+        },
+        "rows": [
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libstdc++6:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "9826542a63cefe21e708c0aaad18735c933607bcb34658ac00bfffe95ff4a53d"
+              },
+              {
+                "binary": "libgcc-s1:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "7ed34545a1bca7aea0b4f2cb1de252f38ad5f2eccf376e87fd286449f5e3d56d"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-114690",
+            "officialModified": "2026-12-17T15:17:02.060237205Z",
+            "officialRawSHA256": "e35722873dd9f981d0a82df98a613047987c357710489f455bfc9472cc040a2a",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-17T15:17:02.060237Z",
+            "source": "gcc-16",
+            "sourceVersion": "16-20260322-1ubuntu1.1"
+          },
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libstdc++6:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "9826542a63cefe21e708c0aaad18735c933607bcb34658ac00bfffe95ff4a53d"
+              },
+              {
+                "binary": "libgcc-s1:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "7ed34545a1bca7aea0b4f2cb1de252f38ad5f2eccf376e87fd286449f5e3d56d"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-114691",
+            "officialModified": "2026-12-17T15:16:43.252309351Z",
+            "officialRawSHA256": "013925bba6babf0099a47e7cef86ba2e39bc1181ab4dd94461ab462b3533ca0f",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-17T15:16:43.252309Z",
+            "source": "gcc-16",
+            "sourceVersion": "16-20260322-1ubuntu1.1"
+          },
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libstdc++6:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "9826542a63cefe21e708c0aaad18735c933607bcb34658ac00bfffe95ff4a53d"
+              },
+              {
+                "binary": "libgcc-s1:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "7ed34545a1bca7aea0b4f2cb1de252f38ad5f2eccf376e87fd286449f5e3d56d"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-115455",
+            "officialModified": "2026-12-17T15:16:51.954932003Z",
+            "officialRawSHA256": "3b57b0b177fc161933d37ce0278666bda96641fc8ebe749b524b263084e483d6",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-17T15:16:51.954932Z",
+            "source": "gcc-16",
+            "sourceVersion": "16-20260322-1ubuntu1.1"
+          },
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libstdc++6:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "9826542a63cefe21e708c0aaad18735c933607bcb34658ac00bfffe95ff4a53d"
+              },
+              {
+                "binary": "libgcc-s1:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "7ed34545a1bca7aea0b4f2cb1de252f38ad5f2eccf376e87fd286449f5e3d56d"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-115456",
+            "officialModified": "2026-12-17T15:16:51.955912686Z",
+            "officialRawSHA256": "35e7d3eff2aa99746e722249607c0eae1418638575bd0e2e4fe2da442478df68",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-17T15:16:51.955912Z",
+            "source": "gcc-16",
+            "sourceVersion": "16-20260322-1ubuntu1.1"
+          },
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libstdc++6:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "9826542a63cefe21e708c0aaad18735c933607bcb34658ac00bfffe95ff4a53d"
+              },
+              {
+                "binary": "libgcc-s1:amd64",
+                "binaryVersion": "16-20260322-1ubuntu1.1",
+                "fileSHA256": "7ed34545a1bca7aea0b4f2cb1de252f38ad5f2eccf376e87fd286449f5e3d56d"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-125709",
+            "officialModified": "2026-12-17T15:15:58.652279618Z",
+            "officialRawSHA256": "42f6685c5fdf1331ed46bc618c268c99f3686a18d0e9a91e00a5afdac1860648",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-17T15:15:58.652279Z",
+            "source": "gcc-16",
+            "sourceVersion": "16-20260322-1ubuntu1.1"
+          },
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "b37443f600e4ff83cf5a5ad7fe200b969fc3bda200a61c52ba81d5ea301037b9"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "ca64350281f171e402c3347e37ef0a7ee50d5dff058314d46766d4f78ac6370f"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "87b45739eed65a16fe28448aad9f82d74e24f14e9a08bb6433c16dce06186ff6"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "1904f55c5af624e88a9c6076fec98c4a572dab9aeba0cb77ebe57bdb4e404823"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "10d52e19d063efc1186f044b4b37a40b8831cd00b72b4bec24e0c78d156ee668"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-121757",
+            "officialModified": "2026-12-24T08:49:09.107785449Z",
+            "officialRawSHA256": "64f350d3e4b1b273b42f853200bcbe4e9ea02c3cb081689fcc061adf4617bfdf",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-24T08:49:09.107785Z",
+            "source": "glibc",
+            "sourceVersion": "2.43-2ubuntu2.9"
+          },
+          {
+            "actualMappedBinaryRoles": [
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "b37443f600e4ff83cf5a5ad7fe200b969fc3bda200a61c52ba81d5ea301037b9"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "ca64350281f171e402c3347e37ef0a7ee50d5dff058314d46766d4f78ac6370f"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "87b45739eed65a16fe28448aad9f82d74e24f14e9a08bb6433c16dce06186ff6"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "1904f55c5af624e88a9c6076fec98c4a572dab9aeba0cb77ebe57bdb4e404823"
+              },
+              {
+                "binary": "libc6:amd64",
+                "binaryVersion": "2.43-2ubuntu2.9",
+                "fileSHA256": "10d52e19d063efc1186f044b4b37a40b8831cd00b72b4bec24e0c78d156ee668"
+              }
+            ],
+            "fixedVersions": [],
+            "id": "UBUNTU-CVE-2026-145112",
+            "officialModified": "2026-12-24T08:49:49.016815450Z",
+            "officialRawSHA256": "454ed0f69549ff159c90fe4ccc25c67699c7501c99a258dbdb99ea07457b9424",
+            "officialSupportedNoNewPublishedSource": true,
+            "providerModified": "2026-12-24T08:49:49.016815Z",
+            "source": "glibc",
+            "sourceVersion": "2.43-2ubuntu2.9"
+          }
+        ]
+      }
+    },
+    "officialDetailReceiptSHA256": "6c2d1f84269753be716430988b0fb00260bc288b13d01f7cf70a87a293c07be7",
+    "officialPublishedCurrentReceiptSHA256": "39aa636b522d4228d82742345226ed91228c6f62d1015ec59a80be5b16a63ed6",
+    "officialSourceVersions": {
+      "gcc-16": [
+        "16-20260322-1ubuntu1.1"
+      ],
+      "glibc": [
+        "2.43-2ubuntu2.9"
+      ]
+    },
+    "riskRole": "Actual disposable hosted Ubuntu26.04 CI Node dynamic library source packages, not a shipped application container. All seven current raw records retained and actual affected function reachability not inferred. Existing isolated hosted runner/official targeted update; supported alternative current Ubuntu24.04 also nonzero in prior official proof, no lower verified risk."
+  },
+  "jiterCurrentLockedSourceScope": {
+    "actualNotDeclaredInMaintainedWheelSBOM": true,
+    "coordinate": [
+      "paste",
+      "1.0.15"
+    ],
+    "id": "RUSTSEC-2024-0436",
+    "maintainedVersion": "0.19.0+jy10.1",
+    "maintainedWheelSHA256": "sha256:b81f49203b39abedff72a53af4f7aac04d8d617bad7f97622cb48e8f932f9040",
+    "officialURL": "https://rustsec.org/advisories/RUSTSEC-2024-0436.html",
+    "status": "unmaintained informational; no patched versions"
+  },
+  "keycloak": {
+    "actualOfficialImage": {
+      "configDigest": "sha256:a9a9f9809a5131a7c115ef7edbdbe94adda9ecf268c3585d605d7eeab03b47c0",
+      "expectedManifestDigest": "sha256:0e7db0ed311b10b5e379c6a6315a6c107b05e58e4b2eeb3ee551a9d2c8400f4f",
+      "id": "sha256:d6fa62cdbf02f731d58ecc23d26dc90d3696a7bd839d6452189ad19b454bb165",
+      "layers": [
+        "sha256:fcb61ec2a2e09e0a14974d06b94b728d5464de3b23d2ccbfafba47e2589d6e31",
+        "sha256:0e36aaf23666a1b72483e1b5acf05ef5871c956fc44a7898a4c5591550086afb",
+        "sha256:a9dc1e84b635f6e8a338fa79854c0dee5cfdeaf043b50af7f07c81c5dd15d409",
+        "sha256:de928c4787bc7a49e713f3f5a7254f54ba5a8e3c795e11490d773184055595b0"
+      ],
+      "platform": "linux/amd64",
+      "platformId": "sha256:0e7db0ed311b10b5e379c6a6315a6c107b05e58e4b2eeb3ee551a9d2c8400f4f"
+    },
+    "currentActualRole": "Actual CI synthetic preproduction identity provider. Source-configured container only identity internal network, no direct published port, web loopback TLS and narrow public resource/realm proxy; live Compose has no embedded Keycloak. Network isolation here is source configuration plus actual business regression, not a new actual exploit/reachability test. Risk remains on exposed auth routes and JDK/OS.",
+    "javaRaw1": {
+      "FixedVersion": "1.67.0",
+      "InstalledVersion": "1.62.0",
+      "LastModifiedDate": "2026-11-02T21:17:26.583Z",
+      "PkgName": "io.opentelemetry:opentelemetry-api",
+      "Severity": "MEDIUM",
+      "Status": "fixed",
+      "VulnerabilityID": "CVE-2026-118259",
+      "sameSupportedKeycloak26.8.4QuarkusPatchLineNotReleasedAtRecordedObservation": true,
+      "upstreamLibraryFixExists": true
+    },
+    "officialDistinctCVECount": 33,
+    "officialSourcePackageCount": 10,
+    "originalSeverityCounts": {
+      "CRITICAL": 0,
+      "HIGH": 1,
+      "LOW": 32,
+      "MEDIUM": 30,
+      "UNKNOWN": 0
+    },
+    "publicMitigationSourceSHA256": {
+      ".github/workflows/verify.yml": "6f7256df5028667ea6d96ef52e62e16bf34de77153407ac310d1331428bbfcce",
+      "deploy/compose/live.yaml": "e998b993012de89a8631d5dd63fe0356377669230732cd83c74cb87836d45ef8",
+      "deploy/compose/preprod.yaml": "532c7130ca6187c834415abe9550a00ccab7fe77b659f03ba9f80802397c5779",
+      "deploy/preprod/nginx.conf": "009460d335bc5f20f7db036d1d96b4c3981765684f2a3e11bdbc2aa2e07045ba",
+      "deploy/preprod/prepare.py": "4bf9dde0777a5773fcbf2638a2fc51c192d312f16827a5ec45bfd83fafb4f876",
+      "deploy/preprod/realm_generation.py": "7c0893d805d3330174cf4176c2bc9879657e3c3b44a8af3e61be264998195c8e"
+    },
+    "requiredSyntheticRealmIdentity": "Original exact hosted synthetic prepare workflow/exclusive same-writer FD metadata and private metadata-only witness; only fixed .local/preprod-ci/realm.json with no linked ancestor, immutable dev/inode/mode/nlink/size/mtime/ctime through actual Docker exact one-mount boolean; no realm contents read or attested, no new evidence member",
+    "rpmRaw62": [
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "8.32-43.el9",
+        "LastModifiedDate": "2026-10-24T13:10:00.147Z",
+        "PkgName": "coreutils-single",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-56391",
+        "actualBinaryRelease": "43.el9",
+        "actualBinaryVersion": "8.32",
+        "actualPURL": "pkg:rpm/redhat/coreutils-single@8.32-43.el9?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "coreutils",
+        "actualSourceRelease": "43.el9",
+        "actualSourceVersion": "8.32",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "coreutils",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "1da463272107f167f7144f4ad988d9fef24f49f603e4b80ad157a6c8aebc9913",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-11-17T15:17:31.913Z",
+        "PkgName": "glibc",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-115819",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "f57280d7b80d647b53ecfc4b56bd0da483d97abe3e75ffddaee74bde336e6093",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-12-03T22:17:28.08Z",
+        "PkgName": "glibc",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-121757",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "be838d1e9531b1a578ef5ef97a74d60a928ae9ef7152bb460c05761e5772e6ac",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-11-24T15:17:15.527Z",
+        "PkgName": "glibc",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-121758",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "f13003a0ca9c2b421b32b359aafdd879dbe3de4b006b2cb208be39cf5580f97e",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-12-03T22:17:28.257Z",
+        "PkgName": "glibc",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-124024",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "7df3a1daa6ade2c7fbf186b24a93222d4a8b1ea7af343e5d5719fffa7ebb9d08",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-12-18T23:22:45.91Z",
+        "PkgName": "glibc",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-148716",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "675fa4bfb0ecb916337c6e47651f9468d8b0a5cfcfb34191172b53b4ae99f5b5",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-11-17T15:17:27.667Z",
+        "PkgName": "glibc",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-100290",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "af66a2b4315b07525adc27bd7c9026751fef7db2452141caac94c6c67dc86d0e",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-11-23T16:22:17.953Z",
+        "PkgName": "glibc",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-126765",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "0fbff42fb21baa8bcd2b779929bbff8b590fa1b144ca1f45c022019a7b10aff5",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-09-29T21:36:39.547Z",
+        "PkgName": "glibc",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-97399",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "86936917c8cc802866e89d4bd25fd6c4c1925f4c4a02feaa375b937288bab0af",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-11-17T15:17:31.913Z",
+        "PkgName": "glibc-common",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-115819",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-common@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "f57280d7b80d647b53ecfc4b56bd0da483d97abe3e75ffddaee74bde336e6093",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-12-03T22:17:28.08Z",
+        "PkgName": "glibc-common",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-121757",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-common@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "be838d1e9531b1a578ef5ef97a74d60a928ae9ef7152bb460c05761e5772e6ac",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-11-24T15:17:15.527Z",
+        "PkgName": "glibc-common",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-121758",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-common@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "f13003a0ca9c2b421b32b359aafdd879dbe3de4b006b2cb208be39cf5580f97e",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-12-03T22:17:28.257Z",
+        "PkgName": "glibc-common",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-124024",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-common@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "7df3a1daa6ade2c7fbf186b24a93222d4a8b1ea7af343e5d5719fffa7ebb9d08",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-12-18T23:22:45.91Z",
+        "PkgName": "glibc-common",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-148716",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-common@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "675fa4bfb0ecb916337c6e47651f9468d8b0a5cfcfb34191172b53b4ae99f5b5",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-11-17T15:17:27.667Z",
+        "PkgName": "glibc-common",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-100290",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-common@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "af66a2b4315b07525adc27bd7c9026751fef7db2452141caac94c6c67dc86d0e",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-11-23T16:22:17.953Z",
+        "PkgName": "glibc-common",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-126765",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-common@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "0fbff42fb21baa8bcd2b779929bbff8b590fa1b144ca1f45c022019a7b10aff5",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-09-29T21:36:39.547Z",
+        "PkgName": "glibc-common",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-97399",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-common@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "86936917c8cc802866e89d4bd25fd6c4c1925f4c4a02feaa375b937288bab0af",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-11-17T15:17:31.913Z",
+        "PkgName": "glibc-langpack-en",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-115819",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-langpack-en@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "f57280d7b80d647b53ecfc4b56bd0da483d97abe3e75ffddaee74bde336e6093",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-12-03T22:17:28.08Z",
+        "PkgName": "glibc-langpack-en",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-121757",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-langpack-en@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "be838d1e9531b1a578ef5ef97a74d60a928ae9ef7152bb460c05761e5772e6ac",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-11-24T15:17:15.527Z",
+        "PkgName": "glibc-langpack-en",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-121758",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-langpack-en@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "f13003a0ca9c2b421b32b359aafdd879dbe3de4b006b2cb208be39cf5580f97e",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-12-03T22:17:28.257Z",
+        "PkgName": "glibc-langpack-en",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-124024",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-langpack-en@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "7df3a1daa6ade2c7fbf186b24a93222d4a8b1ea7af343e5d5719fffa7ebb9d08",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-12-18T23:22:45.91Z",
+        "PkgName": "glibc-langpack-en",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-148716",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-langpack-en@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "675fa4bfb0ecb916337c6e47651f9468d8b0a5cfcfb34191172b53b4ae99f5b5",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-11-17T15:17:27.667Z",
+        "PkgName": "glibc-langpack-en",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-100290",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-langpack-en@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "af66a2b4315b07525adc27bd7c9026751fef7db2452141caac94c6c67dc86d0e",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-11-23T16:22:17.953Z",
+        "PkgName": "glibc-langpack-en",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-126765",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-langpack-en@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "0fbff42fb21baa8bcd2b779929bbff8b590fa1b144ca1f45c022019a7b10aff5",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "2.34-290.el9_9.3",
+        "LastModifiedDate": "2026-09-29T21:36:39.547Z",
+        "PkgName": "glibc-langpack-en",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-97399",
+        "actualBinaryRelease": "290.el9_9.3",
+        "actualBinaryVersion": "2.34",
+        "actualPURL": "pkg:rpm/redhat/glibc-langpack-en@2.34-290.el9_9.3?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "glibc",
+        "actualSourceRelease": "290.el9_9.3",
+        "actualSourceVersion": "2.34",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "glibc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "86936917c8cc802866e89d4bd25fd6c4c1925f4c4a02feaa375b937288bab0af",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "1:21.0.13.1.2-1.2.el9",
+        "LastModifiedDate": "2026-12-07T15:18:44.007Z",
+        "PkgName": "java-21-openjdk-headless",
+        "Severity": "HIGH",
+        "Status": "will_not_fix",
+        "VulnerabilityID": "CVE-2026-91403",
+        "actualBinaryRelease": "1.2.el9",
+        "actualBinaryVersion": "21.0.13.1.2",
+        "actualPURL": "pkg:rpm/redhat/java-21-openjdk-headless@21.0.13.1.2-1.2.el9?arch=x86_64&distro=redhat-9.9&epoch=1",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "java-21-openjdk",
+        "actualSourceRelease": "1.2.el9",
+        "actualSourceVersion": "21.0.13.1.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Will not fix",
+            "package_name": "java-21-openjdk",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "205f7d7e3a2feb055a15db0e85c53e3a5eaddfd03692c2c95cf26d4c6c05c402",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "1:21.0.13.1.2-1.2.el9",
+        "LastModifiedDate": "2026-06-17T09:04:37.19Z",
+        "PkgName": "java-21-openjdk-headless",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2025-28164",
+        "actualBinaryRelease": "1.2.el9",
+        "actualBinaryVersion": "21.0.13.1.2",
+        "actualPURL": "pkg:rpm/redhat/java-21-openjdk-headless@21.0.13.1.2-1.2.el9?arch=x86_64&distro=redhat-9.9&epoch=1",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "java-21-openjdk",
+        "actualSourceRelease": "1.2.el9",
+        "actualSourceVersion": "21.0.13.1.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "java-21-openjdk",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "76f5126fb3e64c4a090fb34c32ae91e56095ad8bd2042e301f8aff68ef917443",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "1:21.0.13.1.2-1.2.el9",
+        "LastModifiedDate": "2026-10-18T20:10:00.11Z",
+        "PkgName": "java-21-openjdk-headless",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2025-64505",
+        "actualBinaryRelease": "1.2.el9",
+        "actualBinaryVersion": "21.0.13.1.2",
+        "actualPURL": "pkg:rpm/redhat/java-21-openjdk-headless@21.0.13.1.2-1.2.el9?arch=x86_64&distro=redhat-9.9&epoch=1",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "java-21-openjdk",
+        "actualSourceRelease": "1.2.el9",
+        "actualSourceVersion": "21.0.13.1.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "java-21-openjdk",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "d3f4e712c6400a5ceb7c29ec26714767496f0335b26d69457ee0bb5956ca5eeb",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "1:21.0.13.1.2-1.2.el9",
+        "LastModifiedDate": "2026-10-18T20:10:00.11Z",
+        "PkgName": "java-21-openjdk-headless",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2025-64506",
+        "actualBinaryRelease": "1.2.el9",
+        "actualBinaryVersion": "21.0.13.1.2",
+        "actualPURL": "pkg:rpm/redhat/java-21-openjdk-headless@21.0.13.1.2-1.2.el9?arch=x86_64&distro=redhat-9.9&epoch=1",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "java-21-openjdk",
+        "actualSourceRelease": "1.2.el9",
+        "actualSourceVersion": "21.0.13.1.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "java-21-openjdk",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "ae91a1d30a064e7b928ff180a553805fbd154558e59b65fd287144e66d578de2",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "1:21.0.13.1.2-1.2.el9",
+        "LastModifiedDate": "2026-06-17T10:20:14.783Z",
+        "PkgName": "java-21-openjdk-headless",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-22693",
+        "actualBinaryRelease": "1.2.el9",
+        "actualBinaryVersion": "21.0.13.1.2",
+        "actualPURL": "pkg:rpm/redhat/java-21-openjdk-headless@21.0.13.1.2-1.2.el9?arch=x86_64&distro=redhat-9.9&epoch=1",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "java-21-openjdk",
+        "actualSourceRelease": "1.2.el9",
+        "actualSourceVersion": "21.0.13.1.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "java-21-openjdk",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "5817a0e9839e978bc249c7951e3d67e26ff5fcbcdc51f47dcaeea740de22145a",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "1:21.0.13.1.2-1.2.el9",
+        "LastModifiedDate": "2026-10-26T21:10:00.17Z",
+        "PkgName": "java-21-openjdk-headless",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-34757",
+        "actualBinaryRelease": "1.2.el9",
+        "actualBinaryVersion": "21.0.13.1.2",
+        "actualPURL": "pkg:rpm/redhat/java-21-openjdk-headless@21.0.13.1.2-1.2.el9?arch=x86_64&distro=redhat-9.9&epoch=1",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "java-21-openjdk",
+        "actualSourceRelease": "1.2.el9",
+        "actualSourceVersion": "21.0.13.1.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "java-21-openjdk",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "8fe7aef84fb541280d32e94902fa5c280ecb55fe593dc82e8955abe7ea3b2ac2",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "1:21.0.13.1.2-1.2.el9",
+        "LastModifiedDate": "2026-07-22T20:10:00.127Z",
+        "PkgName": "java-21-openjdk-headless",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-40930",
+        "actualBinaryRelease": "1.2.el9",
+        "actualBinaryVersion": "21.0.13.1.2",
+        "actualPURL": "pkg:rpm/redhat/java-21-openjdk-headless@21.0.13.1.2-1.2.el9?arch=x86_64&distro=redhat-9.9&epoch=1",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "java-21-openjdk",
+        "actualSourceRelease": "1.2.el9",
+        "actualSourceVersion": "21.0.13.1.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "java-21-openjdk",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "49af0c7ed88466bdd38d14ac71d32bccf798b158419d60083f65340a0fd5c1ec",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "1:21.0.13.1.2-1.2.el9",
+        "LastModifiedDate": null,
+        "PkgName": "java-21-openjdk-headless",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-46675",
+        "actualBinaryRelease": "1.2.el9",
+        "actualBinaryVersion": "21.0.13.1.2",
+        "actualPURL": "pkg:rpm/redhat/java-21-openjdk-headless@21.0.13.1.2-1.2.el9?arch=x86_64&distro=redhat-9.9&epoch=1",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "java-21-openjdk",
+        "actualSourceRelease": "1.2.el9",
+        "actualSourceVersion": "21.0.13.1.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "java-21-openjdk",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "abfce2961bb6f156ec7c200b18af93a5cabfb475abe5fed003cbfa4aab51c3d8",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "1:21.0.13.1.2-1.2.el9",
+        "LastModifiedDate": "2026-09-24T15:47:16.387Z",
+        "PkgName": "java-21-openjdk-headless",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-49919",
+        "actualBinaryRelease": "1.2.el9",
+        "actualBinaryVersion": "21.0.13.1.2",
+        "actualPURL": "pkg:rpm/redhat/java-21-openjdk-headless@21.0.13.1.2-1.2.el9?arch=x86_64&distro=redhat-9.9&epoch=1",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "java-21-openjdk",
+        "actualSourceRelease": "1.2.el9",
+        "actualSourceVersion": "21.0.13.1.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "java-21-openjdk",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "f780cdec410e16cc853b81cbb4e0bb8c6650db1855a6492b690713f4b9f0b53c",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "1:21.0.13.1.2-1.2.el9",
+        "LastModifiedDate": "2026-10-21T18:45:11.277Z",
+        "PkgName": "java-21-openjdk-headless",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-91382",
+        "actualBinaryRelease": "1.2.el9",
+        "actualBinaryVersion": "21.0.13.1.2",
+        "actualPURL": "pkg:rpm/redhat/java-21-openjdk-headless@21.0.13.1.2-1.2.el9?arch=x86_64&distro=redhat-9.9&epoch=1",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "java-21-openjdk",
+        "actualSourceRelease": "1.2.el9",
+        "actualSourceVersion": "21.0.13.1.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "java-21-openjdk",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "4334caacc0445f8a6e5839e40d3df425f75b2844a1a610b2e803597997d49d3d",
+        "otherProductReleaseCount": 9
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "1:21.0.13.1.2-1.2.el9",
+        "LastModifiedDate": "2026-11-24T23:17:33.067Z",
+        "PkgName": "java-21-openjdk-headless",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-95512",
+        "actualBinaryRelease": "1.2.el9",
+        "actualBinaryVersion": "21.0.13.1.2",
+        "actualPURL": "pkg:rpm/redhat/java-21-openjdk-headless@21.0.13.1.2-1.2.el9?arch=x86_64&distro=redhat-9.9&epoch=1",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "java-21-openjdk",
+        "actualSourceRelease": "1.2.el9",
+        "actualSourceVersion": "21.0.13.1.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "java-21-openjdk",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "2fa23317002e403013a727865f303d041b0a31331066817aefb8a051ea38b8a2",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "1:21.0.13.1.2-1.2.el9",
+        "LastModifiedDate": "2026-12-08T13:19:30.66Z",
+        "PkgName": "java-21-openjdk-headless",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-27171",
+        "actualBinaryRelease": "1.2.el9",
+        "actualBinaryVersion": "21.0.13.1.2",
+        "actualPURL": "pkg:rpm/redhat/java-21-openjdk-headless@21.0.13.1.2-1.2.el9?arch=x86_64&distro=redhat-9.9&epoch=1",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "java-21-openjdk",
+        "actualSourceRelease": "1.2.el9",
+        "actualSourceVersion": "21.0.13.1.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "java-21-openjdk",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "f3a2342f7f312ba0a296e66ac08cdf5d201c68bfd6aa22768f731684ea097006",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "11.5.0-17.el9_9",
+        "LastModifiedDate": "2026-12-17T15:22:20.57Z",
+        "PkgName": "libgcc",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-125709",
+        "actualBinaryRelease": "17.el9_9",
+        "actualBinaryVersion": "11.5.0",
+        "actualPURL": "pkg:rpm/redhat/libgcc@11.5.0-17.el9_9?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "gcc",
+        "actualSourceRelease": "17.el9_9",
+        "actualSourceVersion": "11.5.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "gcc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "49a93a9851ad0e2323286cb9092ed8c4e0da6e17fda07c54d7728c443a5d40e1",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "11.5.0-17.el9_9",
+        "LastModifiedDate": "2026-10-14T13:17:12.637Z",
+        "PkgName": "libgcc",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2021-46195",
+        "actualBinaryRelease": "17.el9_9",
+        "actualBinaryVersion": "11.5.0",
+        "actualPURL": "pkg:rpm/redhat/libgcc@11.5.0-17.el9_9?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "gcc",
+        "actualSourceRelease": "17.el9_9",
+        "actualSourceVersion": "11.5.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "gcc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "f41ac11dfb6a48319bf48151ccf71ee84cb4cb6a9add8df7de1287d5063bf3c6",
+        "otherProductReleaseCount": 1
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "11.5.0-17.el9_9",
+        "LastModifiedDate": "2026-10-14T17:17:37.83Z",
+        "PkgName": "libgcc",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2022-27943",
+        "actualBinaryRelease": "17.el9_9",
+        "actualBinaryVersion": "11.5.0",
+        "actualPURL": "pkg:rpm/redhat/libgcc@11.5.0-17.el9_9?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "gcc",
+        "actualSourceRelease": "17.el9_9",
+        "actualSourceVersion": "11.5.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "gcc",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "b18cdc9820088d3b3cdef1b8f7d0cfde9e8e22b63920bdcca548eea8f596136e",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "6.2-12.20210508.el9",
+        "LastModifiedDate": "2026-10-15T01:17:11.997Z",
+        "PkgName": "ncurses-base",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2023-50495",
+        "actualBinaryRelease": "12.20210508.el9",
+        "actualBinaryVersion": "6.2",
+        "actualPURL": "pkg:rpm/redhat/ncurses-base@6.2-12.20210508.el9?arch=noarch&distro=redhat-9.9",
+        "actualPackageArch": "noarch",
+        "actualSourceName": "ncurses",
+        "actualSourceRelease": "12.20210508.el9",
+        "actualSourceVersion": "6.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "ncurses",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "e41d9f249294ae0312c11a5cbf2b308a332f50ecd2d5bada9133522500f9fcde",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "6.2-12.20210508.el9",
+        "LastModifiedDate": "2026-10-15T01:17:11.997Z",
+        "PkgName": "ncurses-libs",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2023-50495",
+        "actualBinaryRelease": "12.20210508.el9",
+        "actualBinaryVersion": "6.2",
+        "actualPURL": "pkg:rpm/redhat/ncurses-libs@6.2-12.20210508.el9?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "ncurses",
+        "actualSourceRelease": "12.20210508.el9",
+        "actualSourceVersion": "6.2",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "ncurses",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "e41d9f249294ae0312c11a5cbf2b308a332f50ecd2d5bada9133522500f9fcde",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "4.39.0-8.el9_8",
+        "LastModifiedDate": "2026-06-17T02:51:47.26Z",
+        "PkgName": "nspr",
+        "Severity": "LOW",
+        "Status": "will_not_fix",
+        "VulnerabilityID": "CVE-2020-12413",
+        "actualBinaryRelease": "8.el9_8",
+        "actualBinaryVersion": "4.39.0",
+        "actualPURL": "pkg:rpm/redhat/nspr@4.39.0-8.el9_8?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "nss",
+        "actualSourceRelease": "8.el9_8",
+        "actualSourceVersion": "3.124.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Will not fix",
+            "package_name": "nss",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "915b40d2b44e94f8200917493a771b7695ab31730902fd26e56459e273a7dd3a",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "4.39.0-8.el9_8",
+        "LastModifiedDate": "2026-06-17T08:20:23.663Z",
+        "PkgName": "nspr",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2024-7531",
+        "actualBinaryRelease": "8.el9_8",
+        "actualBinaryVersion": "4.39.0",
+        "actualPURL": "pkg:rpm/redhat/nspr@4.39.0-8.el9_8?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "nss",
+        "actualSourceRelease": "8.el9_8",
+        "actualSourceVersion": "3.124.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "nss",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "39ff39a14c68b7e736b96a9a0854a2380d0ffbc77377803a9da907582351d02b",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.124.0-8.el9_8",
+        "LastModifiedDate": "2026-06-17T02:51:47.26Z",
+        "PkgName": "nss",
+        "Severity": "LOW",
+        "Status": "will_not_fix",
+        "VulnerabilityID": "CVE-2020-12413",
+        "actualBinaryRelease": "8.el9_8",
+        "actualBinaryVersion": "3.124.0",
+        "actualPURL": "pkg:rpm/redhat/nss@3.124.0-8.el9_8?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "nss",
+        "actualSourceRelease": "8.el9_8",
+        "actualSourceVersion": "3.124.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Will not fix",
+            "package_name": "nss",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "915b40d2b44e94f8200917493a771b7695ab31730902fd26e56459e273a7dd3a",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.124.0-8.el9_8",
+        "LastModifiedDate": "2026-06-17T08:20:23.663Z",
+        "PkgName": "nss",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2024-7531",
+        "actualBinaryRelease": "8.el9_8",
+        "actualBinaryVersion": "3.124.0",
+        "actualPURL": "pkg:rpm/redhat/nss@3.124.0-8.el9_8?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "nss",
+        "actualSourceRelease": "8.el9_8",
+        "actualSourceVersion": "3.124.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "nss",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "39ff39a14c68b7e736b96a9a0854a2380d0ffbc77377803a9da907582351d02b",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.124.0-8.el9_8",
+        "LastModifiedDate": "2026-06-17T02:51:47.26Z",
+        "PkgName": "nss-softokn",
+        "Severity": "LOW",
+        "Status": "will_not_fix",
+        "VulnerabilityID": "CVE-2020-12413",
+        "actualBinaryRelease": "8.el9_8",
+        "actualBinaryVersion": "3.124.0",
+        "actualPURL": "pkg:rpm/redhat/nss-softokn@3.124.0-8.el9_8?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "nss",
+        "actualSourceRelease": "8.el9_8",
+        "actualSourceVersion": "3.124.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Will not fix",
+            "package_name": "nss",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "915b40d2b44e94f8200917493a771b7695ab31730902fd26e56459e273a7dd3a",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.124.0-8.el9_8",
+        "LastModifiedDate": "2026-06-17T08:20:23.663Z",
+        "PkgName": "nss-softokn",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2024-7531",
+        "actualBinaryRelease": "8.el9_8",
+        "actualBinaryVersion": "3.124.0",
+        "actualPURL": "pkg:rpm/redhat/nss-softokn@3.124.0-8.el9_8?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "nss",
+        "actualSourceRelease": "8.el9_8",
+        "actualSourceVersion": "3.124.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "nss",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "39ff39a14c68b7e736b96a9a0854a2380d0ffbc77377803a9da907582351d02b",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.124.0-8.el9_8",
+        "LastModifiedDate": "2026-06-17T02:51:47.26Z",
+        "PkgName": "nss-softokn-freebl",
+        "Severity": "LOW",
+        "Status": "will_not_fix",
+        "VulnerabilityID": "CVE-2020-12413",
+        "actualBinaryRelease": "8.el9_8",
+        "actualBinaryVersion": "3.124.0",
+        "actualPURL": "pkg:rpm/redhat/nss-softokn-freebl@3.124.0-8.el9_8?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "nss",
+        "actualSourceRelease": "8.el9_8",
+        "actualSourceVersion": "3.124.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Will not fix",
+            "package_name": "nss",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "915b40d2b44e94f8200917493a771b7695ab31730902fd26e56459e273a7dd3a",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.124.0-8.el9_8",
+        "LastModifiedDate": "2026-06-17T08:20:23.663Z",
+        "PkgName": "nss-softokn-freebl",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2024-7531",
+        "actualBinaryRelease": "8.el9_8",
+        "actualBinaryVersion": "3.124.0",
+        "actualPURL": "pkg:rpm/redhat/nss-softokn-freebl@3.124.0-8.el9_8?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "nss",
+        "actualSourceRelease": "8.el9_8",
+        "actualSourceVersion": "3.124.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "nss",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "39ff39a14c68b7e736b96a9a0854a2380d0ffbc77377803a9da907582351d02b",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.124.0-8.el9_8",
+        "LastModifiedDate": "2026-06-17T02:51:47.26Z",
+        "PkgName": "nss-sysinit",
+        "Severity": "LOW",
+        "Status": "will_not_fix",
+        "VulnerabilityID": "CVE-2020-12413",
+        "actualBinaryRelease": "8.el9_8",
+        "actualBinaryVersion": "3.124.0",
+        "actualPURL": "pkg:rpm/redhat/nss-sysinit@3.124.0-8.el9_8?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "nss",
+        "actualSourceRelease": "8.el9_8",
+        "actualSourceVersion": "3.124.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Will not fix",
+            "package_name": "nss",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "915b40d2b44e94f8200917493a771b7695ab31730902fd26e56459e273a7dd3a",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.124.0-8.el9_8",
+        "LastModifiedDate": "2026-06-17T08:20:23.663Z",
+        "PkgName": "nss-sysinit",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2024-7531",
+        "actualBinaryRelease": "8.el9_8",
+        "actualBinaryVersion": "3.124.0",
+        "actualPURL": "pkg:rpm/redhat/nss-sysinit@3.124.0-8.el9_8?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "nss",
+        "actualSourceRelease": "8.el9_8",
+        "actualSourceVersion": "3.124.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "nss",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "39ff39a14c68b7e736b96a9a0854a2380d0ffbc77377803a9da907582351d02b",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.124.0-8.el9_8",
+        "LastModifiedDate": "2026-06-17T02:51:47.26Z",
+        "PkgName": "nss-util",
+        "Severity": "LOW",
+        "Status": "will_not_fix",
+        "VulnerabilityID": "CVE-2020-12413",
+        "actualBinaryRelease": "8.el9_8",
+        "actualBinaryVersion": "3.124.0",
+        "actualPURL": "pkg:rpm/redhat/nss-util@3.124.0-8.el9_8?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "nss",
+        "actualSourceRelease": "8.el9_8",
+        "actualSourceVersion": "3.124.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Will not fix",
+            "package_name": "nss",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "915b40d2b44e94f8200917493a771b7695ab31730902fd26e56459e273a7dd3a",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.124.0-8.el9_8",
+        "LastModifiedDate": "2026-06-17T08:20:23.663Z",
+        "PkgName": "nss-util",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2024-7531",
+        "actualBinaryRelease": "8.el9_8",
+        "actualBinaryVersion": "3.124.0",
+        "actualPURL": "pkg:rpm/redhat/nss-util@3.124.0-8.el9_8?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "nss",
+        "actualSourceRelease": "8.el9_8",
+        "actualSourceVersion": "3.124.0",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Affected",
+            "package_name": "nss",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "39ff39a14c68b7e736b96a9a0854a2380d0ffbc77377803a9da907582351d02b",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "10.40-7.el9_8",
+        "LastModifiedDate": "2026-11-10T12:10:00.177Z",
+        "PkgName": "pcre2",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2022-41409",
+        "actualBinaryRelease": "7.el9_8",
+        "actualBinaryVersion": "10.40",
+        "actualPURL": "pkg:rpm/redhat/pcre2@10.40-7.el9_8?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "pcre2",
+        "actualSourceRelease": "7.el9_8",
+        "actualSourceVersion": "10.40",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "pcre2",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "7d231c1412ab051f9f7996e2f64bca6a286d798105f3afb4d8f8e022f0631f68",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "10.40-7.el9_8",
+        "LastModifiedDate": "2026-11-10T12:10:00.177Z",
+        "PkgName": "pcre2-syntax",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2022-41409",
+        "actualBinaryRelease": "7.el9_8",
+        "actualBinaryVersion": "10.40",
+        "actualPURL": "pkg:rpm/redhat/pcre2-syntax@10.40-7.el9_8?arch=noarch&distro=redhat-9.9",
+        "actualPackageArch": "noarch",
+        "actualSourceName": "pcre2",
+        "actualSourceRelease": "7.el9_8",
+        "actualSourceVersion": "10.40",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "pcre2",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "7d231c1412ab051f9f7996e2f64bca6a286d798105f3afb4d8f8e022f0631f68",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "4.8-10.el9",
+        "LastModifiedDate": "2026-10-26T21:10:00.17Z",
+        "PkgName": "sed",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-5958",
+        "actualBinaryRelease": "10.el9",
+        "actualBinaryVersion": "4.8",
+        "actualPURL": "pkg:rpm/redhat/sed@4.8-10.el9?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "sed",
+        "actualSourceRelease": "10.el9",
+        "actualSourceVersion": "4.8",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "sed",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "91ee7e7395bad75d98e0a20542d156adfbd2196430384766945cc18068b34776",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.34.1-13.el9_9",
+        "LastModifiedDate": "2026-07-09T19:48:15.277Z",
+        "PkgName": "sqlite-libs",
+        "Severity": "MEDIUM",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-50812",
+        "actualBinaryRelease": "13.el9_9",
+        "actualBinaryVersion": "3.34.1",
+        "actualPURL": "pkg:rpm/redhat/sqlite-libs@3.34.1-13.el9_9?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "sqlite",
+        "actualSourceRelease": "13.el9_9",
+        "actualSourceVersion": "3.34.1",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "sqlite",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "f0b7cf95df7296819a8dd9e9b71d7e71ba0ea329f46f0222ccecd33c6dbe06a5",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.34.1-13.el9_9",
+        "LastModifiedDate": "2026-11-25T14:17:04.963Z",
+        "PkgName": "sqlite-libs",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2024-0232",
+        "actualBinaryRelease": "13.el9_9",
+        "actualBinaryVersion": "3.34.1",
+        "actualPURL": "pkg:rpm/redhat/sqlite-libs@3.34.1-13.el9_9?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "sqlite",
+        "actualSourceRelease": "13.el9_9",
+        "actualSourceVersion": "3.34.1",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "sqlite",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "72ec9c79150ec0ec0bb7b47b04488ec55c2da128f04f557ca7e003e1a66118a7",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.34.1-13.el9_9",
+        "LastModifiedDate": "2026-10-15T02:18:16.173Z",
+        "PkgName": "sqlite-libs",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2025-70873",
+        "actualBinaryRelease": "13.el9_9",
+        "actualBinaryVersion": "3.34.1",
+        "actualPURL": "pkg:rpm/redhat/sqlite-libs@3.34.1-13.el9_9?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "sqlite",
+        "actualSourceRelease": "13.el9_9",
+        "actualSourceVersion": "3.34.1",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "sqlite",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "5866b20210fcd5e2c63955eafa14329c9dd4a9c4449eb432d3c92bfc47cac553",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "3.34.1-13.el9_9",
+        "LastModifiedDate": "2026-11-05T22:17:49.053Z",
+        "PkgName": "sqlite-libs",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-119377",
+        "actualBinaryRelease": "13.el9_9",
+        "actualBinaryVersion": "3.34.1",
+        "actualPURL": "pkg:rpm/redhat/sqlite-libs@3.34.1-13.el9_9?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "sqlite",
+        "actualSourceRelease": "13.el9_9",
+        "actualSourceVersion": "3.34.1",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "sqlite",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "cbf4a2127c445975abaa1bd61e8f2b8d529e768e5ecbb93979587eca8f9da3cd",
+        "otherProductReleaseCount": 0
+      },
+      {
+        "FixedVersion": null,
+        "InstalledVersion": "1.2.11-40.el9",
+        "LastModifiedDate": "2026-12-08T13:19:30.66Z",
+        "PkgName": "zlib",
+        "Severity": "LOW",
+        "Status": "affected",
+        "VulnerabilityID": "CVE-2026-27171",
+        "actualBinaryRelease": "40.el9",
+        "actualBinaryVersion": "1.2.11",
+        "actualPURL": "pkg:rpm/redhat/zlib@1.2.11-40.el9?arch=x86_64&distro=redhat-9.9",
+        "actualPackageArch": "x86_64",
+        "actualSourceName": "zlib",
+        "actualSourceRelease": "40.el9",
+        "actualSourceVersion": "1.2.11",
+        "officialExactRHEL9Scope": [
+          {
+            "cpe": "cpe:/o:redhat:enterprise_linux:9",
+            "fix_state": "Fix deferred",
+            "package_name": "zlib",
+            "product_name": "Red Hat Enterprise Linux 9"
+          }
+        ],
+        "officialRedHatRawSHA256": "f3a2342f7f312ba0a296e66ac08cdf5d201c68bfd6aa22768f731684ea097006",
+        "otherProductReleaseCount": 0
+      }
+    ],
+    "upstreamPatchLineObservationSHA256": "9c4543c8d0af2a1ed2ef01d3abf0267eb80ce5702580219eba6400c9bd4f049a",
+    "upstreamPatchLineObservedAt": "2026-12-29T22:00:22.859064+00:00",
+    "vendorPublicReceiptSHA256": "940b7c509dd383dd10dcd3680183cc2868ce2d008b0849ccd1eb1802c775908f"
+  },
+  "pullRequest": 35,
+  "purpose": "Exact repository PR 35 preverification and separately reviewed v0.3.0 formal candidate context only; current official maintenance-line and post-run independent review remain required; not registry publication authorization",
+  "pythonCurrentPublisherScope": {
+    "actualMuslPublisherSBOMSHA256": "d9a27d21f7d3d229eaa008eacdd50e7cc2c53e6f0dde931657de33e7f0d96f1b",
+    "approvedWheelSHA256ByABI": {
+      "glibc": "sha256:cbfde3ad127786f1dea1a6cd89a5eb824a16203f24743ad2b4e07506f43bc844",
+      "musl": "sha256:b9348cfd798b8199d34da5258becf2fc8f5e4e7a3b51da30c34b81b996a07b34"
+    },
+    "name": "pydantic-core",
+    "publisherCurrentPydantic": "2.14.4",
+    "rows": [
+      {
+        "coordinate": [
+          "serde_json",
+          "1.0.151"
+        ],
+        "id": "RUSTSEC-2026-0649",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0649.html",
+        "underlyingFixedVersion": "1.0.157"
+      },
+      {
+        "coordinate": [
+          "serde_json",
+          "1.0.151"
+        ],
+        "id": "RUSTSEC-2026-0650",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0650.html",
+        "underlyingFixedVersion": "1.0.157"
+      },
+      {
+        "coordinate": [
+          "serde_json",
+          "1.0.151"
+        ],
+        "id": "RUSTSEC-2026-0659",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0659.html",
+        "underlyingFixedVersion": "1.0.156"
+      },
+      {
+        "coordinate": [
+          "url",
+          "2.5.8"
+        ],
+        "id": "RUSTSEC-2026-0592",
+        "officialURL": "https://rustsec.org/advisories/RUSTSEC-2026-0592.html",
+        "underlyingFixedVersion": "2.5.9"
+      }
+    ],
+    "underlyingCrateFixExistsButNoPublishedCompatiblePublisherWheel": true,
+    "version": "2.50.5"
+  },
+  "repository": "WangJinyangX/CareContinuo",
+  "requiredExternalReview": "Before dispatch and after this exact run/attempt, independent current official-maintenance-line review; stop if unavailable, newer compatible fix, or scope changes. No automatic formal release.",
+  "reviewedPriorRun": 52673432346,
+  "reviewedScopeReceiptSHA256": "6997e46c3d16e21bea634c0f05ca6e81b2d32e159898f6681c05980a81cf59fc",
+  "schema": 1,
+  "syftAuxiliaryScope": {
+    "binarySHA256": "63a6c6a7bf1a5f0061d2ada4aea3ee460ced962ab64fb7e8fc9ac0534c7a6c1f",
+    "buildAdvisoryOccurrences": [
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2018-1285",
+          "log4net",
+          "1.2.15",
+          "2.0.10",
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2018-1285",
+          "log4net",
+          "2.0.5",
+          "2.0.10",
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2020-36327",
+          "bundler",
+          "2.1.4",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 6,
+        "fields": [
+          "CVE-2021-20270",
+          "Pygments",
+          "2.6.1",
+          "2.7.4",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 6,
+        "fields": [
+          "CVE-2021-27291",
+          "Pygments",
+          "2.6.1",
+          "2.7.4",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-28831",
+          "busybox",
+          "1.30.1-r5",
+          "1.33.0-r5",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-28831",
+          "busybox",
+          "1.31.1-r19",
+          "1.33.0-r5",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2021-29937",
+          "telemetry",
+          "0.1.0",
+          "0.1.3",
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42374",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42374",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42375",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42375",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42378",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42378",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42379",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42379",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42380",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42380",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42381",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42381",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42382",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42382",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42383",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42383",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42384",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42384",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42385",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42385",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42386",
+          "busybox",
+          "1.30.1-r5",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2021-42386",
+          "busybox",
+          "1.31.1-r19",
+          "1.34.0-r0",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2021-43809",
+          "bundler",
+          "2.1.4",
+          null,
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2022-28391",
+          "busybox",
+          "1.30.1-r5",
+          "1.35.0-r7",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2022-28391",
+          "busybox",
+          "1.31.1-r19",
+          "1.35.0-r7",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2022-30065",
+          "busybox",
+          "1.30.1-r5",
+          "1.35.0-r17",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2022-30065",
+          "busybox",
+          "1.31.1-r19",
+          "1.35.0-r17",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2022-35954",
+          "@actions/core",
+          "1.6.0",
+          "1.9.1",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 6,
+        "fields": [
+          "CVE-2022-40896",
+          "Pygments",
+          "2.6.1",
+          "2.15.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2022-48174",
+          "busybox",
+          "1.30.1-r5",
+          "1.36.1-r2",
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2022-48174",
+          "busybox",
+          "1.31.1-r19",
+          "1.36.1-r2",
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 4,
+        "fields": [
+          "CVE-2023-32681",
+          "requests",
+          "2.22.0",
+          "2.31.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42363",
+          "busybox",
+          "1.30.1-r5",
+          "1.36.1-r27",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42363",
+          "busybox",
+          "1.31.1-r19",
+          "1.36.1-r27",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42364",
+          "busybox",
+          "1.30.1-r5",
+          "1.36.1-r30",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42364",
+          "busybox",
+          "1.31.1-r19",
+          "1.36.1-r30",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42365",
+          "busybox",
+          "1.30.1-r5",
+          "1.36.1-r30",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42365",
+          "busybox",
+          "1.31.1-r19",
+          "1.36.1-r30",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42366",
+          "busybox",
+          "1.30.1-r5",
+          "1.36.1-r25",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2023-42366",
+          "busybox",
+          "1.31.1-r19",
+          "1.36.1-r25",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 4,
+        "fields": [
+          "CVE-2024-35195",
+          "requests",
+          "2.22.0",
+          "2.32.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2024-35195",
+          "requests",
+          "2.31.0",
+          "2.32.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2024-46981",
+          "redis",
+          "7.4.1-0",
+          null,
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 4,
+        "fields": [
+          "CVE-2024-47081",
+          "requests",
+          "2.22.0",
+          "2.32.4",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2024-47081",
+          "requests",
+          "2.31.0",
+          "2.32.4",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2024-51741",
+          "redis",
+          "7.4.1-0",
+          null,
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2024-58251",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r24",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2024-58251",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r24",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-21605",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-27151",
+          "redis",
+          "7.4.1-0",
+          null,
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-30399",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-32023",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2025-46394",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r27",
+          "LOW"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2025-46394",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r27",
+          "LOW"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-46686",
+          "redis",
+          "7.4.1-0",
+          "8.0.4",
+          "LOW"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-46817",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-46818",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-46819",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-48367",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-49844",
+          "redis",
+          "7.4.1-0",
+          null,
+          "CRITICAL"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2025-55248",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2025-60876",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r35",
+          "LOW"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2025-60876",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r35",
+          "LOW"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105239",
+          "log4net",
+          "1.2.15",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105239",
+          "log4net",
+          "2.0.5",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105241",
+          "log4net",
+          "1.2.15",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105241",
+          "log4net",
+          "2.0.5",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105242",
+          "log4net",
+          "1.2.15",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105242",
+          "log4net",
+          "2.0.5",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105243",
+          "log4net",
+          "1.2.15",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105243",
+          "log4net",
+          "2.0.5",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-105244",
+          "log4net",
+          "2.0.5",
+          "3.5.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-114151",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-114152",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-114158",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-114159",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-118745",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-124747",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r35",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-124747",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r35",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-128081",
+          "AutoMapper",
+          "13.0.1",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-128082",
+          "AutoMapper",
+          "13.0.1",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-129510",
+          "log4net",
+          "1.2.15",
+          "3.6.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-129510",
+          "log4net",
+          "2.0.5",
+          "3.6.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-129511",
+          "log4net",
+          "1.2.15",
+          "3.6.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-129511",
+          "log4net",
+          "2.0.5",
+          "3.6.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-129512",
+          "log4net",
+          "1.2.15",
+          "3.6.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-129512",
+          "log4net",
+          "2.0.5",
+          "3.6.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-140044",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r32",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-140044",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r32",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-23479",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-23631",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-25243",
+          "redis",
+          "7.4.1-0",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 4,
+        "fields": [
+          "CVE-2026-25645",
+          "requests",
+          "2.22.0",
+          "2.33.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-25645",
+          "requests",
+          "2.31.0",
+          "2.33.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-32175",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-32178",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "LOW"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-32933",
+          "AutoMapper",
+          "13.0.1",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-38753",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r34",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-38753",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r34",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-38754",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r33",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-38754",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r33",
+          "HIGH"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-38755",
+          "busybox",
+          "1.30.1-r5",
+          "1.37.0-r35",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 1,
+        "fields": [
+          "CVE-2026-38755",
+          "busybox",
+          "1.31.1-r19",
+          "1.37.0-r35",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-40021",
+          "log4net",
+          "1.2.15",
+          "3.3.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-40021",
+          "log4net",
+          "2.0.5",
+          "3.3.0",
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 6,
+        "fields": [
+          "CVE-2026-4539",
+          "Pygments",
+          "2.6.1",
+          "2.20.0",
+          "LOW"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-45491",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-47302",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-50524",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-50528",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-50651",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-50659",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-58280",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-62898",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-62901",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-66822",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "MEDIUM"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-69651",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-70197",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "CVE-2026-96233",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "GHSA-992f-wf4w-x36v",
+          "merge-objects",
+          "1.0.5",
+          null,
+          "LOW"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "GHSA-p3jp-9v83-76w9",
+          "Microsoft.NETCore.App.Runtime.win-x64",
+          "8.0.14",
+          null,
+          "HIGH"
+        ]
+      },
+      {
+        "count": 2,
+        "fields": [
+          "NSWG-ECO-411",
+          "merge-objects",
+          "1.0.5",
+          null,
+          "LOW"
+        ]
+      }
+    ],
+    "buildRawRole": [
+      "syft:build"
+    ],
+    "dependencyRows": [
+      {
+        "id": "GHSA-685w-q87j-wqw3",
+        "package": "github.com/docker/distribution",
+        "reason": "actual-role-difference",
+        "version": "2.8.3+incompatible"
+      },
+      {
+        "id": "GO-2026-6778",
+        "package": "github.com/docker/distribution",
+        "reason": "actual-role-difference",
+        "version": "2.8.3+incompatible"
+      },
+      {
+        "id": "GO-2026-6940",
+        "package": "github.com/gobwas/ws",
+        "reason": "actual-role-difference",
+        "version": "1.2.1"
+      },
+      {
+        "id": "GO-2026-7150",
+        "package": "github.com/gobwas/ws",
+        "reason": "actual-role-difference",
+        "version": "1.2.1"
+      },
+      {
+        "id": "GHSA-6gx8-r37x-4vw8",
+        "package": "github.com/grpc-ecosystem/grpc-gateway",
+        "reason": "no-reviewed-scope",
+        "version": "1.16.0"
+      },
+      {
+        "id": "GO-2026-7077",
+        "package": "github.com/pkg/sftp",
+        "reason": "actual-role-difference",
+        "version": "1.10.1"
+      },
+      {
+        "id": "GO-2026-5320",
+        "package": "github.com/yuin/goldmark",
+        "reason": "actual-role-difference",
+        "version": "1.4.13"
+      },
+      {
+        "id": "GO-2026-6107",
+        "package": "go.etcd.io/etcd/client/pkg/v3",
+        "reason": "actual-role-difference",
+        "version": "3.5.1"
+      },
+      {
+        "id": "GHSA-fjhj-hvgg-j937",
+        "package": "go.opentelemetry.io/otel/exporters/otlp/otlptrace",
+        "reason": "no-reviewed-scope",
+        "version": "1.48.0"
+      },
+      {
+        "id": "GO-2026-5781",
+        "package": "rsc.io/pdf",
+        "reason": "audit-source-only",
+        "version": "0.1.1"
+      }
+    ],
+    "latestOfficial": "v1.58.0",
+    "maintenanceProfile": "1.58.0-carecontinuo.2",
+    "observedStageRawCount": 227,
+    "recipeSHA256": "13b6170b9cfb766b0f1408e624f58ecfcc558581c7ba6b5b370aa09b8b97b1f1",
+    "sourceObservationSHA256": "90cd6cca34e272a6aa71f7b8741a7fe8b7e8be1a16161c64c3052ee519b3d9bd"
+  },
+  "syftMaintenanceGo5970IdentityScopeSHA256": "4ed18bea7f02ee3dfaa71c3d57e973310f680265d5ec5b5a77037008e66d4fb7",
+  "syftMaintenanceMaterialInventoryScopeSHA256": "8299c70faaae558d732a65ed2fb96b00ca25913f8d6567013b1be23d8f4b8607",
+  "trivyLegacyDockerAuditRiskScopeSHA256": "60befd0e1904eae1ff09c203ebed06b90a155e4f8eb777b3b06a33e45ab9ed02",
+  "userAuthorization": "2026-12-30T04:36:37Z; only independent actual no-compatible-supported-fix risks accepted; unknown, changed, and fixable findings excluded",
+  "validFrom": "2027-01-01T03:50:51Z"
+}

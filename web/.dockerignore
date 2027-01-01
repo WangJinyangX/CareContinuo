@@ -9,3 +9,7 @@
 !src/**
 !public/
 !public/**
+!npm-evidence.mjs
+!npm_evidence.py
+!install-npm-locked.py
+!run-locked-task.mjs

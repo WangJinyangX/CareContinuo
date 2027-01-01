@@ -1,0 +1,2 @@
+# Preserve exact public wheel, source and notice bytes.
+* -text

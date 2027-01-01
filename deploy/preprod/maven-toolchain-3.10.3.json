@@ -1,0 +1,385 @@
+{
+  "bytes": 9439663,
+  "canonicalSource": "https://downloads.apache.org/maven/maven-3/3.10.3/binaries/apache-maven-3.10.3-bin.zip",
+  "jars": [
+    {
+      "package": "org.codehaus.plexus:plexus-classworlds",
+      "path": "boot/plexus-classworlds-2.12.2.jar",
+      "sha256": "7aa884e2cd9f300693b151b19ed3197ad2ac1c4bc3f730929b372fda6e36bfa6",
+      "source": "embedded pom.properties",
+      "version": "2.12.2"
+    },
+    {
+      "package": "aopalliance:aopalliance",
+      "path": "lib/aopalliance-1.0.jar",
+      "sha256": "0addec670fedcd3f113c5c8091d783280d23f75e3acb841b61a9cdb079376a08",
+      "source": "https://repo.maven.apache.org/maven2/aopalliance/aopalliance/1.0/aopalliance-1.0.jar",
+      "version": "1.0"
+    },
+    {
+      "package": "org.ow2.asm:asm",
+      "path": "lib/asm-9.11.1.jar",
+      "sha256": "ae4e6e10d59d0a1500317764b21881ad883f8550e33c66e6142f7032c6fb566c",
+      "source": "https://repo.maven.apache.org/maven2/org/ow2/asm/asm/9.11.1/asm-9.11.1.jar",
+      "version": "9.11.1"
+    },
+    {
+      "package": "commons-cli:commons-cli",
+      "path": "lib/commons-cli-1.11.0.jar",
+      "sha256": "8f7f8605d68e15bf32db61ec94eac6fdafc51b1bdbe1e0e0802b57d23f387792",
+      "source": "embedded pom.properties",
+      "version": "1.11.0"
+    },
+    {
+      "package": "commons-codec:commons-codec",
+      "path": "lib/commons-codec-1.23.0.jar",
+      "sha256": "47504a3ce71d73a1b0af07675546b8d8c5af87f82ef12b6381f9eb3c17dd5a5b",
+      "source": "embedded pom.properties",
+      "version": "1.23.0"
+    },
+    {
+      "package": "commons-logging:commons-logging",
+      "path": "lib/commons-logging-1.4.0.jar",
+      "sha256": "d175dbd751dd782a63bde28c7a039520e971f25e84b79c19b8435edc3603e0dc",
+      "source": "embedded pom.properties",
+      "version": "1.4.0"
+    },
+    {
+      "package": "com.google.errorprone:error_prone_annotations",
+      "path": "lib/error_prone_annotations-2.50.0.jar",
+      "sha256": "4667724877f1d37a689202da191e23efa7657c62eef93ccdac406eccfe5cdd0a",
+      "source": "embedded pom.properties",
+      "version": "2.50.0"
+    },
+    {
+      "package": "com.google.guava:failureaccess",
+      "path": "lib/failureaccess-1.0.3.jar",
+      "sha256": "cbfc3906b19b8f55dd7cfd6dfe0aa4532e834250d7f080bd8d211a3e246b59cb",
+      "source": "embedded pom.properties",
+      "version": "1.0.3"
+    },
+    {
+      "package": "com.google.code.gson:gson",
+      "path": "lib/gson-2.15.0.jar",
+      "sha256": "96d3dd843dc2911de01cdabcd50064cb9e860353102a0a78c96fd833d396fc7d",
+      "source": "embedded pom.properties",
+      "version": "2.15.0"
+    },
+    {
+      "package": "com.google.guava:guava",
+      "path": "lib/guava-33.8.0-jre.jar",
+      "sha256": "97b79ec3f2c0a6313a0c2df51ce1abdf8907e6531803467b81efcaaf99b35161",
+      "source": "embedded pom.properties",
+      "version": "33.8.0-jre"
+    },
+    {
+      "package": "com.google.inject:guice",
+      "path": "lib/guice-5.1.0-classes.jar",
+      "sha256": "142ad4475e19524d2fe3ac995b3f7cbc962fc726f2edb9dbdccc61feab9b2bf9",
+      "source": "https://repo.maven.apache.org/maven2/com/google/inject/guice/5.1.0/guice-5.1.0-classes.jar",
+      "version": "5.1.0"
+    },
+    {
+      "package": "org.apache.httpcomponents:httpclient",
+      "path": "lib/httpclient-4.5.14.jar",
+      "sha256": "c8bc7e1c51a6d4ce72f40d2ebbabf1c4b68bfe76e732104b04381b493478e9d6",
+      "source": "embedded pom.properties",
+      "version": "4.5.14"
+    },
+    {
+      "package": "org.apache.httpcomponents:httpcore",
+      "path": "lib/httpcore-4.4.16.jar",
+      "sha256": "6c9b3dd142a09dc468e23ad39aad6f75a0f2b85125104469f026e52a474e464f",
+      "source": "embedded pom.properties",
+      "version": "4.4.16"
+    },
+    {
+      "package": "jakarta.annotation:jakarta.annotation-api",
+      "path": "lib/jakarta.annotation-api-1.3.5.jar",
+      "sha256": "85fb03fc054cdf4efca8efd9b6712bbb418e1ab98241c4539c8585bbc23e1b8a",
+      "source": "embedded pom.properties",
+      "version": "1.3.5"
+    },
+    {
+      "package": "javax.inject:javax.inject",
+      "path": "lib/javax.inject-1.jar",
+      "sha256": "91c77044a50c481636c32d916fd89c9118a72195390452c81065080f957de7ff",
+      "source": "https://repo.maven.apache.org/maven2/javax/inject/javax.inject/1/javax.inject-1.jar",
+      "version": "1"
+    },
+    {
+      "package": "org.jspecify:jspecify",
+      "path": "lib/jspecify-1.0.1.jar",
+      "sha256": "070d75f261fe4c5b8202508366715f7f2d4660f88c8ef7e6d3575e48c9683b66",
+      "source": "https://repo.maven.apache.org/maven2/org/jspecify/jspecify/1.0.1/jspecify-1.0.1.jar",
+      "version": "1.0.1"
+    },
+    {
+      "package": "org.apache.maven:maven-artifact",
+      "path": "lib/maven-artifact-3.10.3.jar",
+      "sha256": "e5044315a2f99866089144f7862d257480f01f167f6c428d6b75f4f369bc01f7",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.apache.maven:maven-builder-support",
+      "path": "lib/maven-builder-support-3.10.3.jar",
+      "sha256": "32444a6d18ba51082aca43e59a98198b02b4d65d78d49d967a5bf6a968478dff",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.apache.maven:maven-compat",
+      "path": "lib/maven-compat-3.10.3.jar",
+      "sha256": "249261663ab6157e0907a9266ee8547a8af9343e32c585a4b1472aac0009ecf0",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.apache.maven:maven-core",
+      "path": "lib/maven-core-3.10.3.jar",
+      "sha256": "d1ef57a40d37094cc111f4ef6f9ed01ab9dedff5d07c6c397914114078a00500",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.apache.maven:maven-embedder",
+      "path": "lib/maven-embedder-3.10.3.jar",
+      "sha256": "78819d1544d079c28f9699421abdd99533131a852b2ef36cabb4564ba1d1ee7c",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.apache.maven:maven-jline",
+      "path": "lib/maven-jline-3.10.3.jar",
+      "sha256": "48dd6b989c95a3f1c87c5d7a8816abd0dd842549adb0976a7f8e5629216bfa9d",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.apache.maven:maven-model",
+      "path": "lib/maven-model-3.10.3.jar",
+      "sha256": "aa4c9c86469b754962e32b025f15fa5debe544123e162afdec77639401c99b38",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.apache.maven:maven-model-builder",
+      "path": "lib/maven-model-builder-3.10.3.jar",
+      "sha256": "bedde5fe97be6613065ab62714bc1cd2175af48e416f6167d131b7afecfa8d69",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.apache.maven:maven-plugin-api",
+      "path": "lib/maven-plugin-api-3.10.3.jar",
+      "sha256": "e39f2d5ba75151f7c165c15ae2c2542893d9d28c9ea40577468adaac730fb98d",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.apache.maven:maven-repository-metadata",
+      "path": "lib/maven-repository-metadata-3.10.3.jar",
+      "sha256": "7aada7ece98a409ae5b8b52bd50f5b8418014b356cd64ada8baeb110aefbb6bd",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.apache.maven.resolver:maven-resolver-api",
+      "path": "lib/maven-resolver-api-2.0.27.jar",
+      "sha256": "336cebe6c14baa755b656701681eaa34b501145212f504a5b71b5a4b480a67b9",
+      "source": "embedded pom.properties",
+      "version": "2.0.27"
+    },
+    {
+      "package": "org.apache.maven.resolver:maven-resolver-connector-basic",
+      "path": "lib/maven-resolver-connector-basic-2.0.27.jar",
+      "sha256": "c768094a7f54237646de7220334d6e6f9cb3d4d711b76ef3fc9b5b482134538e",
+      "source": "embedded pom.properties",
+      "version": "2.0.27"
+    },
+    {
+      "package": "org.apache.maven.resolver:maven-resolver-impl",
+      "path": "lib/maven-resolver-impl-2.0.27.jar",
+      "sha256": "11e879d1f305c0dcbe3231f49dda878991b5abbbc55d65d5fcf6bb1e82a15379",
+      "source": "embedded pom.properties",
+      "version": "2.0.27"
+    },
+    {
+      "package": "org.apache.maven.resolver:maven-resolver-named-locks",
+      "path": "lib/maven-resolver-named-locks-2.0.27.jar",
+      "sha256": "81f2b4a0f3a17094020cb8ff4a57e59761539b77b8215c459cde543e3dabc62e",
+      "source": "embedded pom.properties",
+      "version": "2.0.27"
+    },
+    {
+      "package": "org.apache.maven:maven-resolver-provider",
+      "path": "lib/maven-resolver-provider-3.10.3.jar",
+      "sha256": "eda37dd932ee9dca3c8c6ff2f233b844b0191609111821310ed6a5d89a04ad96",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.apache.maven.resolver:maven-resolver-spi",
+      "path": "lib/maven-resolver-spi-2.0.27.jar",
+      "sha256": "3c99c26d631d3b1595e243543cb313968c2edffe7633ca4bf7d322de1203e22c",
+      "source": "embedded pom.properties",
+      "version": "2.0.27"
+    },
+    {
+      "package": "org.apache.maven.resolver:maven-resolver-transport-apache",
+      "path": "lib/maven-resolver-transport-apache-2.0.27.jar",
+      "sha256": "c65931a15c2495fd3b575615c177bec851d2c492febd1b128a0c73ec39501e29",
+      "source": "embedded pom.properties",
+      "version": "2.0.27"
+    },
+    {
+      "package": "org.apache.maven.resolver:maven-resolver-transport-file",
+      "path": "lib/maven-resolver-transport-file-2.0.27.jar",
+      "sha256": "91b4eb3e8cda0b451ee2a3d840715e7d5377307bfa063edabe1418c9917e512c",
+      "source": "embedded pom.properties",
+      "version": "2.0.27"
+    },
+    {
+      "package": "org.apache.maven.resolver:maven-resolver-transport-wagon",
+      "path": "lib/maven-resolver-transport-wagon-2.0.27.jar",
+      "sha256": "05c78796c7cd89e238ec0b7dfb5bd6282810c9190d14e12456bdc996786ad102",
+      "source": "embedded pom.properties",
+      "version": "2.0.27"
+    },
+    {
+      "package": "org.apache.maven.resolver:maven-resolver-util",
+      "path": "lib/maven-resolver-util-2.0.27.jar",
+      "sha256": "132108fc95454967c93ed68630a23ece30d0f30539c3f37edef405662f2fe9dd",
+      "source": "embedded pom.properties",
+      "version": "2.0.27"
+    },
+    {
+      "package": "org.apache.maven:maven-settings",
+      "path": "lib/maven-settings-3.10.3.jar",
+      "sha256": "7b4e96b71cc4cd34e0e32ac094699910bc749be1ea2f2483bbd55810b9f79c69",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.apache.maven:maven-settings-builder",
+      "path": "lib/maven-settings-builder-3.10.3.jar",
+      "sha256": "32962eec3aef215cd7af2795d17440ae6afcf6234537d8e76faaa4346a76d94d",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.apache.maven:maven-slf4j-provider",
+      "path": "lib/maven-slf4j-provider-3.10.3.jar",
+      "sha256": "e751a06cf4c550c95e8ad901ea5e69596aa436127ec7c243d99df08bc112012a",
+      "source": "embedded pom.properties",
+      "version": "3.10.3"
+    },
+    {
+      "package": "org.eclipse.sisu:org.eclipse.sisu.inject",
+      "path": "lib/org.eclipse.sisu.inject-1.1.2.jar",
+      "sha256": "6e1b54f45c95627d02808979a3357f6d937088739668feea552c825c6cbbe07f",
+      "source": "embedded pom.properties",
+      "version": "1.1.2"
+    },
+    {
+      "package": "org.eclipse.sisu:org.eclipse.sisu.plexus",
+      "path": "lib/org.eclipse.sisu.plexus-1.1.2.jar",
+      "sha256": "fc3753740258c74ef9ee26bb8b0b23215da03dc6d32d0c5f1a2d1fd40017e117",
+      "source": "embedded pom.properties",
+      "version": "1.1.2"
+    },
+    {
+      "package": "org.codehaus.plexus:plexus-cipher",
+      "path": "lib/plexus-cipher-2.0.jar",
+      "sha256": "9a7f1b5c5a9effd61eadfd8731452a2f76a8e79111fac391ef75ea801bea203a",
+      "source": "embedded pom.properties",
+      "version": "2.0"
+    },
+    {
+      "package": "org.codehaus.plexus:plexus-component-annotations",
+      "path": "lib/plexus-component-annotations-2.2.0.jar",
+      "sha256": "50edb93c73786e62822b4fe1336e22880fdf147191373cf5c911370e16748fcf",
+      "source": "embedded pom.properties",
+      "version": "2.2.0"
+    },
+    {
+      "package": "org.codehaus.plexus:plexus-interpolation",
+      "path": "lib/plexus-interpolation-1.30.1.jar",
+      "sha256": "2eae20215d286bc263e13583c4235544ce306a501c93f2001e6fc6e33d8f78e9",
+      "source": "embedded pom.properties",
+      "version": "1.30.1"
+    },
+    {
+      "package": "org.codehaus.plexus:plexus-sec-dispatcher",
+      "path": "lib/plexus-sec-dispatcher-2.0.jar",
+      "sha256": "873139960c4c780176dda580b003a2c4bf82188bdce5bb99234e224ef7acfceb",
+      "source": "embedded pom.properties",
+      "version": "2.0"
+    },
+    {
+      "package": "org.codehaus.plexus:plexus-utils",
+      "path": "lib/plexus-utils-3.7.0.jar",
+      "sha256": "89f182529e4919ff6206481b42a6f36984ef8368c2c9fbb2f0b729d72cbe0c2b",
+      "source": "embedded pom.properties",
+      "version": "3.7.0"
+    },
+    {
+      "package": "org.slf4j:slf4j-api",
+      "path": "lib/slf4j-api-2.0.20.jar",
+      "sha256": "7e1446499b359675d8aabe6af2de86b85e72ae8a2a932c0b40d0e5ba57097439",
+      "source": "embedded pom.properties",
+      "version": "2.0.20"
+    },
+    {
+      "package": "org.apache.maven.wagon:wagon-file",
+      "path": "lib/wagon-file-3.5.3.jar",
+      "sha256": "afc9216fa97b78dad227b4a8d4d67b9897bf113a57f80598d62993841113e103",
+      "source": "embedded pom.properties",
+      "version": "3.5.3"
+    },
+    {
+      "package": "org.apache.maven.wagon:wagon-http",
+      "path": "lib/wagon-http-3.5.3.jar",
+      "sha256": "d2b6e48c9fcbe579e1858c622d14464011ff265fa6e28e794004a6882154a509",
+      "source": "embedded pom.properties",
+      "version": "3.5.3"
+    },
+    {
+      "package": "org.apache.maven.wagon:wagon-http-shared",
+      "path": "lib/wagon-http-shared-3.5.3.jar",
+      "sha256": "8e7da766f55164fde8779aaaa125832506c2848cab4876b5305138873e28037f",
+      "source": "embedded pom.properties",
+      "version": "3.5.3"
+    },
+    {
+      "package": "org.apache.maven.wagon:wagon-provider-api",
+      "path": "lib/wagon-provider-api-3.5.3.jar",
+      "sha256": "5e72000338945ed3e96f8e4f578d1d0672e1af7e19c0e9014197ae5b31af3ef4",
+      "source": "embedded pom.properties",
+      "version": "3.5.3"
+    }
+  ],
+  "launcherAndNotices": {
+    "LICENSE": {
+      "bytes": 19698,
+      "sha256": "f52622f30511e0920798073ff6bd859df53f7b6728e1048d662b3a0dee9e50c0"
+    },
+    "NOTICE": {
+      "bytes": 5022,
+      "sha256": "a789157417459d4ef62c94c4ba8844fd7840cd866e9981a8199b99b9110f507a"
+    },
+    "bin/m2.conf": {
+      "bytes": 327,
+      "sha256": "e336769bf93a902baa7a3e827ba55e4cef7de4af2ed1a9541a4261094d748ba9"
+    },
+    "bin/mvn": {
+      "bytes": 12015,
+      "sha256": "41944cc15182206b080ad8f644f78f896e27c666f9039bf3ca5c7bc55ab129dd"
+    }
+  },
+  "sha256": "2de8fb0ea3128cf57d070602a2aa05821647943e1e09bd36f29eb1f7b2bd935d",
+  "sha512": "008350813d96c3c8acfb9aab794f4ee6604d6834a48b313201a4dbd37836b65b1a116dd1f70a6352155fd9cde0296574beb00ee74e9d3484ecd233932d298fe9",
+  "source": "https://repo.maven.apache.org/maven2/org/apache/maven/apache-maven/3.10.3/apache-maven-3.10.3-bin.zip",
+  "version": "3.10.3"
+}

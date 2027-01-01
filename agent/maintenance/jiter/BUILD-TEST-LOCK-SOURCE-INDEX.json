@@ -1,0 +1,986 @@
+{
+  "lockSHA256": "5c9543db308ce7b630ee5deeae9211c44fa2c406d4c241f5adb6d2bfc1a6ed74",
+  "records": [
+    {
+      "declaredLicense": "Unlicense OR MIT",
+      "name": "aho-corasick",
+      "officialSourceURL": "https://static.crates.io/crates/aho-corasick/aho-corasick-1.1.5.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 184315,
+      "sourceSHA256": "c982642fa9e8606056828ee9a8505737230110bb1099153c79efe865c59d12ba",
+      "version": "1.1.5"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "anes",
+      "officialSourceURL": "https://static.crates.io/crates/anes/anes-0.1.6.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 23857,
+      "sourceSHA256": "4b46cbb362ab8752921c97e041f5e366ee6297bd428a31275b9fcf1e380f7299",
+      "version": "0.1.6"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "anstyle",
+      "officialSourceURL": "https://static.crates.io/crates/anstyle/anstyle-1.0.14.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 17787,
+      "sourceSHA256": "940b3a0ca603d1eade50a4846a2afffd5ef57a9feac2c0e2ec2e14f9ead76000",
+      "version": "1.0.14"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "anyhow",
+      "officialSourceURL": "https://static.crates.io/crates/anyhow/anyhow-1.0.104.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 48819,
+      "sourceSHA256": "330a5ed07fa54e4702c9d6c4174f74427fc0ef6e214bbd677ae50a5099946470",
+      "version": "1.0.104"
+    },
+    {
+      "declaredLicense": "Apache-2.0",
+      "name": "approx",
+      "officialSourceURL": "https://static.crates.io/crates/approx/approx-0.5.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 15100,
+      "sourceSHA256": "cab112f0a86d568ea0e627cc1d6be74a1e9cd55214684db5561995f6dad897c6",
+      "version": "0.5.1"
+    },
+    {
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "name": "bit-set",
+      "officialSourceURL": "https://static.crates.io/crates/bit-set/bit-set-0.8.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 16289,
+      "sourceSHA256": "08807e080ed7f9d5433fa9b275196cfc35414f66a0c79d864dc51a0d825231a3",
+      "version": "0.8.0"
+    },
+    {
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "name": "bit-vec",
+      "officialSourceURL": "https://static.crates.io/crates/bit-vec/bit-vec-0.8.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 24132,
+      "sourceSHA256": "5e764a1d40d510daf35e07be9eb06e75770908c27d411ee6c92109c9840eaaf7",
+      "version": "0.8.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "bitflags",
+      "officialSourceURL": "https://static.crates.io/crates/bitflags/bitflags-2.13.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 51395,
+      "sourceSHA256": "b588b76d00fde79687d7646a9b5bdf3cc0f655e0bbd080335a95d7e96f3587da",
+      "version": "2.13.1"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "bumpalo",
+      "officialSourceURL": "https://static.crates.io/crates/bumpalo/bumpalo-3.20.3.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 98671,
+      "sourceSHA256": "72f5acc6cb2ba439de613abc23857ec3d78374d8ed5ac84e9d11336e87da8649",
+      "version": "3.20.3"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "cast",
+      "officialSourceURL": "https://static.crates.io/crates/cast/cast-0.3.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 11452,
+      "sourceSHA256": "37b2a672a2cb129a2e41c10b1224bb368f9f37a2b16b612598138befd7b37eb5",
+      "version": "0.3.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "cc",
+      "officialSourceURL": "https://static.crates.io/crates/cc/cc-1.4.4.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 100602,
+      "sourceSHA256": "0ad534f4357a5264cce5019c989cf66a4f0dc4e0d1b1d15f8aacec0ff7360273",
+      "version": "1.4.4"
+    },
+    {
+      "declaredLicense": "MIT",
+      "name": "cfg_aliases",
+      "officialSourceURL": "https://static.crates.io/crates/cfg_aliases/cfg_aliases-0.2.2.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 6527,
+      "sourceSHA256": "f079e83a288787bcd14a6aea84cee5c87a67c5a3e660c30f557a3d24761b3527",
+      "version": "0.2.2"
+    },
+    {
+      "declaredLicense": "Apache-2.0",
+      "name": "ciborium",
+      "officialSourceURL": "https://static.crates.io/crates/ciborium/ciborium-0.2.2.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 35611,
+      "sourceSHA256": "42e69ffd6f0917f5c029256a24d0161db17cea3997d185db0d35926308770f0e",
+      "version": "0.2.2"
+    },
+    {
+      "declaredLicense": "Apache-2.0",
+      "name": "ciborium-io",
+      "officialSourceURL": "https://static.crates.io/crates/ciborium-io/ciborium-io-0.2.2.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 6697,
+      "sourceSHA256": "05afea1e0a06c9be33d539b876f1ce3692f4afea2cb41f740e7743225ed1c757",
+      "version": "0.2.2"
+    },
+    {
+      "declaredLicense": "Apache-2.0",
+      "name": "ciborium-ll",
+      "officialSourceURL": "https://static.crates.io/crates/ciborium-ll/ciborium-ll-0.2.2.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 14695,
+      "sourceSHA256": "57663b653d948a338bfb3eeba9bb2fd5fcfaecb9e199e87e1eda4d9e8b240fd9",
+      "version": "0.2.2"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "clap",
+      "officialSourceURL": "https://static.crates.io/crates/clap/clap-4.6.6.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 64815,
+      "sourceSHA256": "473c7e07f409a8d772161724aa8db6a765a2532a70f9667eeb7b49d3d02fbdca",
+      "version": "4.6.6"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "clap_builder",
+      "officialSourceURL": "https://static.crates.io/crates/clap_builder/clap_builder-4.6.6.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 171756,
+      "sourceSHA256": "7b48fea5a88e9ae728a2dcbedbfc0e730f7d60da42e1cb049a83c9fb8b789889",
+      "version": "4.6.6"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "clap_lex",
+      "officialSourceURL": "https://static.crates.io/crates/clap_lex/clap_lex-1.1.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 13470,
+      "sourceSHA256": "c8d4a3bb8b1e0c1050499d1815f5ab16d04f0959b233085fb31653fbfc9d98f9",
+      "version": "1.1.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "codspeed",
+      "officialSourceURL": "https://static.crates.io/crates/codspeed/codspeed-5.0.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 647128,
+      "sourceSHA256": "7083f253260bcb4aaa3b4aa4c52973703dabc1a85c2f193997e2689aafa8a919",
+      "version": "5.0.1"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "codspeed-criterion-compat",
+      "officialSourceURL": "https://static.crates.io/crates/codspeed-criterion-compat/codspeed-criterion-compat-5.0.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 24256,
+      "sourceSHA256": "d9f24251445188c69d50f10179d795424bd71b533b7e3f84fc03f26893b01af0",
+      "version": "5.0.1"
+    },
+    {
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "name": "codspeed-criterion-compat-walltime",
+      "officialSourceURL": "https://static.crates.io/crates/codspeed-criterion-compat-walltime/codspeed-criterion-compat-walltime-5.0.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 126530,
+      "sourceSHA256": "5c38205d56e2cb4fe04b708de7f9653a3f1b89edbe3a20b28f21e9e525e9e061",
+      "version": "5.0.1"
+    },
+    {
+      "declaredLicense": "MPL-2.0",
+      "name": "colored",
+      "officialSourceURL": "https://static.crates.io/crates/colored/colored-3.1.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 36216,
+      "sourceSHA256": "faf9468729b8cbcea668e36183cb69d317348c2e08e994829fb56ebfdfbaac34",
+      "version": "3.1.1"
+    },
+    {
+      "declaredLicense": "MIT/Apache-2.0",
+      "name": "criterion-plot",
+      "officialSourceURL": "https://static.crates.io/crates/criterion-plot/criterion-plot-0.5.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 22706,
+      "sourceSHA256": "6b50826342786a51a89e2da3a28f1c32b06e387201bc2d19791f622c673706b1",
+      "version": "0.5.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "crossbeam-deque",
+      "officialSourceURL": "https://static.crates.io/crates/crossbeam-deque/crossbeam-deque-0.8.7.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 24141,
+      "sourceSHA256": "5181e0de7b61eb03a81e347d6dd8797bae9da5146707b51077e2d71a54ec0ceb",
+      "version": "0.8.7"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "crossbeam-epoch",
+      "officialSourceURL": "https://static.crates.io/crates/crossbeam-epoch/crossbeam-epoch-0.9.20.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 47545,
+      "sourceSHA256": "2d6914041f254d6e9176c01941b21115dcfb7089e55135a35411081bd106ef3f",
+      "version": "0.9.20"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "crossbeam-utils",
+      "officialSourceURL": "https://static.crates.io/crates/crossbeam-utils/crossbeam-utils-0.8.22.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 46874,
+      "sourceSHA256": "61803da095bee82a81bb1a452ecc25d3b2f1416d1897eb86430c6159ef717c17",
+      "version": "0.8.22"
+    },
+    {
+      "declaredLicense": "MIT",
+      "name": "crunchy",
+      "officialSourceURL": "https://static.crates.io/crates/crunchy/crunchy-0.2.4.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 3887,
+      "sourceSHA256": "460fbee9c2c2f33933d720630a6a0bac33ba7053db5344fac858d4b8952d77d5",
+      "version": "0.2.4"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "either",
+      "officialSourceURL": "https://static.crates.io/crates/either/either-1.17.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 21820,
+      "sourceSHA256": "9e5e8f6c15a24b9a3ee5efec809ccd006d3b30e8b3bb63c39af737c7f87daa1d",
+      "version": "1.17.0"
+    },
+    {
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "name": "equivalent",
+      "officialSourceURL": "https://static.crates.io/crates/equivalent/equivalent-1.0.2.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 7419,
+      "sourceSHA256": "877a4ace8713b0bcf2a4e7eec82529c029f1d0619886d18145fea96c3ffe5c0f",
+      "version": "1.0.2"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "errno",
+      "officialSourceURL": "https://static.crates.io/crates/errno/errno-0.3.14.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 12002,
+      "sourceSHA256": "39cab71617ae0d63f51a36d69f866391735b51691dbda63cf6f96d042b63efeb",
+      "version": "0.3.14"
+    },
+    {
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "name": "fastrand",
+      "officialSourceURL": "https://static.crates.io/crates/fastrand/fastrand-2.5.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 20782,
+      "sourceSHA256": "da7c62ceae207dd37ea5b845da6a0696c799f85e97da1ab5b7910be3c1c80223",
+      "version": "2.5.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "find-msvc-tools",
+      "officialSourceURL": "https://static.crates.io/crates/find-msvc-tools/find-msvc-tools-0.1.11.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 31517,
+      "sourceSHA256": "d45db016d36b838f563236e9193d0ee6ce38f3f68b6c94e914b4929c96bbb890",
+      "version": "0.1.11"
+    },
+    {
+      "declaredLicense": "Apache-2.0 / MIT",
+      "name": "fnv",
+      "officialSourceURL": "https://static.crates.io/crates/fnv/fnv-1.0.7.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 11266,
+      "sourceSHA256": "3f9eec918d3f24069decb9af1554cad7c880e2da24a9afd88aca000531ab82c1",
+      "version": "1.0.7"
+    },
+    {
+      "declaredLicense": "Zlib",
+      "name": "foldhash",
+      "officialSourceURL": "https://static.crates.io/crates/foldhash/foldhash-0.2.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 23329,
+      "sourceSHA256": "77ce24cb58228fbb8aa041425bb1050850ac19177686ea6e0f41a70416f56fdb",
+      "version": "0.2.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "futures-core",
+      "officialSourceURL": "https://static.crates.io/crates/futures-core/futures-core-0.3.34.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 14692,
+      "sourceSHA256": "92d699e522242e69e3003b94ecc1f960f3a5e015aa7c5d7486e65ad01dd94f5e",
+      "version": "0.3.34"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "futures-task",
+      "officialSourceURL": "https://static.crates.io/crates/futures-task/futures-task-0.3.34.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 11376,
+      "sourceSHA256": "cd417de3d1d015fc3bfd2b1ea46dfc7bab72ef86f1cc7cc9c78e728b34a6d1fd",
+      "version": "0.3.34"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "futures-util",
+      "officialSourceURL": "https://static.crates.io/crates/futures-util/futures-util-0.3.34.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 169782,
+      "sourceSHA256": "0d50a92467f8ba5dd6e3ee5d4bd04d73ab2e4e1c44474a0674821dfce14b79bc",
+      "version": "0.3.34"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "getrandom",
+      "officialSourceURL": "https://static.crates.io/crates/getrandom/getrandom-0.4.3.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 52437,
+      "sourceSHA256": "300e883d756b2e4ec94e02791f39b04b522276138852cfc41d9fb7e904106099",
+      "version": "0.4.3"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "glob",
+      "officialSourceURL": "https://static.crates.io/crates/glob/glob-0.3.4.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 23511,
+      "sourceSHA256": "e4eba85ea1d0a966a983acd07deee566e67395d2d96b6fb39e62b5a833f1eb0b",
+      "version": "0.3.4"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "half",
+      "officialSourceURL": "https://static.crates.io/crates/half/half-2.7.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 61040,
+      "sourceSHA256": "6ea2d84b969582b4b1864a92dc5d27cd2b77b622a8d79306834f1be5ba20d84b",
+      "version": "2.7.1"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "hashbrown",
+      "officialSourceURL": "https://static.crates.io/crates/hashbrown/hashbrown-0.17.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 155512,
+      "sourceSHA256": "ed5909b6e89a2db4456e54cd5f673791d7eca6732202bbf2a9cc504fe2f9b84a",
+      "version": "0.17.1"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "hermit-abi",
+      "officialSourceURL": "https://static.crates.io/crates/hermit-abi/hermit-abi-0.5.2.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 17435,
+      "sourceSHA256": "fc0fef456e4baa96da950455cd02c081ca953b141298e41db3fc7e36b1da849c",
+      "version": "0.5.2"
+    },
+    {
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "name": "indexmap",
+      "officialSourceURL": "https://static.crates.io/crates/indexmap/indexmap-2.14.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 104085,
+      "sourceSHA256": "d466e9454f08e4a911e14806c24e16fba1b4c121d1ea474396f396069cf949d9",
+      "version": "2.14.0"
+    },
+    {
+      "declaredLicense": "MIT",
+      "name": "is-terminal",
+      "officialSourceURL": "https://static.crates.io/crates/is-terminal/is-terminal-0.4.17.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 7458,
+      "sourceSHA256": "3640c1c38b8e4e43584d8df18be5fc6b0aa314ce6ebf51b53313d4306cca8e46",
+      "version": "0.4.17"
+    },
+    {
+      "declaredLicense": "MIT/Apache-2.0",
+      "name": "itertools",
+      "officialSourceURL": "https://static.crates.io/crates/itertools/itertools-0.10.5.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 115354,
+      "sourceSHA256": "b0fd2260e829bddf4cb6ea802289de2f86d6a7a690192fbe91b3f46e0f2c8473",
+      "version": "0.10.5"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "itoa",
+      "officialSourceURL": "https://static.crates.io/crates/itoa/itoa-1.0.18.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 15935,
+      "sourceSHA256": "8f42a60cbdf9a97f5d2305f08a87dc4e09308d1276d28c869c684d7777685682",
+      "version": "1.0.18"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "js-sys",
+      "officialSourceURL": "https://static.crates.io/crates/js-sys/js-sys-0.3.104.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 108816,
+      "sourceSHA256": "0e0c1080212aad755ea003d18543e8768dd432c48819efd73a7bf1e39b7a5a3a",
+      "version": "0.3.104"
+    },
+    {
+      "declaredLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "name": "linux-raw-sys",
+      "officialSourceURL": "https://static.crates.io/crates/linux-raw-sys/linux-raw-sys-0.12.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 3006116,
+      "sourceSHA256": "32a66949e030da00e8c7d4434b251670a91556f4144941d37452769c25d58a53",
+      "version": "0.12.1"
+    },
+    {
+      "declaredLicense": "Unlicense OR MIT",
+      "name": "memchr",
+      "officialSourceURL": "https://static.crates.io/crates/memchr/memchr-2.8.3.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 99165,
+      "sourceSHA256": "cf8baf1c55e62ffcace7a9f06f4bd9cd3f0c4beb022d3b367256b91b87513d98",
+      "version": "2.8.3"
+    },
+    {
+      "declaredLicense": "MIT",
+      "name": "nix",
+      "officialSourceURL": "https://static.crates.io/crates/nix/nix-0.31.3.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 347476,
+      "sourceSHA256": "cf20d2fde8ff38632c426f1165ed7436270b44f199fc55284c38276f9db47c3d",
+      "version": "0.31.3"
+    },
+    {
+      "declaredLicense": "MIT",
+      "name": "oorandom",
+      "officialSourceURL": "https://static.crates.io/crates/oorandom/oorandom-11.1.5.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 23750,
+      "sourceSHA256": "d6790f58c7ff633d8771f42965289203411a5e5c68388703c06e14f24770b41e",
+      "version": "11.1.5"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "paste",
+      "officialSourceURL": "https://static.crates.io/crates/paste/paste-1.0.15.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 18374,
+      "sourceSHA256": "57c0d7b74b563b49d38dae00a0c37d4d6de9b432382b2892f0574ddcae73fd0a",
+      "version": "1.0.15"
+    },
+    {
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "name": "pin-project-lite",
+      "officialSourceURL": "https://static.crates.io/crates/pin-project-lite/pin-project-lite-0.2.19.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 33860,
+      "sourceSHA256": "f120c8d5021b34abd2f2ffd7ee96687cbcd6c54a3e68d86b6169f4a5cd480ffe",
+      "version": "0.2.19"
+    },
+    {
+      "declaredLicense": "MIT",
+      "name": "plotters",
+      "officialSourceURL": "https://static.crates.io/crates/plotters/plotters-0.3.7.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 149031,
+      "sourceSHA256": "5aeb6f403d7a4911efb1e33402027fc44f29b5bf6def3effcc22d7bb75f2b747",
+      "version": "0.3.7"
+    },
+    {
+      "declaredLicense": "MIT",
+      "name": "plotters-backend",
+      "officialSourceURL": "https://static.crates.io/crates/plotters-backend/plotters-backend-0.3.7.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 13709,
+      "sourceSHA256": "df42e13c12958a16b3f7f4386b9ab1f3e7933914ecea48da7139435263a4172a",
+      "version": "0.3.7"
+    },
+    {
+      "declaredLicense": "MIT",
+      "name": "plotters-svg",
+      "officialSourceURL": "https://static.crates.io/crates/plotters-svg/plotters-svg-0.3.7.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 6715,
+      "sourceSHA256": "51bae2ac328883f7acdfea3d66a7c35751187f870bc81f94563733a154d7a670",
+      "version": "0.3.7"
+    },
+    {
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "name": "portable-atomic",
+      "officialSourceURL": "https://static.crates.io/crates/portable-atomic/portable-atomic-1.15.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 202705,
+      "sourceSHA256": "05c8b63e8d9609db387f0324918f81d68fe27748f084ef092fb35954d0539a85",
+      "version": "1.15.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "ppv-lite86",
+      "officialSourceURL": "https://static.crates.io/crates/ppv-lite86/ppv-lite86-0.2.21.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 22522,
+      "sourceSHA256": "85eae3c4ed2f50dcfe72643da4befc30deadb458a9b590d720cde2f2b1e97da9",
+      "version": "0.2.21"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "proptest",
+      "officialSourceURL": "https://static.crates.io/crates/proptest/proptest-1.11.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 207859,
+      "sourceSHA256": "4b45fcc2344c680f5025fe57779faef368840d0bd1f42f216291f0dc4ace4744",
+      "version": "1.11.0"
+    },
+    {
+      "declaredLicense": "MIT/Apache-2.0",
+      "name": "quick-error",
+      "officialSourceURL": "https://static.crates.io/crates/quick-error/quick-error-1.2.3.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 15066,
+      "sourceSHA256": "a1d01941d82fa2ab50be1e79e6714289dd7cde78eba4c074bc5a4374f650dfe0",
+      "version": "1.2.3"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+      "name": "r-efi",
+      "officialSourceURL": "https://static.crates.io/crates/r-efi/r-efi-5.3.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 64532,
+      "sourceSHA256": "69cdb34c158ceb288df11e18b4bd39de994f6657d83847bdffdbd7f346754b0f",
+      "version": "5.3.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0 OR LGPL-2.1-or-later",
+      "name": "r-efi",
+      "officialSourceURL": "https://static.crates.io/crates/r-efi/r-efi-6.0.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 65303,
+      "sourceSHA256": "f8dcc9c7d52a811697d2151c701e0d08956f92b0e24136cf4cf27b57a6a0d9bf",
+      "version": "6.0.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "rand",
+      "officialSourceURL": "https://static.crates.io/crates/rand/rand-0.9.5.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 100216,
+      "sourceSHA256": "b9ef1d0d795eb7d84685bca4f72f3649f064e6641543d3a8c415898726a57b41",
+      "version": "0.9.5"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "rand_chacha",
+      "officialSourceURL": "https://static.crates.io/crates/rand_chacha/rand_chacha-0.9.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 18258,
+      "sourceSHA256": "d3022b5f1df60f26e1ffddd6c66e8aa15de382ae63b3a0c1bfc0e4d3e3f325cb",
+      "version": "0.9.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "rand_core",
+      "officialSourceURL": "https://static.crates.io/crates/rand_core/rand_core-0.9.5.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 24129,
+      "sourceSHA256": "76afc826de14238e6e8c374ddcc1fa19e374fd8dd986b0d2af0d02377261d83c",
+      "version": "0.9.5"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "rand_xorshift",
+      "officialSourceURL": "https://static.crates.io/crates/rand_xorshift/rand_xorshift-0.4.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 10262,
+      "sourceSHA256": "513962919efc330f829edb2535844d1b912b0fbe2ca165d613e4e8788bb05a5a",
+      "version": "0.4.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "rayon",
+      "officialSourceURL": "https://static.crates.io/crates/rayon/rayon-1.12.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 183391,
+      "sourceSHA256": "fb39b166781f92d482534ef4b4b1b2568f42613b53e5b6c160e24cfbfa30926d",
+      "version": "1.12.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "rayon-core",
+      "officialSourceURL": "https://static.crates.io/crates/rayon-core/rayon-core-1.13.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 73151,
+      "sourceSHA256": "22e18b0f0062d30d4230b2e85ff77fdfe4326feb054b9783a3460d8435c8ab91",
+      "version": "1.13.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "regex",
+      "officialSourceURL": "https://static.crates.io/crates/regex/regex-1.13.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 157118,
+      "sourceSHA256": "f020237b6c8eed93db2e2cb53c00c60a8e1bc73da7d073199a1180401450218d",
+      "version": "1.13.1"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "regex-automata",
+      "officialSourceURL": "https://static.crates.io/crates/regex-automata/regex-automata-0.4.18.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 628707,
+      "sourceSHA256": "ad8553b9b26413251cbf30e620595c7a41b3887f03da04579c0e6b0d6a06b4b2",
+      "version": "0.4.18"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "regex-syntax",
+      "officialSourceURL": "https://static.crates.io/crates/regex-syntax/regex-syntax-0.8.11.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 359055,
+      "sourceSHA256": "d6f6ff9a378485b298a5286656da665ba74413d36db0979633275d2e708145d4",
+      "version": "0.8.11"
+    },
+    {
+      "declaredLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "name": "rustix",
+      "officialSourceURL": "https://static.crates.io/crates/rustix/rustix-1.1.6.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 426484,
+      "sourceSHA256": "e5e76742e5294153d4dde1207dbec5bdd81eef6fabdc0d2118babadabfd858aa",
+      "version": "1.1.6"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "rustversion",
+      "officialSourceURL": "https://static.crates.io/crates/rustversion/rustversion-1.0.23.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 21013,
+      "sourceSHA256": "cf54715a573b99ac80df0bc206da022bcd442c974952c7b9720069370852e21f",
+      "version": "1.0.23"
+    },
+    {
+      "declaredLicense": "MIT/Apache-2.0",
+      "name": "rusty-fork",
+      "officialSourceURL": "https://static.crates.io/crates/rusty-fork/rusty-fork-0.3.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 21108,
+      "sourceSHA256": "cc6bf79ff24e648f6da1f8d1f011e9cac26491b619e6b9280f2b47f1774e6ee2",
+      "version": "0.3.1"
+    },
+    {
+      "declaredLicense": "Unlicense/MIT",
+      "name": "same-file",
+      "officialSourceURL": "https://static.crates.io/crates/same-file/same-file-1.0.6.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 10183,
+      "sourceSHA256": "93fc1dc3aaa9bfed95e02e6eadabb4baf7e3078b0bd1b4d7b6b0b68378900502",
+      "version": "1.0.6"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "serde",
+      "officialSourceURL": "https://static.crates.io/crates/serde/serde-1.0.230.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 83171,
+      "sourceSHA256": "8437a8b4601ee770ce0c773480d21c760ee62f8fd64acfa662c4ab70a984f7a9",
+      "version": "1.0.230"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "serde_core",
+      "officialSourceURL": "https://static.crates.io/crates/serde_core/serde_core-1.0.230.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 62430,
+      "sourceSHA256": "10d1b8f4d9b0d838d1d99669695e4f1624eee663c864b8082bf19e9ee97d9d28",
+      "version": "1.0.230"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "serde_derive",
+      "officialSourceURL": "https://static.crates.io/crates/serde_derive/serde_derive-1.0.230.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 59724,
+      "sourceSHA256": "b0ae7ca74a3d1f19b1f0505dd53c9be96d8f4b54175516764124da7422cfb85e",
+      "version": "1.0.230"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "serde_json",
+      "officialSourceURL": "https://static.crates.io/crates/serde_json/serde_json-1.0.157.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 160492,
+      "sourceSHA256": "debc07d7854b58dfc9e9b75c1ed833dbc8fa7e5a1458fc0c7e33d217567eb9cc",
+      "version": "1.0.157"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "shlex",
+      "officialSourceURL": "https://static.crates.io/crates/shlex/shlex-2.0.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 19332,
+      "sourceSHA256": "f8fadd59c855ef2080decdef8ff161eb6661b86933c9d82e5ba29dc602a55aba",
+      "version": "2.0.1"
+    },
+    {
+      "declaredLicense": "MIT",
+      "name": "slab",
+      "officialSourceURL": "https://static.crates.io/crates/slab/slab-0.4.12.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 19080,
+      "sourceSHA256": "0c790de23124f9ab44544d7ac05d60440adc586479ce501c1d6d7da3cd8c9cf5",
+      "version": "0.4.12"
+    },
+    {
+      "declaredLicense": "MIT",
+      "name": "statrs",
+      "officialSourceURL": "https://static.crates.io/crates/statrs/statrs-0.18.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 156842,
+      "sourceSHA256": "2a3fe7c28c6512e766b0874335db33c94ad7b8f9054228ae1c2abd47ce7d335e",
+      "version": "0.18.0"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "tempfile",
+      "officialSourceURL": "https://static.crates.io/crates/tempfile/tempfile-3.27.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 44780,
+      "sourceSHA256": "32497e9a4c7b38532efcdebeef879707aa9f794296a4f0244f6f69e9bc8574bd",
+      "version": "3.27.0"
+    },
+    {
+      "declaredLicense": "Apache-2.0 OR MIT",
+      "name": "tinytemplate",
+      "officialSourceURL": "https://static.crates.io/crates/tinytemplate/tinytemplate-1.2.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 26490,
+      "sourceSHA256": "be4d6b5f19ff7664e8c98d03e2139cb510db9b0a60b55f8e8709b689d939b6bc",
+      "version": "1.2.1"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "unarray",
+      "officialSourceURL": "https://static.crates.io/crates/unarray/unarray-0.1.4.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 12895,
+      "sourceSHA256": "eaea85b334db583fe3274d12b4cd1880032beab409c0d774be044d4480ab9a94",
+      "version": "0.1.4"
+    },
+    {
+      "declaredLicense": "MIT/Apache-2.0",
+      "name": "wait-timeout",
+      "officialSourceURL": "https://static.crates.io/crates/wait-timeout/wait-timeout-0.2.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 11435,
+      "sourceSHA256": "09ac3b126d3914f9849036f826e054cbabdc8519970b8998ddaf3b5bd3c65f11",
+      "version": "0.2.1"
+    },
+    {
+      "declaredLicense": "Unlicense/MIT",
+      "name": "walkdir",
+      "officialSourceURL": "https://static.crates.io/crates/walkdir/walkdir-2.5.0.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 23951,
+      "sourceSHA256": "29790946404f91d9c5d06f9874efddea1dc06c5efe94541a7d6863108e3a5e4b",
+      "version": "2.5.0"
+    },
+    {
+      "declaredLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "name": "wasip2",
+      "officialSourceURL": "https://static.crates.io/crates/wasip2/wasip2-1.0.4+wasi-0.2.12.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 135311,
+      "sourceSHA256": "b67efb37e106e55ce722a510d6b5f9c17f083e5fc79afc2badeb12cc313d9487",
+      "version": "1.0.4+wasi-0.2.12"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "wasm-bindgen",
+      "officialSourceURL": "https://static.crates.io/crates/wasm-bindgen/wasm-bindgen-0.2.127.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 68138,
+      "sourceSHA256": "1b70935747edd64d89de3efa29d73789b806c15798f8e7dca4d8ac356b50ce70",
+      "version": "0.2.127"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "wasm-bindgen-macro",
+      "officialSourceURL": "https://static.crates.io/crates/wasm-bindgen-macro/wasm-bindgen-macro-0.2.127.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 9372,
+      "sourceSHA256": "77775f8f3f7217702089053b94958f8f54061a3f663417df76e19cbdcca29bc1",
+      "version": "0.2.127"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "wasm-bindgen-macro-support",
+      "officialSourceURL": "https://static.crates.io/crates/wasm-bindgen-macro-support/wasm-bindgen-macro-support-0.2.127.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 85236,
+      "sourceSHA256": "e11d33f857dc2fb11b8bc75aee111aa9cbeb12cd9f25efd3d4c2a3dd4e235284",
+      "version": "0.2.127"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "wasm-bindgen-shared",
+      "officialSourceURL": "https://static.crates.io/crates/wasm-bindgen-shared/wasm-bindgen-shared-0.2.127.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 11291,
+      "sourceSHA256": "7ef64dbcc55df09c7e5a46182d181c2cfa3e925f3da937ea764728b4bbb9dcbf",
+      "version": "0.2.127"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "web-sys",
+      "officialSourceURL": "https://static.crates.io/crates/web-sys/web-sys-0.3.104.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 682013,
+      "sourceSHA256": "c435338968042f4f59a557f690a253676d47ce13ceb55d70100e7facf6620a30",
+      "version": "0.3.104"
+    },
+    {
+      "declaredLicense": "Unlicense OR MIT",
+      "name": "winapi-util",
+      "officialSourceURL": "https://static.crates.io/crates/winapi-util/winapi-util-0.1.11.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 13368,
+      "sourceSHA256": "c2a7b1c03c876122aa43f3020e6c3c3ee5c05081c9a00739faf7503aeba10d22",
+      "version": "0.1.11"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "windows-link",
+      "officialSourceURL": "https://static.crates.io/crates/windows-link/windows-link-0.2.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 6133,
+      "sourceSHA256": "f0805222e57f7521d6a62e36fa9163bc891acd422f971defe97d64e70d0a4fe5",
+      "version": "0.2.1"
+    },
+    {
+      "declaredLicense": "MIT OR Apache-2.0",
+      "name": "windows-sys",
+      "officialSourceURL": "https://static.crates.io/crates/windows-sys/windows-sys-0.61.2.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 2517186,
+      "sourceSHA256": "ae137229bcbd6cdf0f7b80a31df61766145077ddf49416a728b02cb3921ff3fc",
+      "version": "0.61.2"
+    },
+    {
+      "declaredLicense": "Apache-2.0 WITH LLVM-exception OR Apache-2.0 OR MIT",
+      "name": "wit-bindgen",
+      "officialSourceURL": "https://static.crates.io/crates/wit-bindgen/wit-bindgen-0.57.1.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 71227,
+      "sourceSHA256": "1ebf944e87a7c253233ad6766e082e3cd714b5d03812acc24c318f549614536e",
+      "version": "0.57.1"
+    },
+    {
+      "declaredLicense": "MIT",
+      "name": "zmij",
+      "officialSourceURL": "https://static.crates.io/crates/zmij/zmij-1.0.23.crate",
+      "scope": "locked build/test source not declared in measured wheel native document; do not represent as linked or shipped",
+      "sourceArchiveIncluded": false,
+      "sourceBytes": 28612,
+      "sourceSHA256": "29666d0abbfad1e3dc4dcf6144730dd3a3ab225bbbdac83319345b1b44ccfc1b",
+      "version": "1.0.23"
+    }
+  ],
+  "scope": "Remaining registry source records from the current exact Cargo lock. These are source retrieval instructions, not redistributed source archives or a complete independent linker map."
+}
