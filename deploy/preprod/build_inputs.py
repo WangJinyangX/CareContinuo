@@ -1528,18 +1528,27 @@ def trivy_tool_coordinates(directory,reports):
 
 
 def risk_context(policy,record,preprod):
-    # A PR's synthetic merge commit includes both immutable parent headers.
-    # Use only these public Git object identities, never private event fields.
-    if os.environ.get("GITHUB_EVENT_NAME")!="pull_request" or os.environ.get("GITHUB_REF")!="refs/pull/35/merge":
-        return None
-    def parents(commit):
-        text=output("git","cat-file","commit",commit).split("\n\n",1)[0]
-        return [commit]+[line.removeprefix("parent ") for line in text.splitlines() if line.startswith("parent ")]
+    # Only public Git object headers; never private event fields. PR logic is
+    # unchanged. Formal main/dispatch uses the separately exact reviewed scope.
+    event,ref=os.environ.get("GITHUB_EVENT_NAME"),os.environ.get("GITHUB_REF")
+    pr=event=="pull_request" and ref=="refs/pull/35/merge"
+    candidate=event in {"push","workflow_dispatch"} and ref=="refs/heads/main" and isinstance(policy.get("formalReleaseScope"),dict)
+    if not (pr or candidate):return None
+    def header(commit):
+        return output("git","cat-file","commit",commit).split("\n\n",1)[0].splitlines()
+    def parents(commit,lines):
+        return [commit]+[line.removeprefix("parent ") for line in lines if line.startswith("parent ")]
     try:
-        merge=parents(record["revision"])
-        source=parents(merge[2]) if len(merge)==3 else []
+        merge=parents(record["revision"],header(record["revision"]))
+        src=header(merge[2]) if len(merge)==3 else []
+        source=parents(merge[2],src) if src else []
+        formal=None
+        if candidate:
+            trees=[line.removeprefix("tree ") for line in src if line.startswith("tree ")]
+            if len(trees)!=1:return None
+            formal={"sourceTree":trees[0],"pomSHA256":digest(Path("pom.xml"))}
     except (subprocess.CalledProcessError,OSError,ValueError):return None
-    return accepted_risk.bind_context(policy,os.environ,record,merge,source,preprod=preprod)
+    return accepted_risk.bind_context(policy,os.environ,record,merge,source,preprod=preprod,formal=formal)
 
 def current_idp_deployment_role(compose,cid,public_source_hashes):
     """Only structural facts for this exact running synthetic IDP and Web.

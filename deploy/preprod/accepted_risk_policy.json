@@ -1,6 +1,13 @@
 {
   "baseSHA": "9a74b94c2b3d8070b9afb37dbbd7ad7eb4246642",
-  "candidateParentSHA": "7fe9be218bb89edce2c4b03d3ad793a0d33c601a",
+  "candidateParentSHA": "048120ed1772c5e2b3b3e5511060e7b82990fe42",
+  "formalReleaseScope": {
+    "version": "v0.3.0",
+    "reviewedPreverificationHead": "048120ed1772c5e2b3b3e5511060e7b82990fe42",
+    "reviewedPreverificationRunID": "53096642251",
+    "independentFormalReviewReceiptSHA256": "180e17696dbd7b97785ae31522d8d7f7ed832c5ec65eb63cc587257c1226ed42",
+    "pomSHA256": "3087d5e1a42063fa1da4d1b5b4983fc4b9df2263f69b24265c47cb74bd0ecd00"
+  },
   "currentMaintenanceObservation": {
     "actualPriorRun": 53080563772,
     "actualSourceHead": "e0f75c08005bf5e7e67715d1e0c4eed8f102445b",
@@ -2403,7 +2410,7 @@
     "vendorPublicReceiptSHA256": "940b7c509dd383dd10dcd3680183cc2868ce2d008b0849ccd1eb1802c775908f"
   },
   "pullRequest": 35,
-  "purpose": "exact repository PR 35 preverification only; post-run independent review and current official maintenance-line check required; not a promotion authorization",
+  "purpose": "Exact repository PR 35 preverification and separately reviewed v0.3.0 formal candidate context only; current official maintenance-line and post-run independent review remain required; not registry publication authorization",
   "pythonCurrentPublisherScope": {
     "actualMuslPublisherSBOMSHA256": "d9a27d21f7d3d229eaa008eacdd50e7cc2c53e6f0dde931657de33e7f0d96f1b",
     "approvedWheelSHA256ByABI": {

@@ -53,6 +53,34 @@ class AcceptedRiskTests(unittest.TestCase):
         self.assertIsNone(check(at=datetime.fromisoformat(p["expiresAt"])))
         self.assertIsNone(check(preprod=True))
 
+    def test_formal_candidate_context_is_disabled_without_exact_independently_reviewed_v030_scope(self):
+        p=copy.deepcopy(self.policy); rev="1"*40; head="2"*40; tree="3"*40; pom="4"*64
+        e={"GITHUB_ACTIONS":"true","GITHUB_REPOSITORY":p["repository"],"GITHUB_EVENT_NAME":"push",
+           "GITHUB_REF":"refs/heads/main","GITHUB_JOB":"verify","GITHUB_RUN_ATTEMPT":"1","GITHUB_RUN_ID":"123456","GITHUB_SHA":rev}
+        b={"revision":rev,"tree":tree};merge=[rev,p["baseSHA"],head];source=[head,p["candidateParentSHA"]]
+        formal={"sourceTree":tree,"pomSHA256":pom}; at=datetime.fromisoformat(p["validFrom"])
+        def check(policy=p,env=e,build=b,mer=merge,src=source,proof=formal,now=at,preprod=False):
+            return ar.bind_context(policy,env,build,mer,src,preprod=preprod,at=now,formal=proof)
+        self.assertIsNone(check(policy={**p,"formalReleaseScope":None}))
+        scope={"version":"v0.3.0","reviewedPreverificationHead":p["candidateParentSHA"],"reviewedPreverificationRunID":"12345",
+               "independentFormalReviewReceiptSHA256":"5"*64,"pomSHA256":pom}
+        allowed={**p,"formalReleaseScope":scope}
+        x=check(policy=allowed);self.assertFalse(x["promotionAllowed"]);self.assertTrue(x["postRunIndependentOfficialStatusReviewRequired"])
+        self.assertEqual(x["formalReleaseCandidateContext"]["version"],"v0.3.0")
+        self.assertEqual(check(policy=allowed,env={**e,"GITHUB_EVENT_NAME":"workflow_dispatch","GITHUB_JOB":"preproduction"},preprod=True)["formalReleaseCandidateContext"]["event"],"workflow_dispatch")
+        for other in (None,{}, {**scope,"version":"v0.3.1"},{**scope,"reviewedPreverificationHead":"a"*40},
+                      {**scope,"independentFormalReviewReceiptSHA256":"unknown"},{**scope,"reviewedPreverificationRunID":"unknown"}):
+            self.assertIsNone(check(policy={**p,"formalReleaseScope":other}))
+        for key,value in (("GITHUB_REF","refs/tags/v0.3.0"),("GITHUB_REPOSITORY","other/project"),("GITHUB_HEAD_REF","other"),
+                          ("GITHUB_RUN_ATTEMPT","2"),("GITHUB_EVENT_NAME","schedule"),("GITHUB_SHA","6"*40),("GITHUB_JOB","publish")):
+            self.assertIsNone(check(policy=allowed,env={**e,key:value}))
+        self.assertIsNone(check(policy=allowed,mer=[rev,"6"*40,head]))
+        self.assertIsNone(check(policy=allowed,mer=[rev,head]))
+        self.assertIsNone(check(policy=allowed,src=[head,"6"*40]))
+        self.assertIsNone(check(policy=allowed,proof={**formal,"sourceTree":"6"*40}))
+        self.assertIsNone(check(policy=allowed,proof={**formal,"pomSHA256":"6"*64}))
+        self.assertIsNone(check(policy=allowed,now=datetime.fromisoformat(p["expiresAt"])))
+
     def host_fixture(self):
         wanted=self.policy["host"]["jobs"]["verify"]
         actual={"distribution":wanted["actualDistribution"],"runtime":{"glibc":wanted["actualGlibc"]},"files":{"bin/node":wanted["actualNodeFileSHA256"]},"dynamicLibraries":[]}

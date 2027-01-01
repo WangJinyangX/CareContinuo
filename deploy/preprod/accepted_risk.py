@@ -11,7 +11,7 @@ import syft_maintenance
 import go_norm_alias_scope as norm
 import go_vendor_scope as vendor_scope
 
-POLICY_SHA = "e64d78c84f15c49ec503c8676215d779cf09ef2b8cb1e7567e48597a8268b890"
+POLICY_SHA = "9f77394dc5bca218138abfb6e56be2803ae49118f70646f3928e10f66a5b2e8a"
 POLICY = Path(__file__).with_name("accepted_risk_policy.json")
 LEGACY_DOCKER_SCOPE = Path(__file__).with_name("trivy-legacy-docker-audit-risk-v1.json")
 LEGACY_DOCKER_SCOPE_SHA = "60befd0e1904eae1ff09c203ebed06b90a155e4f8eb777b3b06a33e45ab9ed02"
@@ -43,12 +43,56 @@ def policy_document():
     return policy
 
 
-def bind_context(policy, env, build, merge_parents, source_parents, *, preprod, at=None):
+def bind_formal_release_context(policy, env, build, merge_parents, source_parents, formal, *, preprod, at):
+    """Reviewed v0.3.0 candidate only; this does not authorize registry publication.
+
+    Main's ordinary two-parent PR merge must contain the exact single successor
+    to the independently reviewed, successful PR head.  The source and merge
+    trees must be identical; never use a generic main or tag acceptance.
+    Existing per-finding, physical role, and current evidence checks still apply.
+    """
+    scope=policy.get("formalReleaseScope")
+    if not isinstance(scope,dict) or set(scope)!={"version","reviewedPreverificationHead","reviewedPreverificationRunID","independentFormalReviewReceiptSHA256","pomSHA256"} or not isinstance(formal,dict):
+        return None
+    if (scope["version"]!="v0.3.0" or scope["reviewedPreverificationHead"]!=policy["candidateParentSHA"]
+            or not re.fullmatch(r"[0-9a-f]{40}",scope["reviewedPreverificationHead"] or "")
+            or not re.fullmatch(r"[1-9][0-9]{0,19}",scope["reviewedPreverificationRunID"] or "")
+            or not re.fullmatch(r"[0-9a-f]{64}",scope["independentFormalReviewReceiptSHA256"] or "")
+            or not re.fullmatch(r"[0-9a-f]{64}",scope["pomSHA256"] or "") or set(formal)!={"sourceTree","pomSHA256"}):
+        return None
+    job="preproduction" if preprod else "verify"
+    revision=build.get("revision")
+    if (env.get("GITHUB_ACTIONS")!="true" or env.get("GITHUB_REPOSITORY")!=policy["repository"]
+            or env.get("GITHUB_EVENT_NAME") not in {"push","workflow_dispatch"} or env.get("GITHUB_REF")!="refs/heads/main"
+            or env.get("GITHUB_HEAD_REF") or env.get("GITHUB_BASE_REF") or env.get("GITHUB_JOB")!=job
+            or env.get("GITHUB_RUN_ATTEMPT")!="1" or not re.fullmatch(r"[1-9][0-9]{0,19}",env.get("GITHUB_RUN_ID",""))
+            or revision!=env.get("GITHUB_SHA") or not re.fullmatch(r"[0-9a-f]{40}",revision or "")
+            or not re.fullmatch(r"[0-9a-f]{40}",build.get("tree","")) or formal["sourceTree"]!=build["tree"]
+            or formal["pomSHA256"]!=scope["pomSHA256"] or len(merge_parents)!=3
+            or merge_parents[:2]!=[revision,policy["baseSHA"]]
+            or not re.fullmatch(r"[0-9a-f]{40}",merge_parents[2])
+            or source_parents!=[merge_parents[2],scope["reviewedPreverificationHead"]]
+            or not (datetime.fromisoformat(policy["validFrom"])<=at<datetime.fromisoformat(policy["expiresAt"]))):
+        return None
+    return {"repository":policy["repository"],"pullRequest":35,"revision":revision,"tree":build["tree"],
+            "sourceHead":merge_parents[2],"run":env["GITHUB_RUN_ID"],"attempt":1,"job":job,
+            "checkedAt":at.isoformat(),"expiresAt":policy["expiresAt"],"policySHA256":POLICY_SHA,
+            "currentOfficialMaintenancePreverificationReceiptSHA256":policy["currentOfficialMaintenancePreverificationReceiptSHA256"],
+            "formalReleaseCandidateContext":{"version":scope["version"],"reviewedPreverificationHead":scope["reviewedPreverificationHead"],
+                "reviewedPreverificationRunID":scope["reviewedPreverificationRunID"],"independentFormalReviewReceiptSHA256":scope["independentFormalReviewReceiptSHA256"],
+                "event":env["GITHUB_EVENT_NAME"]},
+            "promotionAllowed":False,"postRunIndependentOfficialStatusReviewRequired":True}
+
+
+def bind_context(policy, env, build, merge_parents, source_parents, *, preprod, at=None, formal=None):
     """Only the directly reviewed follow-up to the fixed policy parent on PR35, attempt 1, before expiry.
     A new independent source and official status review is needed for any
-    later acceptance/promotion; never apply this snapshot on main/tag/dispatch.
+    later acceptance/promotion. The distinct reviewed formal candidate scope
+    is unavailable unless its independently approved exact binding is present.
     """
     at=datetime.now(timezone.utc) if at is None else at
+    if env.get("GITHUB_REF")=="refs/heads/main" and env.get("GITHUB_EVENT_NAME") in {"push","workflow_dispatch"}:
+        return bind_formal_release_context(policy,env,build,merge_parents,source_parents,formal,preprod=preprod,at=at)
     job="preproduction" if preprod else "verify"
     revision=build.get("revision")
     receipt=policy.get("currentOfficialMaintenancePreverificationReceiptSHA256")
